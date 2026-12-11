@@ -40,20 +40,22 @@ public class Assets {
         	player_bullet = ImageLoader.loadImage("res/textures/player_bullet.png");
         	monster_bullet = ImageLoader.loadImage("res/textures/monster_bullet.png");
         	
-			water = mapIcon.crop(width * 13, height * 12, width, height);
-			grass = mapIcon.crop(width * 2, height * 9, width, height);
-			wall = mapIcon.crop(width * 13, height * 17, width, height);
-			land = mapIcon.crop(width * 4, height * 0, width, height);
-			fire = mapIcon.crop(width * 13, height * 14, width, height);
-			flower = mapIcon.crop(width * 15, height * 11, width, height);
-			land_2 = mapIcon.crop(width * 5, height * 16, width, height);
+			// Tile map: atlas 16x16 từ Ninja Adventure (pixel-boy, CC0), ô thứ i = tile id i
+			SpriteSheet tiles = new SpriteSheet(ImageLoader.loadImage("res/maps/ninjachip.png"));
+			wall = tiles.crop(width * 0, 0, width, height);
+			fire = tiles.crop(width * 1, 0, width, height);
+			water = tiles.crop(width * 2, 0, width, height);
+			grass = tiles.crop(width * 3, 0, width, height);
+			land = tiles.crop(width * 4, 0, width, height);
+			cat = tiles.crop(width * 5, 0, width, height);
+			land_2 = tiles.crop(width * 6, 0, width, height);
+			flower = tiles.crop(width * 7, 0, width, height);
+			bi_ngo = tiles.crop(width * 9, 0, width, height);
+			gach = tiles.crop(width * 10, 0, width, height);
+			gach_2 = tiles.crop(width * 11, 0, width, height);
+			grass_2 = tiles.crop(width * 12, 0, width, height);
+			xuong_rong = tiles.crop(width * 13, 0, width, height);
 			land_3 = mapIcon.crop(width * 13, height * 15, width, height);
-			bi_ngo = mapIcon.crop(width * 7, height * 7, width, height);
-			cat = mapIcon.crop(width * 9, height * 0, width, height);
-			gach = mapIcon.crop(width * 7, height * 12, width, height);
-			gach_2 = mapIcon.crop(width * 15, height * 21, width, height);
-			grass_2 = mapIcon.crop(width * 4, height * 8, width, height);
-			xuong_rong = mapIcon.crop(width * 9, height * 8, width, height);
 
 			player_down = new BufferedImage[4];
 			player_up = new BufferedImage[4];
