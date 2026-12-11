@@ -30,6 +30,7 @@ Game phải được chạy từ thư mục gốc để tìm thấy thư mục `
 - **Ải 1 – Rừng Lá**, **Ải 2 – Đầm Nước**, **Ải 3 – Sa Mạc Cát** (trùm *Slime Khổng Lồ*),
   **Ải 4 – Núi Lửa** (dung nham gây sát thương), **Ải 5 – Đền Quỷ** (trùm *Tướng Quân Quỷ Đỏ*).
 - Bản đồ được sinh ngẫu nhiên (cố định theo ải) và luôn đảm bảo đi được tới cổng.
+- Cổng sang ải kế mở khi diệt được từ 70% quái của đợt cuối (ải có trùm thì phải hạ trùm).
 - 5 kiểu AI quái: đuổi theo, bay lượn, nhảy bật, bắn đạn, lao húc.
 - Quái rơi vàng, thuốc hồi máu, cơm nắm và ngọc phi tiêu ba.
 - 5 ninja để chọn ở menu; điểm cao nhất lưu trong `highscore.txt`.

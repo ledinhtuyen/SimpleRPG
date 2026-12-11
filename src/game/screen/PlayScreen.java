@@ -123,7 +123,7 @@ public class PlayScreen extends Screen {
 				startWave(0);
 			break;
 		case FIGHT:
-			if (world.liveMobs() == 0)
+			if (waveDone())
 				waveCleared();
 			break;
 		case BREAK:
@@ -142,6 +142,16 @@ public class PlayScreen extends Screen {
 				nextStage();
 			break;
 		}
+	}
+
+	/** Số quái đã xuất hiện trong đợt hiện tại (dùng tính 70%). */
+	private int waveTotal;
+
+	/** Đợt xong khi đã diệt >= 70% quái (boss, nếu có, phải chết hẳn). */
+	private boolean waveDone() {
+		if (world.boss() != null)
+			return false;
+		return world.liveMobs() <= (int) Math.floor(waveTotal * 0.3);
 	}
 
 	private void startWave(int i) {
@@ -184,6 +194,7 @@ public class PlayScreen extends Screen {
 			Audio.play("boss_roar");
 			showBanner("TRÙM: " + boss.displayName(), "Hạ gục nó để mở cổng!", 150);
 		}
+		waveTotal = world.liveMobs();
 	}
 
 	private void waveCleared() {
