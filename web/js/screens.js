@@ -1,0 +1,524 @@
+'use strict';
+
+const MUTE_RECT_TOP = { x: W - 52, y: 8, w: 44, h: 44 };
+
+/** Nền chung: bấm biểu tượng loa để tắt/bật tiếng. */
+function muteButtonCommon(inp, g, rect) {
+  Ui.iconButton(g, rect, 'sound', !Audio_.isMuted());
+}
+
+// ======================= Boot (chờ chạm để mở khóa âm thanh) =======================
+class BootScreen {
+  constructor() { this.tick = 0; this.progress = 0; this.ready = false; }
+  onEnter() { Game.input.uiRects = []; Game.input.joysticks = false; }
+  update() {
+    this.tick++;
+    const inp = Game.input;
+    if (this.ready && (inp.mouseClicked || inp.confirmPressed() || inp.wasPressed('Space'))) {
+      Audio_.unlock();
+      Game.setScreen(new MenuScreen());
+    }
+  }
+  render(g) {
+    g.fillStyle = 'rgb(10,8,20)'; g.fillRect(0, 0, W, H);
+    Ui.centered(g, 'NINJA ADVENTURE', W / 2, 270, Ui.pixel(84), GOLD);
+    Ui.centered(g, 'Truy Quét Yêu Quái', W / 2, 330, Ui.font(true, 34), '#fff');
+    if (!this.ready) {
+      Ui.bar(g, W / 2 - 200, 420, 400, 16, this.progress, 'rgb(230,190,90)', 'rgb(40,30,20)');
+      Ui.centered(g, 'Đang tải...', W / 2, 470, Ui.font(false, 20), 'rgb(200,200,215)');
+    } else if (Math.floor(this.tick / 30) % 2 === 0) {
+      Ui.centered(g, Game.input.touchMode ? 'Chạm để bắt đầu' : 'Nhấn chuột hoặc Enter để bắt đầu', W / 2, 440, Ui.font(true, 28), GOLD);
+    }
+    Ui.centered(g, 'Đồ họa & âm thanh: Ninja Adventure Asset Pack (CC0) - pixel-boy', W / 2, 690, Ui.font(false, 15), 'rgb(150,150,170)');
+  }
+}
+
+// ======================= Menu =======================
+class MenuScreen {
+  constructor() { this.sel = 0; this.howTo = false; this.tick = 0; this.items = ['Bắt đầu', 'Cách chơi']; }
+  onEnter() {
+    Game.input.uiRects = [MUTE_RECT_TOP]; Game.input.joysticks = false;
+    this.backdrop = LevelGenerator.generate(Stages.get(0).theme, 424242, false).image;
+    this.hero = SKINS.map((s, i) => Assets.cached('menuHero' + i, () =>
+      Assets.frames(Assets.img('actors/player/' + s + '/Walk.png'), 16, 16, 0, 4, 6)));
+    Audio_.playMusic('menu');
+  }
+  itemY(i) { return 400 + i * 62; }
+  arrows() { return [{ x: W / 2 - 250, y: 322, w: 90, h: 50 }, { x: W / 2 + 160, y: 322, w: 90, h: 50 }]; }
+
+  update() {
+    this.tick++;
+    const inp = Game.input;
+    if (inp.clickedIn(MUTE_RECT_TOP)) { Audio_.toggleMute(); return; }
+    if (this.howTo) {
+      if (inp.confirmPressed() || inp.pausePressed() || inp.mouseClicked) { this.howTo = false; Audio_.play('cancel'); }
+      return;
+    }
+    const n = this.items.length;
+    if (inp.anyPressed('ArrowUp', 'KeyW')) { this.sel = (this.sel + n - 1) % n; Audio_.play('move'); }
+    if (inp.anyPressed('ArrowDown', 'KeyS')) { this.sel = (this.sel + 1) % n; Audio_.play('move'); }
+    const k = SKINS.length;
+    if (inp.anyPressed('ArrowLeft', 'KeyA')) { Game.skin = (Game.skin + k - 1) % k; Audio_.play('move'); }
+    if (inp.anyPressed('ArrowRight', 'KeyD')) { Game.skin = (Game.skin + 1) % k; Audio_.play('move'); }
+    const ar = this.arrows();
+    if (inp.clickedIn(ar[0])) { Game.skin = (Game.skin + k - 1) % k; Audio_.play('move'); return; }
+    if (inp.clickedIn(ar[1])) { Game.skin = (Game.skin + 1) % k; Audio_.play('move'); return; }
+    let clicked = false;
+    for (let i = 0; i < n; i++) {
+      if (Math.abs(inp.mouseX - 640) < 170 && Math.abs(inp.mouseY - (this.itemY(i) - 14)) < 26) {
+        if (this.sel !== i) Audio_.play('move');
+        this.sel = i;
+        clicked = inp.mouseClicked;
+      }
+    }
+    if (inp.confirmPressed() || clicked) this.choose(this.sel);
+  }
+
+  choose(i) {
+    Audio_.play('accept');
+    if (i === 0) Game.setScreen(new StoryScreen(Game.skin));
+    else this.howTo = true;
+  }
+
+  render(g) {
+    Ui.dimmedBackdrop(g, this.backdrop, 150);
+    const cx = W / 2;
+    Ui.centered(g, 'NINJA ADVENTURE', cx, 150, Ui.pixel(84), GOLD);
+    Ui.centered(g, 'Truy Quét Yêu Quái', cx, 205, Ui.font(true, 34), '#fff');
+    const f = this.hero[Game.skin];
+    g.drawImage(f[Math.floor(this.tick / 8) % 4], cx - 48, 230);
+    Ui.centered(g, SKIN_NAMES[Game.skin], cx, 355, Ui.font(true, 22), 'rgb(190,235,255)');
+    const ar = this.arrows();
+    Ui.centered(g, '◀', ar[0].x + 45, 358, Ui.font(true, 34), 'rgb(190,235,255)');
+    Ui.centered(g, '▶', ar[1].x + 45, 358, Ui.font(true, 34), 'rgb(190,235,255)');
+    for (let i = 0; i < this.items.length; i++) {
+      const on = i === this.sel;
+      Ui.centered(g, (on ? '▶ ' : '') + this.items[i], cx, this.itemY(i), Ui.font(true, on ? 34 : 30), on ? GOLD : 'rgb(220,220,230)');
+    }
+    Ui.centered(g, 'Điểm cao nhất: ' + Game.bestScore, cx, 640, Ui.font(true, 20), 'rgb(255,230,150)');
+    Ui.centered(g, Game.input.touchMode ? 'Chạm vào mục để chọn · ◀ ▶ đổi ninja'
+      : 'W/S chọn · A/D đổi ninja · Enter hoặc bấm chuột để xác nhận · M tắt/bật tiếng', cx, 690, Ui.font(false, 16), 'rgb(200,200,215)');
+    muteButtonCommon(Game.input, g, MUTE_RECT_TOP);
+    if (this.howTo) this.renderHowTo(g);
+  }
+
+  renderHowTo(g) {
+    const x = 200, y = 100, w = 880, h = 520;
+    Ui.panel(g, x, y, w, h);
+    Ui.centered(g, 'CÁCH CHƠI', W / 2, y + 56, Ui.font(true, 34), GOLD);
+    const touch = Game.input.touchMode;
+    const lines = touch ? [
+      'Cần trái  -  Di chuyển',
+      'Chạm giữ bên phải  -  Ném phi tiêu (tự ngắm quái gần nhất;',
+      'kéo ngón tay để tự chọn hướng)',
+      'Nút LƯỚT  -  Lướt né (bất tử trong chốc lát)',
+      'Nút ⏸ tạm dừng, nút loa bật/tắt âm thanh', '',
+    ] : [
+      'W A S D / Phím mũi tên  -  Di chuyển', 'Chuột trái (giữ)  -  Ném phi tiêu theo hướng con trỏ',
+      'Space hoặc Shift  -  Lướt né (bất tử trong chốc lát)', 'P hoặc Esc  -  Tạm dừng      M  -  Tắt/bật âm thanh', '',
+      '(Trên điện thoại/máy tính bảng: dùng cần cảm ứng)',
+    ];
+    lines.push('Mỗi ải có 2 đợt yêu quái. Diệt khoảng 70% quái để mở cổng bên phải.');
+    lines.push('Quái rơi vàng, thuốc hồi máu, cơm nắm và ngọc phi tiêu x3.');
+    lines.push('Cẩn thận dung nham ở Núi Lửa và hai trùm ở ải 3 và ải 5!');
+    let ly = y + 108;
+    for (const s of lines) { Ui.centered(g, s, W / 2, ly, Ui.font(false, 21), '#fff'); ly += 38; }
+    Ui.centered(g, touch ? 'Chạm để quay lại' : 'Nhấn Enter để quay lại', W / 2, y + h - 22, Ui.font(false, 18), 'rgb(200,200,215)');
+  }
+}
+
+// ======================= Story =======================
+const STORY_TEXT = ['Làng Lá chìm trong bóng tối.', 'Đền Quỷ đã thả yêu quái tràn ra khắp vùng đất:',
+  'rừng sâu, đầm nước, sa mạc và cả núi lửa.', '', 'Chỉ còn một ninja trẻ dám băng qua năm ải',
+  'để phong ấn Tướng Quân Quỷ Đỏ.', '', 'Phi tiêu trong tay. Hành trình bắt đầu!'];
+
+class StoryScreen {
+  constructor(skin) {
+    this.skin = skin; this.chars = 0; this.tick = 0;
+    this.total = STORY_TEXT.reduce((n, s) => n + s.length, 0);
+  }
+  onEnter() {
+    Game.input.uiRects = [MUTE_RECT_TOP]; Game.input.joysticks = false;
+    this.face = Assets.face(this.skin, 4);
+    Audio_.playMusic('menu');
+  }
+  update() {
+    this.tick++;
+    this.chars = Math.min(this.total, Math.floor(this.tick / 2));
+    const inp = Game.input;
+    if (inp.clickedIn(MUTE_RECT_TOP)) { Audio_.toggleMute(); return; }
+    if (inp.confirmPressed() || inp.mouseClicked) {
+      if (this.chars < this.total) this.tick = this.total * 2;
+      else { Audio_.play('accept'); Game.setScreen(new PlayScreen(new Run(this.skin))); }
+    }
+  }
+  render(g) {
+    g.fillStyle = 'rgb(10,8,20)'; g.fillRect(0, 0, W, H);
+    Ui.panel(g, 140, 120, 1000, 480);
+    g.drawImage(this.face, 190, 190);
+    Ui.centered(g, 'NINJA', 190 + this.face.width / 2, 190 + this.face.height + 40, Ui.pixel(28), GOLD);
+    let left = this.chars, y = 190;
+    for (const s of STORY_TEXT) {
+      const n = Math.min(left, s.length);
+      left -= n;
+      Ui.shadowText(g, s.substring(0, n), 420, y, Ui.font(true, 26), '#fff');
+      y += 44;
+    }
+    if (this.chars >= this.total && Math.floor(this.tick / 30) % 2 === 0)
+      Ui.centered(g, Game.input.touchMode ? 'Chạm để bắt đầu' : 'Nhấn Enter hoặc bấm chuột để bắt đầu', W / 2, 560, Ui.font(false, 20), GOLD);
+    muteButtonCommon(Game.input, g, MUTE_RECT_TOP);
+  }
+}
+
+// ======================= End =======================
+class EndScreen {
+  constructor(run, win) {
+    this.run = run; this.win = win; this.tick = 0; this.newBest = false;
+    this.seconds = Math.floor((Date.now() - run.startedAt) / 1000);
+    this.btnAgain = { x: W / 2 - 290, y: 560, w: 270, h: 56 };
+    this.btnMenu = { x: W / 2 + 20, y: 560, w: 270, h: 56 };
+  }
+  onEnter() {
+    Game.input.uiRects = [MUTE_RECT_TOP, this.btnAgain, this.btnMenu]; Game.input.joysticks = false;
+    this.backdrop = LevelGenerator.generate(Stages.get(this.win ? 4 : Math.min(this.run.stage, 4)).theme, 99, false).image;
+    if (this.run.score > Game.bestScore) {
+      Game.bestScore = this.run.score; HighScore.save(this.run.score); this.newBest = true;
+    }
+    Audio_.playMusic(this.win ? 'victory' : 'gameover');
+  }
+  update() {
+    this.tick++;
+    const inp = Game.input;
+    if (inp.clickedIn(MUTE_RECT_TOP)) { Audio_.toggleMute(); return; }
+    if (this.tick <= 30) return;
+    if (inp.confirmPressed() || inp.wasPressed('KeyR') || inp.clickedIn(this.btnAgain)) Game.setScreen(new StoryScreen(this.run.skin));
+    else if (inp.pausePressed() || inp.clickedIn(this.btnMenu)) Game.setScreen(new MenuScreen());
+  }
+  render(g) {
+    Ui.dimmedBackdrop(g, this.backdrop, this.win ? 150 : 185);
+    const cx = W / 2, run = this.run;
+    if (this.win) {
+      Ui.centered(g, 'CHIẾN THẮNG!', cx, 150, Ui.font(true, 76), GOLD);
+      Ui.centered(g, 'Tướng Quân Quỷ Đỏ đã bị phong ấn. Làng Lá lại bình yên.', cx, 205, Ui.font(false, 24), '#fff');
+    } else {
+      Ui.centered(g, 'THẤT BẠI', cx, 150, Ui.font(true, 76), 'rgb(230,80,80)');
+      Ui.centered(g, 'Ninja đã ngã xuống tại ải ' + (run.stage + 1) + ': ' + Stages.get(run.stage).name, cx, 205, Ui.font(false, 24), '#fff');
+    }
+    Ui.panel(g, cx - 280, 250, 560, 270);
+    Ui.centered(g, 'ĐIỂM', cx, 305, Ui.font(true, 22), 'rgb(200,200,215)');
+    Ui.centered(g, String(run.score), cx, 365, Ui.pixel(64), GOLD);
+    if (this.newBest && Math.floor(this.tick / 20) % 2 === 0) Ui.centered(g, 'KỶ LỤC MỚI!', cx, 400, Ui.font(true, 22), 'rgb(255,120,120)');
+    Ui.centered(g, 'Quái đã hạ: ' + run.kills + '     Vàng: ' + run.coins, cx, 450, Ui.font(false, 22), '#fff');
+    const s = this.seconds;
+    Ui.centered(g, 'Thời gian: ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + '     Điểm cao nhất: ' + Game.bestScore,
+      cx, 490, Ui.font(false, 20), 'rgb(200,200,215)');
+    const inp = Game.input;
+    const over = r => inp.mouseX >= r.x && inp.mouseX <= r.x + r.w && inp.mouseY >= r.y && inp.mouseY <= r.y + r.h;
+    Ui.button(g, this.btnAgain, 'Chơi lại', over(this.btnAgain));
+    Ui.button(g, this.btnMenu, 'Về menu', over(this.btnMenu));
+    muteButtonCommon(inp, g, MUTE_RECT_TOP);
+  }
+}
+
+// ======================= Play =======================
+class PlayScreen {
+  constructor(run) {
+    this.run = run; this.paused = false; this.fade = 0; this.banner = ''; this.bannerSub = ''; this.bannerTicks = 0;
+    this.wave = -1; this.stateTicks = 0; this.stageTicks = 0; this.waveTotal = 0; this.state = 'INTRO';
+    this.pauseRect = { x: W - 52, y: HUD_H + 8, w: 44, h: 44 };
+    this.muteRect = { x: W - 104, y: HUD_H + 8, w: 44, h: 44 };
+    this.btnResume = { x: W / 2 - 160, y: 290, w: 320, h: 56 };
+    this.btnMenu = { x: W / 2 - 160, y: 362, w: 320, h: 56 };
+  }
+
+  onEnter() {
+    this.face = Assets.face(this.run.skin, 2);
+    this.heart = Assets.scaled('items/Heart.png', 3);
+    this.buildStage();
+  }
+
+  buildStage() {
+    const run = this.run;
+    this.def = Stages.get(run.stage);
+    const lv = LevelGenerator.generate(this.def.theme, run.stage * 7919 + 13, Stages.hasArena(run.stage));
+    this.world = new World(lv, run);
+    if (run.stage > 0) run.hp = Math.min(MAX_HP, run.hp + 30);
+    this.world.player = new Player(run.skin, run.hp, lv.startX(), lv.startY());
+    this.state = 'INTRO'; this.stateTicks = 0; this.stageTicks = 0; this.wave = -1; this.fade = 60;
+    this.showBanner('Ải ' + (run.stage + 1) + ': ' + this.def.name, this.def.story, 150);
+    Audio_.playMusic(this.def.music);
+  }
+
+  showBanner(t, sub, ticks) { this.banner = t; this.bannerSub = sub; this.bannerTicks = ticks; }
+
+  setUi() {
+    const inp = Game.input;
+    inp.uiRects = this.paused ? [this.btnResume, this.btnMenu, this.muteRect, this.pauseRect] : [this.pauseRect, this.muteRect];
+    inp.joysticks = !this.paused && this.state !== 'FADEOUT';
+    if (this.paused) { inp.move = null; inp.aim = null; }
+  }
+
+  update() {
+    const inp = Game.input;
+    this.setUi();
+    if (inp.clickedIn(this.muteRect)) Audio_.toggleMute();
+    if (this.paused) {
+      if (inp.pausePressed() || inp.confirmPressed() || inp.clickedIn(this.btnResume) || inp.clickedIn(this.pauseRect)) {
+        this.paused = false; Audio_.play('accept');
+      } else if (inp.wasPressed('KeyQ') || inp.clickedIn(this.btnMenu)) Game.setScreen(new MenuScreen());
+      return;
+    }
+    if ((inp.pausePressed() || inp.clickedIn(this.pauseRect)) && this.state !== 'FADEOUT') {
+      this.paused = true; Audio_.play('cancel'); return;
+    }
+
+    this.stateTicks++;
+    if (this.fade > 0 && this.state !== 'FADEOUT') this.fade--;
+    if (this.bannerTicks > 0) this.bannerTicks--;
+    this.stageTicks++;
+    const world = this.world;
+    world.update();
+
+    const p = world.player;
+    if (p.dead) {
+      if (p.deathTicks > 80) { this.run.hp = MAX_HP; Game.setScreen(new EndScreen(this.run, false)); }
+      return;
+    }
+
+    switch (this.state) {
+      case 'INTRO': if (this.stateTicks > 150) this.startWave(0); break;
+      case 'FIGHT': if (this.waveDone()) this.waveCleared(); break;
+      case 'BREAK': if (this.stateTicks > 90) this.startWave(this.wave + 1); break;
+      case 'CLEARED':
+        if (p.x > world.level.exitC * T + 6) { this.state = 'FADEOUT'; this.stateTicks = 0; }
+        break;
+      case 'FADEOUT':
+        this.fade = Math.min(60, this.stateTicks * 2);
+        if (this.stateTicks >= 30) this.nextStage();
+        break;
+    }
+  }
+
+  waveDone() {
+    if (this.world.boss()) return false;
+    return this.world.liveMobs() <= Math.floor(this.waveTotal * 0.3);
+  }
+
+  startWave(i) {
+    const world = this.world, def = this.def;
+    this.wave = i; this.state = 'FIGHT'; this.stateTicks = 0;
+    const last = i === def.waves.length - 1;
+    const count = def.waves[i];
+    Audio_.play('alert');
+    this.showBanner('Đợt ' + (i + 1) + '/' + def.waves.length, '', 90);
+
+    const cells = LevelGenerator.openCells(world.level, 8);
+    shuffle(cells, world.rnd);
+    const placed = [];
+    for (const c of cells) {
+      if (placed.length >= count) break;
+      const px = c[0] * T + T / 2, py = c[1] * T + T / 2;
+      if (Math.hypot(px - world.player.x, py - world.player.y) < 280) continue;
+      if (placed.some(o => Math.hypot(o[0] - px, o[1] - py) < 70)) continue;
+      placed.push([px, py]);
+      const t = def.roster[world.rnd.nextInt(def.roster.length)];
+      world.mobs.push(new Enemy(t, px, py));
+      world.effect('SMOKE', px, py);
+    }
+    if (last && def.boss !== 'NONE') {
+      const bx = 27 * T, by = 10 * T;
+      const boss = def.boss === 'GIANT_SLIME' ? new GiantSlime(bx, by) : new RedSamurai(bx, by);
+      world.mobs.push(boss);
+      world.effect('SMOKE', bx, by);
+      world.shake = 20;
+      Audio_.play('boss_roar');
+      this.showBanner('TRÙM: ' + boss.displayName(), 'Hạ gục nó để mở cổng!', 150);
+    }
+    this.waveTotal = world.liveMobs();
+  }
+
+  waveCleared() {
+    if (this.wave + 1 < this.def.waves.length) {
+      this.state = 'BREAK'; this.stateTicks = 0; Audio_.play('stage_clear'); return;
+    }
+    this.state = 'CLEARED'; this.stateTicks = 0;
+    this.world.level.exitOpen = true;
+    Audio_.play('stage_clear');
+    const seconds = Math.floor(this.stageTicks / 60);
+    const bonus = 150 + Math.max(0, 150 - seconds) * 3;
+    this.run.score += bonus;
+    this.showBanner('Cổng đã mở!', 'Thưởng ải +' + bonus + '  -  chạy sang phải  >>', 210);
+  }
+
+  nextStage() {
+    this.run.hp = this.world.player.hp;
+    if (this.run.stage >= Stages.COUNT - 1) { Game.setScreen(new EndScreen(this.run, true)); return; }
+    this.run.stage++;
+    this.buildStage();
+  }
+
+  render(g) {
+    const world = this.world, inp = Game.input;
+    world.render(g, HUD_H);
+    this.renderHud(g);
+    this.renderBossBar(g);
+    this.renderBanner(g);
+    if (this.state === 'CLEARED' && Math.floor(this.stateTicks / 25) % 2 === 0)
+      Ui.shadowText(g, '>>', W - 70, HUD_H + 10 * T + 8, Ui.pixel(40), GOLD);
+    if (this.fade > 0) { g.fillStyle = 'rgba(0,0,0,' + Math.min(1, this.fade / 60).toFixed(3) + ')'; g.fillRect(0, 0, W, H); }
+
+    if (inp.touchMode && !this.paused) this.renderTouch(g);
+    Ui.iconButton(g, this.pauseRect, 'pause');
+    Ui.iconButton(g, this.muteRect, 'sound', !Audio_.isMuted());
+
+    if (this.paused) {
+      g.fillStyle = 'rgba(0,0,0,0.63)'; g.fillRect(0, 0, W, H);
+      Ui.panel(g, 440, 200, 400, 250);
+      Ui.centered(g, 'TẠM DỪNG', W / 2, 262, Ui.font(true, 40), GOLD);
+      const over = r => inp.mouseX >= r.x && inp.mouseX <= r.x + r.w && inp.mouseY >= r.y && inp.mouseY <= r.y + r.h;
+      Ui.button(g, this.btnResume, 'Tiếp tục', over(this.btnResume));
+      Ui.button(g, this.btnMenu, 'Về menu', over(this.btnMenu));
+    }
+  }
+
+  renderTouch(g) {
+    const inp = Game.input;
+    const stick = (s, defX, defY, label) => {
+      const ox = s ? s.ox : defX, oy = s ? s.oy : defY;
+      g.globalAlpha = s ? 0.45 : 0.22;
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(ox, oy, 70, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(ox, oy, 70, 0, Math.PI * 2); g.stroke();
+      let kx = ox, ky = oy;
+      if (s) { const dx = s.x - s.ox, dy = s.y - s.oy, d = Math.hypot(dx, dy) || 1, m = Math.min(70, d); kx = ox + dx / d * m; ky = oy + dy / d * m; }
+      g.globalAlpha = s ? 0.8 : 0.35;
+      g.beginPath(); g.arc(kx, ky, 30, 0, Math.PI * 2); g.fill();
+      g.globalAlpha = 1;
+      if (!s) Ui.centered(g, label, ox, oy + 98, Ui.font(true, 16), 'rgba(255,255,255,0.7)');
+    };
+    stick(inp.move, 190, H - 140, 'DI CHUYỂN');
+    stick(inp.aim, W - 420, H - 140, 'NÉM (giữ)');
+    const d = inp.dashRect, ready = this.world.player.dashCooldownFraction() >= 1;
+    g.globalAlpha = inp.dashId !== null ? 0.9 : (ready ? 0.6 : 0.28);
+    g.fillStyle = 'rgb(80,170,255)'; g.beginPath(); g.arc(d.x, d.y, d.r, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke();
+    g.globalAlpha = 1;
+    Ui.centered(g, 'LƯỚT', d.x, d.y + 7, Ui.font(true, 22), '#fff');
+    if (this.stageTicks < 420 && this.run.stage === 0)
+      Ui.centered(g, 'Trái: di chuyển  ·  Phải (giữ): ném phi tiêu, tự ngắm  ·  Nút LƯỚT: né', W / 2, H - 18, Ui.font(true, 18), 'rgba(255,230,150,0.9)');
+  }
+
+  renderHud(g) {
+    const p = this.world.player, run = this.run, def = this.def;
+    g.fillStyle = 'rgb(20,16,30)'; g.fillRect(0, 0, W, HUD_H);
+    g.fillStyle = EDGE; g.fillRect(0, HUD_H - 3, W, 3);
+    g.drawImage(this.face, 8, 2);
+    g.drawImage(this.heart, 96, 12);
+    Ui.bar(g, 130, 14, 280, 20, p.hp / MAX_HP, 'rgb(215,55,55)', 'rgb(70,20,25)');
+    Ui.shadowText(g, p.hp + '/' + MAX_HP, 140, 31, Ui.pixel(18), '#fff');
+    Ui.bar(g, 130, 46, 280, 10, p.dashCooldownFraction(), 'rgb(80,170,255)', 'rgb(20,40,70)');
+    Ui.shadowText(g, 'Lướt', 420, 56, Ui.font(false, 14), 'rgb(170,210,255)');
+    if (p.tripleTicks > 0) {
+      Ui.bar(g, 130, 62, 280, 8, p.tripleTicks / 600, 'rgb(255,215,70)', 'rgb(70,55,10)');
+      Ui.shadowText(g, 'Phi tiêu x3', 420, 70, Ui.font(false, 14), 'rgb(255,235,140)');
+    }
+    const cx = W / 2 + 20;
+    Ui.centered(g, 'Ải ' + (run.stage + 1) + '/' + Stages.COUNT + ' · ' + def.name, cx, 30, Ui.font(true, 22), '#fff');
+    const w = this.wave < 0 ? 'Chuẩn bị...' : 'Đợt ' + (this.wave + 1) + '/' + def.waves.length;
+    const left = this.state === 'CLEARED' ? 'Đã dọn sạch!' : 'Quái còn: ' + this.world.liveMobs();
+    Ui.centered(g, w + '  ·  ' + left, cx, 58, Ui.font(false, 18), 'rgb(210,210,225)');
+    Ui.rightAligned(g, String(run.score), W - 20, 36, Ui.pixel(34), GOLD);
+    Ui.rightAligned(g, 'Vàng ' + run.coins + '   Hạ ' + run.kills, W - 20, 62, Ui.font(false, 16), 'rgb(210,210,225)');
+  }
+
+  renderBossBar(g) {
+    const boss = this.world.boss();
+    if (!boss) return;
+    const w = 640, x = (W - w) / 2, y = HUD_H + 56;
+    Ui.bar(g, x, y, w, 16, boss.hp / boss.maxHp, 'rgb(190,40,60)', 'rgb(50,14,20)');
+    Ui.centered(g, boss.displayName(), W / 2, y - 4, Ui.font(true, 18), '#fff');
+  }
+
+  renderBanner(g) {
+    if (this.bannerTicks <= 0) return;
+    const a = Math.min(255, this.bannerTicks * 8);
+    g.fillStyle = rgba(0, 0, 0, a * 130 / 255); g.fillRect(0, 250, W, 130);
+    g.font = Ui.font(true, 46); g.textAlign = 'left';
+    const w = g.measureText(this.banner).width;
+    g.fillStyle = rgba(0, 0, 0, a); g.fillText(this.banner, Math.round((W - w) / 2) + 2, 322);
+    g.fillStyle = rgba(255, 214, 90, a); g.fillText(this.banner, Math.round((W - w) / 2), 320);
+    if (this.bannerSub) {
+      g.font = Ui.font(false, 22);
+      const sw = g.measureText(this.bannerSub).width;
+      g.fillStyle = rgba(255, 255, 255, a); g.fillText(this.bannerSub, Math.round((W - sw) / 2), 360);
+    }
+  }
+}
+
+// ======================= Run / HighScore / Game =======================
+class Run {
+  constructor(skin) {
+    this.stage = 0; this.score = 0; this.coins = 0; this.kills = 0; this.skin = skin; this.hp = MAX_HP; this.startedAt = Date.now();
+  }
+}
+
+const HighScore = {
+  load() { try { return parseInt(localStorage.getItem('ninja_best') || '0', 10) || 0; } catch (e) { return 0; } },
+  save(s) { try { localStorage.setItem('ninja_best', String(s)); } catch (e) { /* bỏ qua */ } },
+};
+
+const Game = {
+  canvas: null, ctx: null, input: null, screen: null, skin: 0, bestScore: 0,
+
+  setScreen(s) {
+    this.input.move = null; this.input.aim = null;
+    s.onEnter();
+    this.screen = s;
+  },
+
+  async start() {
+    const canvas = this.canvas = document.getElementById('game');
+    canvas.width = W; canvas.height = H;
+    this.ctx = canvas.getContext('2d');
+    this.input = new Input(canvas);
+    this.bestScore = HighScore.load();
+    window.addEventListener('keydown', () => Audio_.unlock());
+    await Audio_.init();
+
+    const boot = new BootScreen();
+    this.screen = boot;
+    boot.onEnter();
+    this.loop();
+    try {
+      await Assets.load(p => { boot.progress = p; });
+      boot.ready = true;
+    } catch (e) {
+      document.getElementById('err').textContent = String(e.message || e);
+    }
+  },
+
+  loop() {
+    let last = performance.now(), acc = 0;
+    const STEP = 1000 / 60;
+    const frame = now => {
+      acc += Math.min(250, now - last); last = now;
+      let n = 0;
+      while (acc >= STEP && n < 5) {
+        acc -= STEP; n++;
+        this.input.poll();
+        if (this.input.wasPressed('KeyM')) Audio_.toggleMute();
+        try { this.screen.update(); } catch (e) { this.fail(e); return; }
+      }
+      if (n === 5) acc = 0;
+      try { this.screen.render(this.ctx); } catch (e) { this.fail(e); return; }
+      this.ctx.textAlign = 'left';
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  },
+
+  fail(e) {
+    console.error(e);
+    const el = document.getElementById('err');
+    if (el) el.textContent = 'Lỗi: ' + (e && e.stack ? e.stack : e);
+  },
+};

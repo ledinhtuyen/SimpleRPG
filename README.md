@@ -58,3 +58,12 @@ Repo chỉ chứa phần đang dùng; muốn dùng thêm asset khác, tải gói
 Nhạc đã được đổi sang WAV mono 22 kHz để Java đọc trực tiếp.
 
 > Các file `.docx`/`.pdf` ở thư mục gốc là tài liệu của phiên bản game cũ.
+
+## Bản web (chơi trên trình duyệt, kể cả iPhone/iPad)
+
+Thư mục `web/` là bản HTML5 Canvas viết lại từ bản Java, chơi được bằng bàn phím/chuột
+hoặc cảm ứng (cần trái di chuyển, giữ bên phải để ném phi tiêu và tự ngắm, nút LƯỚT).
+
+- Chạy thử trên máy: `cd web && python3 -m http.server 8000` rồi mở `http://localhost:8000`.
+- Đưa lên mạng: bật GitHub Pages cho thư mục `web/` (hoặc copy thư mục này lên bất kỳ máy chủ tĩnh nào).
+- Nhớ xoay ngang điện thoại. Âm thanh chỉ bật sau lần chạm đầu tiên (quy định của iOS).
