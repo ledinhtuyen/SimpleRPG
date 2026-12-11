@@ -1,0 +1,135 @@
+package game.world;
+
+import java.awt.image.BufferedImage;
+
+import game.entity.EnemyType;
+
+/** Định nghĩa 5 ải: chủ đề tile, nhạc, quái từng đợt, trùm. */
+public class Stages {
+	public enum Boss {
+		NONE, GIANT_SLIME, RED_SAMURAI
+	}
+
+	public static class StageDef {
+		public final String name, story, music;
+		public final Theme theme;
+		public final EnemyType[] roster;
+		/** Số quái mỗi đợt; ở ải có trùm, đợt cuối có trùm cộng thêm số quái ghi ở đây. */
+		public final int[] waves;
+		public final Boss boss;
+
+		StageDef(String name, String story, String music, Theme theme, EnemyType[] roster, int[] waves, Boss boss) {
+			this.name = name;
+			this.story = story;
+			this.music = music;
+			this.theme = theme;
+			this.roster = roster;
+			this.waves = waves;
+			this.boss = boss;
+		}
+	}
+
+	public static final int COUNT = 5;
+	private static StageDef[] defs;
+
+	public static StageDef get(int i) {
+		if (defs == null)
+			build();
+		return defs[i];
+	}
+
+	private static BufferedImage t(String sheet, int c, int r) {
+		return game.gfx.Assets.tile(sheet, c, r);
+	}
+
+	private static BufferedImage on(BufferedImage ground, String sheet, int c, int r) {
+		return game.gfx.Assets.over(ground, t(sheet, c, r));
+	}
+
+	private static BufferedImage two(BufferedImage ground, String sheet, int c, int r) {
+		BufferedImage base = game.gfx.Assets.scale(ground, 2);
+		return game.gfx.Assets.over(base, game.gfx.Assets.tile2(sheet, c, r));
+	}
+
+	private static void build() {
+		defs = new StageDef[COUNT];
+
+		// ---- Ải 1: Rừng Lá ----
+		Theme forest = new Theme();
+		BufferedImage grass = t("Floor", 0, 12);
+		forest.ground = new BufferedImage[] { grass, t("Floor", 1, 12), t("Floor", 2, 12), t("Floor", 3, 12) };
+		forest.deco = new BufferedImage[] { on(grass, "Nature", 2, 11), on(grass, "Nature", 0, 11),
+				on(grass, "Nature", 1, 11), on(grass, "Nature", 6, 11) };
+		forest.obstacles = new BufferedImage[] { on(grass, "Nature", 12, 13), on(grass, "Nature", 13, 13) };
+		forest.big = new BufferedImage[] { two(grass, "Nature", 0, 0), two(grass, "Nature", 2, 0),
+				two(grass, "Nature", 6, 0) };
+		forest.wall = on(grass, "Nature", 1, 1);
+		forest.decoDensity = 0.05;
+		defs[0] = new StageDef("Rừng Lá", "Khu rừng ngoài làng đã bị yêu quái chiếm đóng.", "stage1", forest,
+				new EnemyType[] { EnemyType.SLIME, EnemyType.BAT, EnemyType.MUSHROOM }, new int[] { 5, 7 },
+				Boss.NONE);
+
+		// ---- Ải 2: Đầm Nước ----
+		Theme lake = new Theme();
+		BufferedImage dark = t("Floor", 11, 12);
+		lake.ground = new BufferedImage[] { dark, t("Floor", 12, 12), t("Floor", 13, 12), t("Floor", 14, 12) };
+		lake.deco = new BufferedImage[] { on(dark, "Nature", 2, 11), on(dark, "Nature", 7, 11) };
+		lake.obstacles = new BufferedImage[] { t("Water", 11, 0), t("Water", 11, 1) };
+		lake.wall = on(dark, "Nature", 1, 1);
+		lake.obstacleDensity = 0.34;
+		lake.decoDensity = 0.04;
+		defs[1] = new StageDef("Đầm Nước", "Bọn thủy quái phá đê, nước tràn lên khắp nơi.", "stage2", lake,
+				new EnemyType[] { EnemyType.KAPPA, EnemyType.OCTOPUS, EnemyType.SLIME_B, EnemyType.MUSHROOM_B },
+				new int[] { 6, 8 }, Boss.NONE);
+
+		// ---- Ải 3: Sa Mạc Cát (trùm Slime Khổng Lồ) ----
+		Theme desert = new Theme();
+		BufferedImage sand = t("Floor", 1, 1);
+		desert.ground = new BufferedImage[] { sand };
+		desert.deco = new BufferedImage[] { on(sand, "Nature", 15, 18), on(sand, "Nature", 16, 18),
+				on(sand, "Nature", 17, 18) };
+		desert.obstacles = new BufferedImage[] { on(sand, "Nature", 15, 9), on(sand, "Nature", 17, 13),
+				on(sand, "Nature", 18, 13) };
+		desert.big = new BufferedImage[] { two(sand, "Nature", 15, 10), two(sand, "Nature", 15, 12) };
+		desert.wall = t("Temple", 7, 6);
+		desert.obstacleDensity = 0.36;
+		desert.decoDensity = 0.10;
+		defs[2] = new StageDef("Sa Mạc Cát", "Một con slime khổng lồ đang nuốt chửng cả đoàn lữ hành.", "stage3",
+				desert, new EnemyType[] { EnemyType.SNAKE, EnemyType.RACOON, EnemyType.MOLE, EnemyType.BAT },
+				new int[] { 6, 4 }, Boss.GIANT_SLIME);
+
+		// ---- Ải 4: Núi Lửa ----
+		Theme volcano = new Theme();
+		BufferedImage stone = t("Volcano", 0, 3);
+		volcano.ground = new BufferedImage[] { stone, t("Volcano", 1, 3), t("Volcano", 0, 4) };
+		volcano.deco = new BufferedImage[] {};
+		volcano.obstacles = new BufferedImage[] { on(stone, "Nature", 18, 9), on(stone, "Nature", 17, 17),
+				on(stone, "Nature", 18, 17) };
+		volcano.big = new BufferedImage[] { two(stone, "Nature", 15, 14), two(stone, "Nature", 15, 16) };
+		volcano.wall = t("Volcano", 5, 1);
+		volcano.hazard = t("Volcano", 1, 9);
+		volcano.hazardDensity = 0.07;
+		defs[3] = new StageDef("Núi Lửa", "Dung nham sôi sục, lũ hỏa quái canh giữ lối vào Đền Quỷ.", "stage4",
+				volcano, new EnemyType[] { EnemyType.FLAM, EnemyType.SPIRIT, EnemyType.SKULL, EnemyType.LANTERN },
+				new int[] { 8, 10 }, Boss.NONE);
+
+		// ---- Ải 5: Đền Quỷ (trùm Tướng Quân Đỏ) ----
+		Theme temple = new Theme();
+		BufferedImage floor = t("Temple", 8, 0);
+		temple.ground = new BufferedImage[] { floor, t("Temple", 8, 2) };
+		temple.variantChance = 0.04;
+		temple.deco = new BufferedImage[] { on(floor, "Temple", 13, 11), on(floor, "Temple", 14, 11) };
+		temple.obstacles = new BufferedImage[] { on(floor, "Temple", 17, 12), on(floor, "Temple", 1, 0),
+				on(floor, "Temple", 1, 1) };
+		temple.big = new BufferedImage[] { two(floor, "Temple", 17, 13) };
+		temple.wall = t("Temple", 7, 6);
+		temple.obstacleDensity = 0.36;
+		defs[4] = new StageDef("Đền Quỷ", "Tướng Quân Quỷ Đỏ đang chờ ở gian cuối cùng.", "stage5", temple,
+				new EnemyType[] { EnemyType.SKULL_B, EnemyType.CYCLOPE, EnemyType.BEAST, EnemyType.DRAGON },
+				new int[] { 8, 6 }, Boss.RED_SAMURAI);
+	}
+
+	public static boolean hasArena(int i) {
+		return get(i).boss != Boss.NONE;
+	}
+}

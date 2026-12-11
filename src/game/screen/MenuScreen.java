@@ -1,0 +1,136 @@
+package game.screen;
+
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.event.KeyEvent;
+import java.awt.image.BufferedImage;
+
+import game.audio.Audio;
+import game.core.Config;
+import game.core.Game;
+import game.core.Input;
+import game.gfx.Assets;
+import game.world.LevelGenerator;
+import game.world.Stages;
+
+public class MenuScreen extends Screen {
+	private static final String[] ITEMS = { "Bắt đầu", "Cách chơi", "Thoát" };
+	private BufferedImage backdrop;
+	private BufferedImage[][] hero = new BufferedImage[Assets.SKINS.length][];
+	private int sel = 0;
+	private boolean howTo = false;
+	private int tick;
+
+	@Override
+	public void onEnter() {
+		backdrop = LevelGenerator.generate(Stages.get(0).theme, 424242L, false).image;
+		for (int i = 0; i < hero.length; i++) {
+			BufferedImage[] f = Assets.frames(Assets.img("actors/player/" + Assets.SKINS[i] + "/Walk.png"), 16, 16, 0, 4,
+					6);
+			hero[i] = f;
+		}
+		Audio.playMusic("menu");
+	}
+
+	private int itemY(int i) {
+		return 400 + i * 62;
+	}
+
+	@Override
+	public void update() {
+		tick++;
+		Input in = Game.get().input;
+		if (howTo) {
+			if (in.confirmPressed() || in.pausePressed() || in.mouseClicked) {
+				howTo = false;
+				Audio.play("cancel");
+			}
+			return;
+		}
+		if (in.wasPressed(KeyEvent.VK_UP) || in.wasPressed(KeyEvent.VK_W)) {
+			sel = (sel + ITEMS.length - 1) % ITEMS.length;
+			Audio.play("move");
+		}
+		if (in.wasPressed(KeyEvent.VK_DOWN) || in.wasPressed(KeyEvent.VK_S)) {
+			sel = (sel + 1) % ITEMS.length;
+			Audio.play("move");
+		}
+		Game game = Game.get();
+		int n = Assets.SKINS.length;
+		if (in.wasPressed(KeyEvent.VK_LEFT) || in.wasPressed(KeyEvent.VK_A)) {
+			game.skin = (game.skin + n - 1) % n;
+			Audio.play("move");
+		}
+		if (in.wasPressed(KeyEvent.VK_RIGHT) || in.wasPressed(KeyEvent.VK_D)) {
+			game.skin = (game.skin + 1) % n;
+			Audio.play("move");
+		}
+		// Chuột: rê để chọn, bấm để xác nhận
+		boolean clicked = false;
+		for (int i = 0; i < ITEMS.length; i++) {
+			if (Math.abs(in.mouseX - 640) < 170 && Math.abs(in.mouseY - (itemY(i) - 14)) < 26) {
+				if (sel != i)
+					Audio.play("move");
+				sel = i;
+				clicked = in.mouseClicked;
+			}
+		}
+		if (in.confirmPressed() || clicked)
+			choose(sel);
+	}
+
+	private void choose(int i) {
+		Audio.play("accept");
+		Game game = Game.get();
+		if (i == 0)
+			game.setScreen(new StoryScreen(game.skin));
+		else if (i == 1)
+			howTo = true;
+		else
+			game.quit();
+	}
+
+	@Override
+	public void render(Graphics2D g) {
+		Ui.dimmedBackdrop(g, backdrop, 150);
+		int cx = Config.W / 2;
+		Ui.centered(g, "NINJA ADVENTURE", cx, 150, Assets.pixel(84), Ui.GOLD);
+		Ui.centered(g, "Truy Quét Yêu Quái", cx, 205, Assets.ui(Font.BOLD, 34), Color.WHITE);
+
+		// Ninja đang chọn chạy tại chỗ
+		BufferedImage[] f = hero[Game.get().skin];
+		g.drawImage(f[(tick / 8) % 4], cx - 48, 230, null);
+		Ui.centered(g, "<  " + Assets.SKIN_NAMES[Game.get().skin] + "  >", cx, 355, Assets.ui(Font.BOLD, 22),
+				new Color(190, 235, 255));
+
+		for (int i = 0; i < ITEMS.length; i++) {
+			boolean on = i == sel;
+			Ui.centered(g, (on ? "▶ " : "") + ITEMS[i], cx, itemY(i), Assets.ui(Font.BOLD, on ? 34 : 30),
+					on ? Ui.GOLD : new Color(220, 220, 230));
+		}
+		Ui.centered(g, "Điểm cao nhất: " + Game.get().bestScore, cx, 640, Assets.ui(Font.BOLD, 20),
+				new Color(255, 230, 150));
+		Ui.centered(g, "W/S chọn · A/D đổi ninja · Enter xác nhận · M tắt/bật tiếng", cx, 690, Assets.ui(Font.PLAIN, 16),
+				new Color(200, 200, 215));
+		if (howTo)
+			renderHowTo(g);
+	}
+
+	private void renderHowTo(Graphics2D g) {
+		int x = 240, y = 120, w = 800, h = 480;
+		Ui.panel(g, x, y, w, h);
+		Ui.centered(g, "CÁCH CHƠI", Config.W / 2, y + 56, Assets.ui(Font.BOLD, 34), Ui.GOLD);
+		String[] lines = { "W A S D / Phím mũi tên  -  Di chuyển", "Chuột trái (giữ)  -  Ném phi tiêu theo hướng con trỏ",
+				"Space hoặc Shift  -  Lướt né (bất tử trong chốc lát)", "P hoặc Esc  -  Tạm dừng      M  -  Tắt/bật âm thanh", "",
+				"Mỗi ải có 2 đợt yêu quái. Hạ hết quái để mở cổng bên phải.", "Quái rơi vàng, thuốc hồi máu, cơm nắm và ngọc phi tiêu x3.",
+				"Cẩn thận dung nham ở Núi Lửa và hai trùm ở ải 3 và ải 5!" };
+		int ly = y + 110;
+		for (String s : lines) {
+			Ui.centered(g, s, Config.W / 2, ly, Assets.ui(Font.PLAIN, 21), Color.WHITE);
+			ly += 38;
+		}
+		Ui.centered(g, "Nhấn Enter để quay lại", Config.W / 2, y + h - 24, Assets.ui(Font.PLAIN, 18),
+				new Color(200, 200, 215));
+	}
+}

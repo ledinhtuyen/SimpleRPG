@@ -1,0 +1,84 @@
+package game.entity;
+
+import java.awt.Color;
+
+import game.audio.Audio;
+
+/** Sinh vật có máu, bị phi tiêu trúng, gây sát thương khi chạm: quái thường và trùm. */
+public abstract class Mob extends Entity {
+	public int hp, maxHp;
+	public int contactDamage;
+	public int scoreValue;
+	public boolean flying;
+	public int spawnTimer; // >0: đang hiện hình, chưa tính là tồn tại
+	protected int flash;
+	protected double kx, ky; // vận tốc bị đẩy lùi
+
+	public boolean isBoss() {
+		return false;
+	}
+
+	public String displayName() {
+		return "";
+	}
+
+	public boolean targetable() {
+		return alive && spawnTimer <= 0;
+	}
+
+	public void damage(World w, int dmg, double dirX, double dirY) {
+		if (!targetable())
+			return;
+		hp -= dmg;
+		flash = 8;
+		double len = Math.max(0.001, Math.hypot(dirX, dirY));
+		double kb = isBoss() ? 0.6 : 3.2;
+		kx = dirX / len * kb;
+		ky = dirY / len * kb;
+		w.text(x, y - hh - 6, String.valueOf(dmg), Color.WHITE);
+		Audio.play(isBoss() ? "boss_hit" : "enemy_hit");
+		if (hp <= 0)
+			die(w);
+	}
+
+	protected void die(World w) {
+		alive = false;
+		w.effect(Effect.Kind.EXPLOSION, x, y);
+		w.dropLoot(x, y, isBoss());
+		w.run.score += scoreValue;
+		w.run.kills++;
+		w.text(x, y - 24, "+" + scoreValue, new Color(255, 230, 120));
+		Audio.play("explode");
+		w.shake = isBoss() ? 30 : 6;
+	}
+
+	/** Di chuyển có va chạm theo từng trục; trả về true nếu nhích được. */
+	protected boolean moveBy(World w, double dx, double dy) {
+		boolean moved = false;
+		if (dx != 0 && !hit(w, x + dx, y)) {
+			x += dx;
+			moved = true;
+		}
+		if (dy != 0 && !hit(w, x, y + dy)) {
+			y += dy;
+			moved = true;
+		}
+		return moved;
+	}
+
+	private boolean hit(World w, double nx, double ny) {
+		return flying ? w.level.wallBlocked(nx, ny, hw, hh) : w.level.blocked(nx, ny, hw, hh);
+	}
+
+	void nudge(World w, double dx, double dy) {
+		moveBy(w, dx, dy);
+	}
+
+	protected void applyKnockback(World w) {
+		if (Math.abs(kx) > 0.05 || Math.abs(ky) > 0.05) {
+			moveBy(w, kx, ky);
+			kx *= 0.82;
+			ky *= 0.82;
+		}
+	}
+}

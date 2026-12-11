@@ -1,0 +1,59 @@
+# Ninja Adventure – Truy Quét Yêu Quái
+
+Game hành động nhìn từ trên xuống viết bằng Java thuần (AWT/Swing, không thư viện ngoài).
+Bạn là một ninja trẻ băng qua **5 ải**, mỗi ải gồm **2 đợt yêu quái**, để phong ấn **Tướng Quân Quỷ Đỏ**.
+
+## Chạy game
+
+Cần JDK 8 trở lên. Từ thư mục gốc của dự án:
+
+```bash
+./run.sh        # Linux/macOS
+run.bat         # Windows
+```
+
+Hoặc mở dự án trong Eclipse (đã có `.project`/`.classpath`) và chạy `game.Launcher`.
+Game phải được chạy từ thư mục gốc để tìm thấy thư mục `res/`.
+
+## Điều khiển
+
+| Phím / chuột | Hành động |
+| --- | --- |
+| `W A S D` hoặc phím mũi tên | Di chuyển |
+| Chuột trái (giữ) | Ném phi tiêu theo hướng con trỏ |
+| `Space` / `Shift` | Lướt né (bất tử trong chốc lát) |
+| `P` / `Esc` | Tạm dừng |
+| `M` | Tắt/bật âm thanh |
+
+## Nội dung
+
+- **Ải 1 – Rừng Lá**, **Ải 2 – Đầm Nước**, **Ải 3 – Sa Mạc Cát** (trùm *Slime Khổng Lồ*),
+  **Ải 4 – Núi Lửa** (dung nham gây sát thương), **Ải 5 – Đền Quỷ** (trùm *Tướng Quân Quỷ Đỏ*).
+- Bản đồ được sinh ngẫu nhiên (cố định theo ải) và luôn đảm bảo đi được tới cổng.
+- 5 kiểu AI quái: đuổi theo, bay lượn, nhảy bật, bắn đạn, lao húc.
+- Quái rơi vàng, thuốc hồi máu, cơm nắm và ngọc phi tiêu ba.
+- 5 ninja để chọn ở menu; điểm cao nhất lưu trong `highscore.txt`.
+
+## Cấu trúc mã nguồn
+
+```
+src/game/
+  Launcher.java        điểm vào
+  core/                cửa sổ + vòng lặp (Game), input, cấu hình, điểm cao
+  gfx/                 nạp/cắt ảnh (Assets), hoạt ảnh
+  audio/               SFX và nhạc nền
+  world/               tile, sinh bản đồ (LevelGenerator), định nghĩa 5 ải (Stages)
+  entity/              người chơi, quái, trùm, đạn, vật phẩm, hiệu ứng, World
+  screen/              menu, dẫn truyện, màn chơi, màn kết thúc
+res/                   đồ họa và âm thanh đã chọn lọc từ gói Ninja Adventure
+```
+
+## Đồ họa & âm thanh
+
+Toàn bộ đồ họa, nhạc và hiệu ứng âm thanh lấy từ gói
+[Ninja Adventure Asset Pack](https://pixel-boy.itch.io/ninja-adventure-asset-pack)
+của **pixel-boy** (CC0). Xem `res/LICENSE-NinjaAdventure.txt`.
+Repo chỉ chứa phần đang dùng; muốn dùng thêm asset khác, tải gói đầy đủ từ trang trên và copy vào `res/`.
+Nhạc đã được đổi sang WAV mono 22 kHz để Java đọc trực tiếp.
+
+> Các file `.docx`/`.pdf` ở thư mục gốc là tài liệu của phiên bản game cũ.
