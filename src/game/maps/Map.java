@@ -14,6 +14,8 @@ import javax.swing.ImageIcon;
 import game.entities.Player;
 import game.entities.monsters.Monster;
 import game.entities.monsters.Monster1;
+import game.entities.monsters.Monster2;
+import game.entities.monsters.Monster3;
 import game.gfx.Assets;
 import game.gfx.ImageLoader;
 import game.gfx.SpriteSheet;
@@ -81,34 +83,53 @@ public class Map {
 		entityManager.render(g);
 	}
 
-	/** Thêm quái vào các ô trống, cách xa điểm vào/ra và cách nhau. Ngẫu nhiên nhưng cố định theo màn. */
+	/**
+	 * Thêm quái vào các ô trống, cách xa điểm vào/ra và cách nhau. Ngẫu nhiên nhưng cố định theo màn.
+	 * Màn 1: toàn Monster1. Màn 2 trở đi: xen thêm Monster2. Màn cuối có thêm trùm Monster3.
+	 */
 	private void spawnMonsters(int count, int level) {
 		Random rnd = new Random(level * 31L + 7);
 		java.util.List<int[]> placed = new java.util.ArrayList<int[]>();
 		placed.add(new int[] { 100, 200 });
 		placed.add(new int[] { 150, 100 });
-		int spawned = 0;
-		for (int tries = 0; tries < 2000 && spawned < count; tries++) {
+		for (int i = 0; i < count; i++) {
+			int[] p = findSpot(3, 250, placed, rnd);
+			if (p == null)
+				break;
+			boolean skeleton = (level == 1 && i % 2 == 1) || (level >= 2 && i >= 2);
+			entityManager.addEntity(skeleton ? new Monster2(p[0], p[1]) : new Monster1(p[0], p[1]));
+		}
+		if (level == GameScreen.MAP_COUNT - 1) {
+			int[] p = findSpot(4, 400, placed, rnd);
+			if (p != null)
+				entityManager.addEntity(new Monster3(p[0], p[1]));
+		}
+	}
+
+	/** Tìm vị trí (pixel) có vùng size x size ô trống, cách điểm vào/ra ít nhất minDist và cách quái khác 120. */
+	private int[] findSpot(int size, int minDist, java.util.List<int[]> placed, Random rnd) {
+		for (int tries = 0; tries < 2000; tries++) {
 			int tx = 2 + rnd.nextInt(width - 6);
 			int ty = 2 + rnd.nextInt(height - 6);
 			int px = tx * Tile.TILEWIDTH, py = ty * Tile.TILEHEIGHT;
-			if (!areaFree(tx, ty, 3, 3))
+			if (!areaFree(tx, ty, size, size))
 				continue;
-			if (Utils.distance(px, py, startX, startY) < 250 || Utils.distance(px, py, endX, endY) < 250)
+			if (Utils.distance(px, py, startX, startY) < minDist || Utils.distance(px, py, endX, endY) < 250)
 				continue;
 			boolean tooClose = false;
-			for (int[] p : placed) {
-				if (Utils.distance(px, py, p[0], p[1]) < 120) {
+			for (int[] q : placed) {
+				if (Utils.distance(px, py, q[0], q[1]) < 120) {
 					tooClose = true;
 					break;
 				}
 			}
 			if (tooClose)
 				continue;
-			placed.add(new int[] { px, py });
-			entityManager.addEntity(new Monster1(px, py));
-			spawned++;
+			int[] pos = new int[] { px, py };
+			placed.add(pos);
+			return pos;
 		}
+		return null;
 	}
 
 	private boolean areaFree(int tx, int ty, int w, int h) {

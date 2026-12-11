@@ -18,6 +18,13 @@ public class Assets {
 	
     public static BufferedImage[] zombie_down, zombie_up, zombie_left, zombie_right;
     public static BufferedImage[] zombie1_down, zombie1_up, zombie1_left, zombie1_right;
+    public static BufferedImage[] zombie2_down, zombie2_up, zombie2_left, zombie2_right;
+    public static BufferedImage[] zombie3_down, zombie3_up, zombie3_left, zombie3_right;
+
+	/** Cắt 2 khung hình 32x32 liền nhau bắt đầu từ (x, y) của sprite sheet quái. */
+	private static BufferedImage[] monsterFrames(SpriteSheet sheet, int x, int y) {
+		return new BufferedImage[] { sheet.crop(x, y, 32, 32), sheet.crop(x + 32, y, 32, 32) };
+	}
 
 	public static void init() {
 		try {
@@ -96,6 +103,18 @@ public class Assets {
 			zombie1_right[1] = Monster.crop(width * 2, height * 12, width * 2, height * 2);
 			zombie1_left[0] 	= Monster.crop(width * 0, height * 10, width * 2, height * 2);
 			zombie1_left[1] 	= Monster.crop(width * 2, height * 10, width * 2, height * 2);
+
+			// Monster2: bộ xương (ô nhân vật ở x=96, y=128); hàng: xuống, trái, phải, lên
+			zombie2_down = monsterFrames(Monster, 96, 128);
+			zombie2_left = monsterFrames(Monster, 96, 160);
+			zombie2_right = monsterFrames(Monster, 96, 192);
+			zombie2_up = monsterFrames(Monster, 96, 224);
+
+			// Monster3: trùm minotaur tím (ô nhân vật ở x=288, y=0)
+			zombie3_down = monsterFrames(Monster, 288, 0);
+			zombie3_left = monsterFrames(Monster, 288, 32);
+			zombie3_right = monsterFrames(Monster, 288, 64);
+			zombie3_up = monsterFrames(Monster, 288, 96);
 		} catch (Exception e) {
 			e.printStackTrace();
 		}

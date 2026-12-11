@@ -37,6 +37,13 @@ public class Bullet extends Entity {
 		}
 	}
 
+	/** Xoay hướng bay của đạn thêm một góc (radian), dùng cho đạn bắn tỏa. */
+	public void rotate(float delta) {
+		float rads = (float) Math.atan2(yMove, xMove) + delta;
+		xMove = BULLET_SPEED * (float) Math.cos(rads);
+		yMove = BULLET_SPEED * (float) Math.sin(rads);
+	}
+
 	private void setMovePlayerBullet() {
 		int mouseX = Game.gI.getMouseManager().mouseX;
 		int mouseY = Game.gI.getMouseManager().mouseY;

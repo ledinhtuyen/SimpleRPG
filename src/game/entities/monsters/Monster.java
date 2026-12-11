@@ -10,6 +10,7 @@ import game.utils.HealthBar;
 public class Monster extends Entity {
 
 	public int targetX = 0, targetY = 0;
+	protected int scoreValue = 10;
 	
 	public Monster(int x, int y) {
 		super(x, y, Entity.DEFAULT_CREATURE_WIDTH, Entity.DEFAULT_CREATURE_HEIGHT);
@@ -57,7 +58,7 @@ public class Monster extends Entity {
 	
 	@Override
 	public void die() {
-		game.screens.GameScreen.score += 10;
+		game.screens.GameScreen.score += scoreValue;
 	}
 
 	public void attack() {
