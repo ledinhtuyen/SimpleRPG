@@ -1,16 +1,22 @@
 package game.manager;
 
-import javax.xml.namespace.QName;
-
 import game.Game;
-import game.entities.Player;
+import game.screens.GameOverScreen;
 import game.screens.GameScreen;
+import game.screens.GameWinScreen;
 import game.screens.Screen;
 
 public class GameStateManager {
 	public static void update() {
-		if (Screen.getScreen().equals(Game.gI.gameScreen)) {
-			GameScreen.currentMap.entityManager.update();
+		Screen s = Screen.getScreen();
+		if (s == null)
+			return;
+		if (s.equals(Game.gI.gameScreen)) {
+			if (!GameScreen.paused)
+				GameScreen.currentMap.entityManager.update();
+		} else if ((s instanceof GameOverScreen || s instanceof GameWinScreen)
+				&& Game.gI.getKeyManager().restart) {
+			Game.gI.restart();
 		}
 	}
 }

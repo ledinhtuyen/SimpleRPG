@@ -28,8 +28,6 @@ public class Monster extends Entity {
 	public void render(Graphics g) {
         g.drawImage(currentAnimation.getCurrentFrame(), (int) x,
                 (int) y , width * 2, height * 2, null);
-        g.drawRect(x + bounds.x, y + bounds.y, bounds.width, bounds.height);
-        
         healthBar.render(g);
 	}
 
@@ -57,6 +55,11 @@ public class Monster extends Entity {
 		
 	}
 	
+	@Override
+	public void die() {
+		game.screens.GameScreen.score += 10;
+	}
+
 	public void attack() {
 		
 	}

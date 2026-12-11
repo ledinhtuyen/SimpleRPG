@@ -53,12 +53,15 @@ public class MouseManager implements MouseListener, MouseMotionListener {
 
 	@Override
 	public void mouseDragged(MouseEvent e) {
-		// TODO Auto-generated method stub
-
+		// Cập nhật hướng ngắm khi giữ chuột và di chuyển
+		mouseX = e.getX();
+		mouseY = e.getY();
 	}
 
 	@Override
 	public void mouseMoved(MouseEvent e) {
+		mouseX = e.getX();
+		mouseY = e.getY();
 		UIManager.onMouseMove(e);
 	}
 }

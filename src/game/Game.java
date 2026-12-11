@@ -3,9 +3,7 @@ package game;
 import java.awt.Graphics;
 import java.awt.image.BufferStrategy;
 
-import javax.script.ScriptEngine;
-
-import game.entities.Player;
+import game.maps.Map;
 import game.gfx.Assets;
 import game.manager.GameStateManager;
 import game.manager.KeyManager;
@@ -78,6 +76,18 @@ public class Game extends Thread implements Runnable {
 		GameStateManager.update();
 	}
 
+	/** Đặt lại toàn bộ trạng thái và chơi lại từ màn 1. */
+	public void restart() {
+		Map.player.reset();
+		GameScreen.idMap = 0;
+		GameScreen.score = 0;
+		GameScreen.paused = false;
+		keyManager.reset();
+		mouseManager.isFire = false;
+		gameScreen = new GameScreen();
+		Screen.setScreen(gameScreen);
+	}
+
 	@Override
 	public void run() {
 		while (true) {
@@ -98,6 +108,12 @@ public class Game extends Thread implements Runnable {
 					render();
 					ticks++;
 					delta--;
+				} else {
+					try {
+						Thread.sleep(1);
+					} catch (InterruptedException e) {
+						return;
+					}
 				}
 				if(timer >= 1000000000 ) {
 //					System.out.println("Ticks and Frames:" + ticks );

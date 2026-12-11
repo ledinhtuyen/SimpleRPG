@@ -63,7 +63,6 @@ public class Bullet extends Entity {
 		} else if (owner instanceof Monster) {
 			g.drawImage(Assets.monster_bullet, x, (int) y, bounds.width, bounds.height, null);
 		}
-		g.drawRect(x, y, bounds.width, bounds.height);
 	}
 
 	@Override
@@ -154,7 +153,7 @@ public class Bullet extends Entity {
             }
         }else if(this.owner instanceof Player) {
             for(Entity e : GameScreen.currentMap.entityManager.getEntities()) {
-                if(e.equals(this) || e.equals(this.owner))
+                if(e.equals(this) || e.equals(this.owner) || !e.isActive())
                     continue;
                 if(e.getCollisionBounds(0, 0).intersects(cb)){
                         e.hurt(25);

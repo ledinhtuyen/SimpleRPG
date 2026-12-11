@@ -10,6 +10,7 @@ import java.util.Iterator;
 
 import game.Game;
 import game.gfx.Animation;
+import game.entities.monsters.Monster;
 import game.gfx.Assets;
 import game.maps.Map;
 import game.screens.GameOverScreen;
@@ -31,6 +32,9 @@ public class Player extends Entity {
 	public static Player player;
 	
 	private MPBar mpBar;
+
+	private static final long INVULN_MS = 400, REGEN_DELAY_MS = 3000, REGEN_STEP_MS = 500;
+	private long lastHurt = 0, lastRegen = 0;
 
 	public Player(int x, int y) {
 		super(x, y, Entity.DEFAULT_CREATURE_WIDTH, Entity.DEFAULT_CREATURE_HEIGHT);
@@ -57,8 +61,10 @@ public class Player extends Entity {
 
 	@Override
 	public void render(Graphics g) {
-		g.drawImage(getCurrentAnimationFrame(), x, y, width * 2, height * 2, null);
-		g.drawRect(x + bounds.x, y + bounds.y, bounds.width, bounds.height);
+		BufferedImage frame = getCurrentAnimationFrame();
+		// Nhấp nháy khi đang bất tử ngắn sau khi trúng đòn
+		if (System.currentTimeMillis() - lastHurt >= INVULN_MS || (System.currentTimeMillis() / 80) % 2 == 0)
+			g.drawImage(frame, x, y, width * 2, height * 2, null);
 //		g.setColor(Color.red);
 //		g.drawRect((int)pos.x, (int)pos.y, 32, 32);
 //		g.setColor(Color.YELLOW);
@@ -87,6 +93,7 @@ public class Player extends Entity {
 		}
 
 		updateMP();
+		regenHealth();
 		attack();
 		collisionWithMonster();
 
@@ -151,7 +158,11 @@ public class Player extends Entity {
 		if (xMove > 0) { // Sang phải
 			int tx = (int) (x + xMove + bounds.x + bounds.width) / Tile.TILEWIDTH;
 			if (tx > 49) {
-				if (GameScreen.idMap == 2) {
+				if (GameScreen.currentMap.entityManager.countMonsters() > 0) {
+					GameScreen.showHint("Hãy tiêu diệt hết quái trước khi qua màn!");
+					return;
+				}
+				if (GameScreen.idMap == GameScreen.MAP_COUNT - 1) {
 					Screen.setScreen(new GameWinScreen());
 					return;
 				}
@@ -170,6 +181,8 @@ public class Player extends Entity {
 			int tx = (int) (x + xMove + bounds.x) / Tile.TILEWIDTH;
 
 			if (tx < 0) {
+				if (GameScreen.idMap == 0)
+					return;
 				((GameScreen) Game.gI.gameScreen).setMap(GameScreen.map[--GameScreen.idMap]);
 				GameScreen.currentMap.player.setX(GameScreen.currentMap.endX);
 				GameScreen.currentMap.player.setY(GameScreen.currentMap.endY);
@@ -216,7 +229,7 @@ public class Player extends Entity {
 			lastAttackTimer = System.currentTimeMillis();
 			if (attackTimer < attackCooldown)
 				return;
-			if(mp < 0)
+			if (mp < 25)
 				return;
 			int mouseX = Game.gI.getMouseManager().mouseX;
 			int mouseY = Game.gI.getMouseManager().mouseY;
@@ -272,10 +285,10 @@ public class Player extends Entity {
 			return;
 
 		for (Entity e : GameScreen.currentMap.entityManager.getEntities()) {
-			if (e.equals(this))
+			if (e.equals(this) || !(e instanceof Monster) || !e.isActive())
 				continue;
 			if (e.getCollisionBounds(0, 0).intersects(ar)) {
-				this.hurt(1);
+				this.hurt(5);
 				return;
 			}
 		}
@@ -296,7 +309,36 @@ public class Player extends Entity {
 	public void updateMP() {
 		if (System.currentTimeMillis() - lastUpdateMP >= updateMPCooldown && mp < maxMP) {
 			lastUpdateMP = System.currentTimeMillis();
-			mp += 25;
+			mp = Math.min(maxMP, mp + 25);
 		}
+	}
+
+	@Override
+	public void hurt(int amt) {
+		long now = System.currentTimeMillis();
+		if (now - lastHurt < INVULN_MS)
+			return;
+		lastHurt = now;
+		super.hurt(amt);
+	}
+
+	/** Hồi máu chậm khi không bị đánh trong vài giây. */
+	private void regenHealth() {
+		long now = System.currentTimeMillis();
+		if (health < maxHealth && now - lastHurt >= REGEN_DELAY_MS && now - lastRegen >= REGEN_STEP_MS) {
+			lastRegen = now;
+			health = Math.min(maxHealth, health + 1);
+		}
+	}
+
+	/** Đưa người chơi về trạng thái ban đầu khi chơi lại. */
+	public void reset() {
+		health = maxHealth;
+		mp = maxMP;
+		active = true;
+		lastHurt = 0;
+		bullets.clear();
+		x = 0;
+		y = 0;
 	}
 }
