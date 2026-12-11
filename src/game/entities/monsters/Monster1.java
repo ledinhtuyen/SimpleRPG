@@ -106,8 +106,6 @@ public class Monster1 extends Monster {
 
 	public void render(Graphics g) {
 		g.drawImage(getCurrentAnimationFrame(), (int) x, (int) y, width * 2, height * 2, null);
-		g.drawRect(x + bounds.x, y + bounds.y, bounds.width, bounds.height);
-
 		healthBar.render(g);
 
 		bullets.forEach((b) -> {
@@ -200,7 +198,4 @@ public class Monster1 extends Monster {
 		}
 	}
 	
-    public void die() {
-//    	System.out.println("Die");
-    }
 }

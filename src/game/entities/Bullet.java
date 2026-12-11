@@ -37,6 +37,13 @@ public class Bullet extends Entity {
 		}
 	}
 
+	/** Xoay hướng bay của đạn thêm một góc (radian), dùng cho đạn bắn tỏa. */
+	public void rotate(float delta) {
+		float rads = (float) Math.atan2(yMove, xMove) + delta;
+		xMove = BULLET_SPEED * (float) Math.cos(rads);
+		yMove = BULLET_SPEED * (float) Math.sin(rads);
+	}
+
 	private void setMovePlayerBullet() {
 		int mouseX = Game.gI.getMouseManager().mouseX;
 		int mouseY = Game.gI.getMouseManager().mouseY;
@@ -63,7 +70,6 @@ public class Bullet extends Entity {
 		} else if (owner instanceof Monster) {
 			g.drawImage(Assets.monster_bullet, x, (int) y, bounds.width, bounds.height, null);
 		}
-		g.drawRect(x, y, bounds.width, bounds.height);
 	}
 
 	@Override
@@ -154,7 +160,7 @@ public class Bullet extends Entity {
             }
         }else if(this.owner instanceof Player) {
             for(Entity e : GameScreen.currentMap.entityManager.getEntities()) {
-                if(e.equals(this) || e.equals(this.owner))
+                if(e.equals(this) || e.equals(this.owner) || !e.isActive())
                     continue;
                 if(e.getCollisionBounds(0, 0).intersects(cb)){
                         e.hurt(25);

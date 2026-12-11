@@ -10,6 +10,7 @@ import game.utils.HealthBar;
 public class Monster extends Entity {
 
 	public int targetX = 0, targetY = 0;
+	protected int scoreValue = 10;
 	
 	public Monster(int x, int y) {
 		super(x, y, Entity.DEFAULT_CREATURE_WIDTH, Entity.DEFAULT_CREATURE_HEIGHT);
@@ -28,8 +29,6 @@ public class Monster extends Entity {
 	public void render(Graphics g) {
         g.drawImage(currentAnimation.getCurrentFrame(), (int) x,
                 (int) y , width * 2, height * 2, null);
-        g.drawRect(x + bounds.x, y + bounds.y, bounds.width, bounds.height);
-        
         healthBar.render(g);
 	}
 
@@ -57,6 +56,11 @@ public class Monster extends Entity {
 		
 	}
 	
+	@Override
+	public void die() {
+		game.screens.GameScreen.score += scoreValue;
+	}
+
 	public void attack() {
 		
 	}

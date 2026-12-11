@@ -14,13 +14,13 @@ public class HealthBar {
 	long last = System.currentTimeMillis();
 
 	public HealthBar(Entity entity) {
+		this(entity, entity instanceof Player ? 26 : 45);
+	}
+
+	public HealthBar(Entity entity, int width) {
 		this.entity = entity;
 		maxHealth = entity.getMaxHealth();
-		if (entity instanceof Player) {
-			width = 26;
-		} else {
-			width = 45;
-		}
+		this.width = width;
 	}
 
 	public void render(Graphics g) {
