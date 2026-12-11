@@ -36,5 +36,3 @@ atlas = Image.new('RGBA', (16*16, 16), (0,0,0,0))
 for i, im in tiles.items():
     atlas.paste(im, (i*16, 0))
 atlas.save(sys.argv[2]); print('saved', sys.argv[2])
-prev = atlas.resize((atlas.width*3, 48), Image.NEAREST)
-bg = Image.new('RGBA', prev.size, (60,60,60,255)); bg.alpha_composite(prev); bg.save('atlas_prev.png')
