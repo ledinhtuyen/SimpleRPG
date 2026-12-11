@@ -59,7 +59,8 @@ public class LevelGenerator {
 		boolean[][] used = new boolean[C][R];
 		for (int c = 0; c < C; c++)
 			for (int r = 0; r < R; r++) {
-				boolean border = c == 0 || r == 0 || c == C - 1 || r == R - 1;
+				boolean isExit = c == lv.exitC && r >= lv.exitR0 && r <= lv.exitR1;
+				boolean border = !isExit && (c == 0 || r == 0 || c == C - 1 || r == R - 1);
 				g.drawImage(pick(th.ground, rnd, th.variantChance), c * Level.T, r * Level.T, null);
 				if (border)
 					lv.type[c][r] = Level.WALL;

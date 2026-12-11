@@ -1,5 +1,8 @@
 package game.world;
 
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 
@@ -68,9 +71,66 @@ public class Level {
 
 	public void render(Graphics2D g, int offY) {
 		g.drawImage(image, 0, offY, null);
-		if (!exitOpen && gateClosed != null) {
-			for (int r = exitR0; r <= exitR1; r++)
-				g.drawImage(gateClosed, exitC * T, offY + r * T, null);
+		double t = System.currentTimeMillis() / 1000.0;
+		int gx = exitC * T, gy = offY + exitR0 * T, gh = (exitR1 - exitR0 + 1) * T;
+
+		// Cổng VÀO: bệ xanh ở chỗ xuất phát và khung xanh trên tường trái
+		int sx = startC * T + T / 2, sy = offY + startR * T + T / 2;
+		g.setColor(new Color(110, 200, 255, (int) (115 + 60 * Math.sin(t * 3))));
+		g.setStroke(new BasicStroke(3));
+		g.drawOval(sx - 26, sy - 4, 52, 24);
+		g.setColor(new Color(80, 170, 255, 115));
+		g.fillRect(0, offY + (startR - 1) * T, T, 3 * T);
+		g.setColor(new Color(140, 215, 255));
+		g.setStroke(new BasicStroke(2));
+		g.drawRect(1, offY + (startR - 1) * T + 1, T - 2, 3 * T - 2);
+		label(g, "VÀO", 2, offY + startR * T + 5, 13, new Color(220, 245, 255));
+
+		// Cổng RA
+		if (!exitOpen) {
+			if (gateClosed != null)
+				for (int r = exitR0; r <= exitR1; r++)
+					g.drawImage(gateClosed, exitC * T, offY + r * T, null);
+			g.setColor(new Color(255, 60, 60, 97));
+			g.fillRect(gx, gy, T, gh);
+			g.setColor(new Color(255, 110, 110));
+			g.drawRect(gx + 1, gy + 1, T - 2, gh - 2);
+			label(g, "KHÓA", gx + 1, gy + gh / 2 + 5, 13, new Color(255, 220, 220));
+			tag(g, "CỔNG RA (khóa)", gy - 22, new Color(255, 170, 170));
+		} else {
+			int a = (int) (255 * (0.28 + 0.2 * Math.sin(t * 5)));
+			g.setColor(new Color(90, 255, 140, Math.max(0, Math.min(255, a))));
+			g.fillRect(gx, gy, T, gh);
+			g.setColor(new Color(140, 255, 170));
+			g.drawRect(gx + 1, gy + 1, T - 2, gh - 2);
+			label(g, "RA", gx + 6, gy + gh / 2 + 5, 14, Color.WHITE);
+			tag(g, "CỔNG RA - đi vào đây!", gy - 22, new Color(170, 255, 190));
+			int cy = gy + gh / 2;
+			for (int i = 0; i < 4; i++) {
+				int x = (int) (gx - 28 - i * 30 + ((t * 40) % 30));
+				g.setColor(new Color(120, 255, 160, Math.max(0, 230 - i * 50)));
+				g.fillPolygon(new int[] { x, x + 14, x }, new int[] { cy - 10, cy, cy + 10 }, 3);
+			}
 		}
+		g.setStroke(new BasicStroke(1));
+	}
+
+	private static void label(Graphics2D g, String s, int x, int y, int size, Color c) {
+		g.setFont(new Font("Dialog", Font.BOLD, size));
+		g.setColor(new Color(0, 0, 0, 190));
+		g.drawString(s, x + 1, y + 1);
+		g.setColor(c);
+		g.drawString(s, x, y);
+	}
+
+	private static void tag(Graphics2D g, String s, int y, Color c) {
+		g.setFont(new Font("Dialog", Font.BOLD, 15));
+		int w = g.getFontMetrics().stringWidth(s) + 16;
+		int x = Config.W - w - 40;
+		g.setColor(new Color(10, 8, 20, 217));
+		g.fillRoundRect(x, y, w, 24, 8, 8);
+		g.setColor(c);
+		g.drawRoundRect(x, y, w, 24, 8, 8);
+		g.drawString(s, x + 8, y + 17);
 	}
 }
