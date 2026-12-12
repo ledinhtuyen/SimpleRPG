@@ -291,7 +291,7 @@ const Stages = {
     forest.wall = on(grass, 'Nature', 1, 1);
     forest.decoDensity = 0.05;
     d.push({ name: 'Rừng Lá', story: 'Khu rừng ngoài làng đã bị yêu quái chiếm đóng.', music: 'stage1', theme: forest,
-      roster: [EnemyType.SLIME, EnemyType.BAT, EnemyType.MUSHROOM], waves: [5, 7], boss: 'NONE' });
+      roster: [EnemyType.SLIME, EnemyType.BAT, EnemyType.MUSHROOM], waves: [12, 16], boss: 'NONE' });
 
     const lake = theme();
     const dark = t('Floor', 11, 12);
@@ -302,7 +302,7 @@ const Stages = {
     lake.obstacleDensity = 0.34;
     lake.decoDensity = 0.04;
     d.push({ name: 'Đầm Nước', story: 'Bọn thủy quái phá đê, nước tràn lên khắp nơi.', music: 'stage2', theme: lake,
-      roster: [EnemyType.KAPPA, EnemyType.OCTOPUS, EnemyType.SLIME_B, EnemyType.MUSHROOM_B], waves: [6, 8], boss: 'NONE' });
+      roster: [EnemyType.KAPPA, EnemyType.OCTOPUS, EnemyType.SLIME_B, EnemyType.MUSHROOM_B], waves: [14, 18], boss: 'NONE' });
 
     const desert = theme();
     const sand = t('Floor', 1, 1);
@@ -314,7 +314,7 @@ const Stages = {
     desert.obstacleDensity = 0.36;
     desert.decoDensity = 0.10;
     d.push({ name: 'Sa Mạc Cát', story: 'Một con slime khổng lồ đang nuốt chửng cả đoàn lữ hành.', music: 'stage3', theme: desert,
-      roster: [EnemyType.SNAKE, EnemyType.RACOON, EnemyType.MOLE, EnemyType.BAT], waves: [6, 4], boss: 'GIANT_SLIME' });
+      roster: [EnemyType.SNAKE, EnemyType.RACOON, EnemyType.MOLE, EnemyType.BAT], waves: [14, 10], boss: 'GIANT_SLIME' });
 
     const volcano = theme();
     const stone = t('Volcano', 0, 3);
@@ -325,7 +325,7 @@ const Stages = {
     volcano.hazard = t('Volcano', 1, 9);
     volcano.hazardDensity = 0.07;
     d.push({ name: 'Núi Lửa', story: 'Dung nham sôi sục, lũ hỏa quái canh giữ lối vào Đền Quỷ.', music: 'stage4', theme: volcano,
-      roster: [EnemyType.FLAM, EnemyType.SPIRIT, EnemyType.SKULL, EnemyType.LANTERN], waves: [8, 10], boss: 'NONE' });
+      roster: [EnemyType.FLAM, EnemyType.SPIRIT, EnemyType.SKULL, EnemyType.LANTERN], waves: [16, 20], boss: 'NONE' });
 
     const temple = theme();
     const floor = t('Temple', 8, 0);
@@ -337,7 +337,7 @@ const Stages = {
     temple.wall = t('Temple', 7, 6);
     temple.obstacleDensity = 0.36;
     d.push({ name: 'Đền Quỷ', story: 'Tướng Quân Quỷ Đỏ đang chờ ở gian cuối cùng.', music: 'stage5', theme: temple,
-      roster: [EnemyType.SKULL_B, EnemyType.CYCLOPE, EnemyType.BEAST, EnemyType.DRAGON], waves: [8, 6], boss: 'RED_SAMURAI' });
+      roster: [EnemyType.SKULL_B, EnemyType.CYCLOPE, EnemyType.BEAST, EnemyType.DRAGON], waves: [16, 12], boss: 'RED_SAMURAI' });
 
     this.defs = d;
   },

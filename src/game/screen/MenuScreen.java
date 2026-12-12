@@ -123,7 +123,7 @@ public class MenuScreen extends Screen {
 		Ui.centered(g, "CÁCH CHƠI", Config.W / 2, y + 56, Assets.ui(Font.BOLD, 34), Ui.GOLD);
 		String[] lines = { "W A S D / Phím mũi tên  -  Di chuyển", "Chuột trái (giữ)  -  Ném phi tiêu theo hướng con trỏ",
 				"Space hoặc Shift  -  Lướt né (bất tử trong chốc lát)", "P hoặc Esc  -  Tạm dừng      M  -  Tắt/bật âm thanh", "",
-				"Mỗi ải có 2 đợt yêu quái. Diệt khoảng 70% quái để mở cổng bên phải.",
+				"Mỗi ải có 2 đợt đông yêu quái. Diệt khoảng 70% quái để mở cổng bên phải.",
 				"Quái biết đuổi theo bạn quanh vật cản, phản đòn và tung chiêu - hãy né!",
 				"Nhặt ngọc kinh nghiệm để LÊN CẤP và chọn 1 trong 3 vũ khí / nội tại mới!",
 				"Cẩn thận dung nham ở Núi Lửa và hai trùm ở ải 3 và ải 5!" };

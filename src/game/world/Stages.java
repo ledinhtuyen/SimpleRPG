@@ -66,7 +66,7 @@ public class Stages {
 		forest.wall = on(grass, "Nature", 1, 1);
 		forest.decoDensity = 0.05;
 		defs[0] = new StageDef("Rừng Lá", "Khu rừng ngoài làng đã bị yêu quái chiếm đóng.", "stage1", forest,
-				new EnemyType[] { EnemyType.SLIME, EnemyType.BAT, EnemyType.MUSHROOM }, new int[] { 5, 7 },
+				new EnemyType[] { EnemyType.SLIME, EnemyType.BAT, EnemyType.MUSHROOM }, new int[] { 12, 16 },
 				Boss.NONE);
 
 		// ---- Ải 2: Đầm Nước ----
@@ -80,7 +80,7 @@ public class Stages {
 		lake.decoDensity = 0.04;
 		defs[1] = new StageDef("Đầm Nước", "Bọn thủy quái phá đê, nước tràn lên khắp nơi.", "stage2", lake,
 				new EnemyType[] { EnemyType.KAPPA, EnemyType.OCTOPUS, EnemyType.SLIME_B, EnemyType.MUSHROOM_B },
-				new int[] { 6, 8 }, Boss.NONE);
+				new int[] { 14, 18 }, Boss.NONE);
 
 		// ---- Ải 3: Sa Mạc Cát (trùm Slime Khổng Lồ) ----
 		Theme desert = new Theme();
@@ -96,7 +96,7 @@ public class Stages {
 		desert.decoDensity = 0.10;
 		defs[2] = new StageDef("Sa Mạc Cát", "Một con slime khổng lồ đang nuốt chửng cả đoàn lữ hành.", "stage3",
 				desert, new EnemyType[] { EnemyType.SNAKE, EnemyType.RACOON, EnemyType.MOLE, EnemyType.BAT },
-				new int[] { 6, 4 }, Boss.GIANT_SLIME);
+				new int[] { 14, 10 }, Boss.GIANT_SLIME);
 
 		// ---- Ải 4: Núi Lửa ----
 		Theme volcano = new Theme();
@@ -111,7 +111,7 @@ public class Stages {
 		volcano.hazardDensity = 0.07;
 		defs[3] = new StageDef("Núi Lửa", "Dung nham sôi sục, lũ hỏa quái canh giữ lối vào Đền Quỷ.", "stage4",
 				volcano, new EnemyType[] { EnemyType.FLAM, EnemyType.SPIRIT, EnemyType.SKULL, EnemyType.LANTERN },
-				new int[] { 8, 10 }, Boss.NONE);
+				new int[] { 16, 20 }, Boss.NONE);
 
 		// ---- Ải 5: Đền Quỷ (trùm Tướng Quân Đỏ) ----
 		Theme temple = new Theme();
@@ -126,7 +126,7 @@ public class Stages {
 		temple.obstacleDensity = 0.36;
 		defs[4] = new StageDef("Đền Quỷ", "Tướng Quân Quỷ Đỏ đang chờ ở gian cuối cùng.", "stage5", temple,
 				new EnemyType[] { EnemyType.SKULL_B, EnemyType.CYCLOPE, EnemyType.BEAST, EnemyType.DRAGON },
-				new int[] { 8, 6 }, Boss.RED_SAMURAI);
+				new int[] { 16, 12 }, Boss.RED_SAMURAI);
 	}
 
 	public static boolean hasArena(int i) {

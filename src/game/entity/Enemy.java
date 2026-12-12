@@ -322,7 +322,7 @@ public class Enemy extends Mob {
 			break;
 		case SUMMON:
 			Audio.play("boss_roar");
-			if (w.liveMobs() < 14) {
+			if (w.liveMobs() < 30) {
 				for (int s = -1; s <= 1; s += 2) {
 					Enemy e = new Enemy(EnemyType.BAT, x + s * 26, y + 6);
 					w.effect(Effect.Kind.SMOKE, e.x, e.y);

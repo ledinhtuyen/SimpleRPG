@@ -283,7 +283,7 @@ class Enemy extends Mob {
         break;
       case 'SUMMON':
         Audio_.play('boss_roar');
-        if (w.liveMobs() < 14) for (let s = -1; s <= 1; s += 2) {
+        if (w.liveMobs() < 30) for (let s = -1; s <= 1; s += 2) {
           const e = new Enemy(EnemyType.BAT, this.x + s * 26, this.y + 6);
           w.effect('SMOKE', e.x, e.y); w.mobs.push(e);
         }
