@@ -43,6 +43,7 @@ public class LevelGenerator {
 		}
 		lv.entry = entry;
 		lv.exit = exit;
+		lv.dark = th.dark;
 
 		// 1. Rải ngẫu nhiên, làm mịn bằng automata
 		boolean[][] solid = new boolean[C][R];
@@ -116,8 +117,12 @@ public class LevelGenerator {
 			}
 		for (int c = 1; c < C - 1; c++)
 			for (int r = 1; r < R - 1; r++)
-				if (solid[c][r] && !used[c][r])
-					g.drawImage(pick(th.obstacles, rnd, 0.0), c * Level.T, r * Level.T, null);
+				if (solid[c][r] && !used[c][r]) {
+					// hang động: khối đá đen, chỉ ô trên cùng (giáp nền) có viền nâu
+					BufferedImage tile = th.rim != null ? (r > 0 && solid[c][r - 1] ? th.fill : th.rim)
+							: pick(th.obstacles, rnd, 0.0);
+					g.drawImage(tile, c * Level.T, r * Level.T, null);
+				}
 
 		// 6. Nhiệt (dung nham) và trang trí trên ô trống không nằm trong vùng an toàn
 		for (int c = 1; c < C - 1; c++)

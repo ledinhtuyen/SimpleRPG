@@ -1,7 +1,7 @@
 # Ninja Adventure – Truy Quét Yêu Quái
 
 Game hành động nhìn từ trên xuống viết bằng Java thuần (AWT/Swing, không thư viện ngoài).
-Bạn là một ninja trẻ băng qua **5 ải**, mỗi ải gồm **2 đợt yêu quái**, để phong ấn **Tướng Quân Quỷ Đỏ**.
+Bạn là một ninja trẻ băng qua **7 ải**, mỗi ải gồm **2 đợt yêu quái**, để phong ấn **Tướng Quân Quỷ Đỏ**.
 
 ## Chạy game
 
@@ -43,7 +43,7 @@ src/game/
   core/                cửa sổ + vòng lặp (Game), input, cấu hình, điểm cao
   gfx/                 nạp/cắt ảnh (Assets), hoạt ảnh
   audio/               SFX và nhạc nền
-  world/               tile, sinh bản đồ (LevelGenerator), định nghĩa 5 ải (Stages)
+  world/               tile, sinh bản đồ (LevelGenerator), định nghĩa 7 ải (Stages)
   entity/              người chơi, quái, trùm, đạn, vật phẩm, hiệu ứng, World
   screen/              menu, dẫn truyện, màn chơi, màn kết thúc
 res/                   đồ họa và âm thanh đã chọn lọc từ gói Ninja Adventure

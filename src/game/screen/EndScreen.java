@@ -16,7 +16,7 @@ import game.gfx.Assets;
 import game.world.LevelGenerator;
 import game.world.Stages;
 
-/** Màn kết thúc: thắng (qua hết 5 ải) hoặc thua. */
+/** Màn kết thúc: thắng (qua hết 7 ải) hoặc thua. */
 public class EndScreen extends Screen {
 	private final Run run;
 	private final boolean win;
@@ -33,7 +33,7 @@ public class EndScreen extends Screen {
 
 	@Override
 	public void onEnter() {
-		backdrop = LevelGenerator.generate(Stages.get(win ? 4 : Math.min(run.stage, 4)).theme, 99L, false).image;
+		backdrop = LevelGenerator.generate(Stages.get(win ? Stages.COUNT - 1 : Math.min(run.stage, Stages.COUNT - 1)).theme, 99L, false).image;
 		Game g = Game.get();
 		if (run.score > g.bestScore) {
 			g.bestScore = run.score;

@@ -2,6 +2,9 @@ package game.entity;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.RadialGradientPaint;
+import java.awt.geom.Point2D;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -242,7 +245,24 @@ public class World {
 
 	/** Góc trên-trái của khung nhìn trong tọa độ thế giới (camera bám nhân vật). */
 	public double camX, camY;
-	/** Camera luôn ở giữa nhân vật; ngoài rìa bản đồ là màu đen. */
+	private static BufferedImage fog;
+
+	/** Lớp sương đen với một vòng sáng ở giữa (dựng một lần) - chỉ dùng trong hang. */
+	private static BufferedImage fog(int vw, int vh) {
+		if (fog == null) {
+			fog = new BufferedImage(vw, vh, BufferedImage.TYPE_INT_ARGB);
+			Graphics2D fg = fog.createGraphics();
+			fg.setPaint(new RadialGradientPaint(new Point2D.Float(vw / 2f, vh / 2f), Config.FOG_R,
+					new float[] { 0f, 0.42f, 0.72f, 1f },
+					new Color[] { new Color(0, 0, 0, 0), new Color(0, 0, 0, 0), new Color(4, 2, 14, 184),
+							new Color(0, 0, 0, 255) }));
+			fg.fillRect(0, 0, vw, vh);
+			fg.dispose();
+		}
+		return fog;
+	}
+
+	/** Camera luôn ở giữa nhân vật; trong hang động chỉ thấy vòng sáng quanh người, ngoài rìa bản đồ là màu đen. */
 	public void render(Graphics2D g, int offY) {
 		int vw = Config.W, vh = Config.H - offY;
 		camX = Math.round(player.x) - vw / 2.0;
@@ -269,6 +289,8 @@ public class World {
 		for (Entity e : drawList)
 			e.render(g, 0);
 		g.setTransform(oldTx);
+		if (level.dark)
+			g.drawImage(fog(vw, vh), 0, offY, null);
 		g.setClip(oldClip);
 	}
 }

@@ -12,6 +12,10 @@ public class Theme {
 	public BufferedImage[] big = new BufferedImage[0];
 	public BufferedImage wall;
 	public BufferedImage hazard; // có thể null
+	/** Hang động: khối đá đen, ô trên cùng (giáp nền) dùng rim, các ô còn lại dùng fill. */
+	public BufferedImage rim, fill;
+	/** Hang động: tầm nhìn bị giới hạn trong vòng sáng quanh nhân vật. */
+	public boolean dark;
 	public double obstacleDensity = 0.30;
 	public double hazardDensity = 0;
 	public double decoDensity = 0.07;

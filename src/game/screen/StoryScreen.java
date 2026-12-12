@@ -15,8 +15,8 @@ import game.gfx.Assets;
 /** Đoạn dẫn truyện mở đầu, chữ hiện dần. Enter để bỏ qua / tiếp tục. */
 public class StoryScreen extends Screen {
 	private static final String[] TEXT = { "Làng Lá chìm trong bóng tối.",
-			"Đền Quỷ đã thả yêu quái tràn ra khắp vùng đất:", "rừng sâu, đầm nước, sa mạc và cả núi lửa.", "",
-			"Chỉ còn một ninja trẻ dám băng qua năm ải", "để phong ấn Tướng Quân Quỷ Đỏ.", "",
+			"Đền Quỷ đã thả yêu quái tràn ra khắp vùng đất:", "rừng sâu, đầm nước, hang tối, sa mạc và cả núi lửa.", "",
+			"Chỉ còn một ninja trẻ dám băng qua bảy ải", "để phong ấn Tướng Quân Quỷ Đỏ.", "",
 			"Phi tiêu trong tay. Hành trình bắt đầu!" };
 	private final int skin;
 	private final BufferedImage face;

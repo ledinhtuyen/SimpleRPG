@@ -4,7 +4,7 @@ import java.awt.image.BufferedImage;
 
 import game.entity.EnemyType;
 
-/** Định nghĩa 5 ải: chủ đề tile, nhạc, quái từng đợt, trùm. */
+/** Định nghĩa 7 ải: chủ đề tile, nhạc, quái từng đợt, trùm. */
 public class Stages {
 	public enum Boss {
 		NONE, GIANT_SLIME, RED_SAMURAI
@@ -29,7 +29,7 @@ public class Stages {
 		}
 	}
 
-	public static final int COUNT = 5;
+	public static final int COUNT = 7;
 	private static StageDef[] defs;
 
 	public static StageDef get(int i) {
@@ -49,6 +49,28 @@ public class Stages {
 	private static BufferedImage two(BufferedImage ground, String sheet, int c, int r) {
 		BufferedImage base = game.gfx.Assets.scale(ground, 2);
 		return game.gfx.Assets.over(base, game.gfx.Assets.tile2(sheet, c, r));
+	}
+
+	private static Theme caveTheme(float tr, float tg, float tb, boolean lava) {
+		Theme th = new Theme();
+		BufferedImage[] bases = { game.gfx.Assets.tint(t("Volcano", 0, 3), tr, tg, tb),
+				game.gfx.Assets.tint(t("Volcano", 1, 3), tr, tg, tb), game.gfx.Assets.tint(t("Volcano", 0, 4), tr, tg, tb) };
+		th.ground = bases;
+		th.variantChance = 0.3;
+		th.deco = new BufferedImage[] { on(bases[0], "Temple", 12, 11), on(bases[0], "Temple", 13, 11),
+				on(bases[0], "Temple", 14, 11) };
+		th.rim = t("Hole", 1, 0);
+		th.fill = t("Hole", 1, 1);
+		th.obstacles = new BufferedImage[] { th.fill };
+		th.wall = th.fill;
+		th.obstacleDensity = 0.36;
+		th.decoDensity = 0.09;
+		if (lava) {
+			th.hazard = t("Volcano", 1, 9);
+			th.hazardDensity = 0.05;
+		}
+		th.dark = true;
+		return th;
 	}
 
 	private static void build() {
@@ -82,6 +104,17 @@ public class Stages {
 				new EnemyType[] { EnemyType.KAPPA, EnemyType.OCTOPUS, EnemyType.SLIME_B, EnemyType.MUSHROOM_B },
 				new int[] { 14, 18 }, Boss.NONE);
 
+		// ---- Hang động: nền đá xanh sẫm, khối đá đen viền nâu (TilesetHole), chỉ nhìn thấy quanh nhân vật ----
+		Theme cave1 = caveTheme(0.62f, 0.7f, 0.95f, false);
+		defs[2] = new StageDef("Hang Dơi", "Lối tắt xuyên núi tối đen như mực... chỉ thấy đường quanh mình.", "cave",
+				cave1, new EnemyType[] { EnemyType.BAT, EnemyType.MOLE, EnemyType.SNAKE, EnemyType.SLIME_B },
+				new int[] { 14, 18 }, Boss.NONE);
+		Theme cave2 = caveTheme(0.85f, 0.62f, 0.7f, true);
+		defs[5] = new StageDef("Hang Dung Nham", "Sâu dưới lòng đất, dung nham rực đỏ le lói trong bóng tối.", "crypt",
+				cave2, new EnemyType[] { EnemyType.SKULL, EnemyType.SPIRIT, EnemyType.BAT, EnemyType.RACOON,
+						EnemyType.FLAM },
+				new int[] { 16, 20 }, Boss.NONE);
+
 		// ---- Ải 3: Sa Mạc Cát (trùm Slime Khổng Lồ) ----
 		Theme desert = new Theme();
 		BufferedImage sand = t("Floor", 1, 1);
@@ -94,7 +127,7 @@ public class Stages {
 		desert.wall = t("Temple", 7, 6);
 		desert.obstacleDensity = 0.36;
 		desert.decoDensity = 0.10;
-		defs[2] = new StageDef("Sa Mạc Cát", "Một con slime khổng lồ đang nuốt chửng cả đoàn lữ hành.", "stage3",
+		defs[3] = new StageDef("Sa Mạc Cát", "Một con slime khổng lồ đang nuốt chửng cả đoàn lữ hành.", "stage3",
 				desert, new EnemyType[] { EnemyType.SNAKE, EnemyType.RACOON, EnemyType.MOLE, EnemyType.BAT, EnemyType.OCTOPUS },
 				new int[] { 14, 10 }, Boss.GIANT_SLIME);
 
@@ -109,7 +142,7 @@ public class Stages {
 		volcano.wall = t("Volcano", 5, 1);
 		volcano.hazard = t("Volcano", 1, 9);
 		volcano.hazardDensity = 0.07;
-		defs[3] = new StageDef("Núi Lửa", "Dung nham sôi sục, lũ hỏa quái canh giữ lối vào Đền Quỷ.", "stage4",
+		defs[4] = new StageDef("Núi Lửa", "Dung nham sôi sục, lũ hỏa quái canh giữ lối vào Đền Quỷ.", "stage4",
 				volcano, new EnemyType[] { EnemyType.FLAM, EnemyType.SPIRIT, EnemyType.SKULL, EnemyType.LANTERN },
 				new int[] { 16, 20 }, Boss.NONE);
 
@@ -124,7 +157,7 @@ public class Stages {
 		temple.big = new BufferedImage[] { two(floor, "Temple", 17, 13) };
 		temple.wall = t("Temple", 7, 6);
 		temple.obstacleDensity = 0.36;
-		defs[4] = new StageDef("Đền Quỷ", "Tướng Quân Quỷ Đỏ đang chờ ở gian cuối cùng.", "stage5", temple,
+		defs[6] = new StageDef("Đền Quỷ", "Tướng Quân Quỷ Đỏ đang chờ ở gian cuối cùng.", "stage5", temple,
 				new EnemyType[] { EnemyType.SKULL_B, EnemyType.CYCLOPE, EnemyType.BEAST, EnemyType.DRAGON },
 				new int[] { 16, 12 }, Boss.RED_SAMURAI);
 	}

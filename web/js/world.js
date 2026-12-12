@@ -8,14 +8,14 @@ const SIDE_LEFT = 0, SIDE_RIGHT = 1, SIDE_TOP = 2, SIDE_BOTTOM = 3;
 const SIDE_DIR = [[1, 0], [-1, 0], [0, 1], [0, -1]];      // hướng đi VÀO trong bản đồ từ cổng đó
 const SIDE_OPP = [1, 0, 3, 2];
 
-/** Một cổng sắt rộng 4 ô trên viền bản đồ, có hoạt ảnh mở/đóng. */
+/** Một cổng rộng 3 ô trên viền bản đồ, có hoạt ảnh mở/đóng. */
 class Gate {
   constructor(side, a) {
     this.side = side; this.a = a;                       // a: ô đầu tiên của cổng dọc theo tường
-    if (side === SIDE_LEFT) { this.c0 = this.c1 = 0; this.r0 = a; this.r1 = a + 3; }
-    else if (side === SIDE_RIGHT) { this.c0 = this.c1 = COLS - 1; this.r0 = a; this.r1 = a + 3; }
-    else if (side === SIDE_TOP) { this.r0 = this.r1 = 0; this.c0 = a; this.c1 = a + 3; }
-    else { this.r0 = this.r1 = ROWS - 1; this.c0 = a; this.c1 = a + 3; }
+    if (side === SIDE_LEFT) { this.c0 = this.c1 = 0; this.r0 = a; this.r1 = a + 2; }
+    else if (side === SIDE_RIGHT) { this.c0 = this.c1 = COLS - 1; this.r0 = a; this.r1 = a + 2; }
+    else if (side === SIDE_TOP) { this.r0 = this.r1 = 0; this.c0 = a; this.c1 = a + 2; }
+    else { this.r0 = this.r1 = ROWS - 1; this.c0 = a; this.c1 = a + 2; }
     this.open = true; this.openness = 1;
   }
   contains(c, r) { return c >= this.c0 && c <= this.c1 && r >= this.r0 && r <= this.r1; }
@@ -48,6 +48,7 @@ class Level {
     this.introOpen = true;       // lúc vào ải cả hai cổng đang mở; nhân vật đi vào rồi chúng đóng sập lại
     this.exitOpen = false;       // cổng ra mở khi dọn xong ải
     this.arenaC = COLS / 2; this.arenaR = ROWS / 2;    // tâm đấu trường (nơi trùm xuất hiện)
+    this.dark = false;           // hang động: tầm nhìn bị giới hạn trong vòng sáng quanh nhân vật
   }
   /** Chạy hoạt ảnh mở/đóng cổng mỗi tick. */
   update() {
@@ -85,13 +86,16 @@ class Level {
   startX() { return this.entry.cx; }
   startY() { return this.entry.cy; }
 
-  /** Hai cánh cổng sắt (lấy từ TilesetTemple): [cánh trên, cánh dưới], mỗi cánh 32x64. */
+  /** Hai cánh lưới sắt (lấy từ TilesetTemple): [cánh trái, cánh phải], mỗi cánh 32x64. */
   static leaves() {
     return Assets.cached('gateLeaves', () => {
       const sheet = Assets.img('tiles/GateBars.png');
       return [Assets.crop(sheet, 5, 1, 16, 32, S), Assets.crop(sheet, 32, 1, 16, 32, S)];
     });
   }
+
+  /** Vòm đá cổng của TilesetTemple (3x3 ô) phóng 4 lần: lối đi tối rộng 96px = đúng 3 ô cổng. */
+  static arch() { return Assets.cached('gateArch', () => Assets.crop(Assets.img('tiles/Temple.png'), 128, 96, 48, 48, 4)); }
 
   render(g, offY) {
     g.drawImage(this.image, 0, offY);
@@ -100,30 +104,30 @@ class Level {
     this.renderGate(g, this.exit, offY, t);
   }
 
-  /** Vẽ cổng: ô tối + hai cánh sắt trượt ra hai phía (xoay 90° nếu cổng ở tường trên/dưới). */
+  /**
+   * Cổng: vòm đá dựng ngay ngoài viền bản đồ (xoay theo tường), lối đi tối bên trong,
+   * và một tấm lưới sắt kéo lên/hạ xuống để đóng/mở.
+   */
   renderGate(g, gate, offY, t) {
-    const L = ((gate.vertical ? gate.r1 - gate.r0 : gate.c1 - gate.c0) + 1) * T;
-    const p = gate.openness, e = p * p * (3 - 2 * p), slide = e * (L / 2);
+    const AX = [T, (COLS - 1) * T, gate.cx, gate.cx], AY = [gate.cy, gate.cy, T, (ROWS - 1) * T];
+    const ROT = [-Math.PI / 2, Math.PI / 2, 0, Math.PI];
+    const p = gate.openness, e = p * p * (3 - 2 * p);
     g.save();
-    g.translate(gate.cx, offY + gate.cy);
-    if (!gate.vertical) g.rotate(Math.PI / 2);
-    g.fillStyle = 'rgb(17,34,34)'; g.fillRect(-T / 2, -L / 2, T, L);
+    g.translate(AX[gate.side], offY + AY[gate.side]); g.rotate(ROT[gate.side]);
+    // toạ độ cục bộ: gốc ở giữa mép TRONG của hàng tường viền, trục -y hướng ra ngoài bản đồ
+    g.drawImage(Level.arch(), -96, -168);
+    g.save();
+    g.beginPath(); g.rect(-48, -136, 96, 136); g.clip();
     if (p > 0) {
-      g.fillStyle = 'rgba(90,255,140,' + (0.10 * Math.min(1, p * 2) + 0.06 * Math.sin(t * 5)).toFixed(3) + ')';
-      g.fillRect(-T / 2, -L / 2, T, L);
+      g.fillStyle = 'rgba(90,255,140,' + (0.10 * Math.min(1, p * 2) + 0.05 * Math.sin(t * 5)).toFixed(3) + ')';
+      g.fillRect(-48, -136, 96, 136);
     }
     if (p < 1) {
-      const lv = Level.leaves();
-      g.beginPath(); g.rect(-T / 2, -L / 2, T, L); g.clip();
-      g.drawImage(lv[0], -T / 2, -L / 2 - slide);
-      g.drawImage(lv[1], -T / 2, slide);
+      const lv = Level.leaves(), dy = -e * 136;
+      g.drawImage(lv[0], -48, -136 + dy, 64, 136);
+      g.drawImage(lv[1], -16, -136 + dy, 64, 136);
     }
     g.restore();
-    g.save();
-    g.translate(gate.cx, offY + gate.cy);
-    if (!gate.vertical) g.rotate(Math.PI / 2);
-    g.strokeStyle = p > 0.5 ? 'rgb(140,255,170)' : 'rgb(255,110,110)'; g.lineWidth = 2;
-    g.strokeRect(-T / 2 + 1, -L / 2 + 1, T - 2, L - 2);
     g.restore();
   }
 }
@@ -149,7 +153,7 @@ const LevelGenerator = {
       if (Math.hypot(g2.cx - entry.cx, g2.cy - entry.cy) / T >= 40) exit = g2;
     }
     if (!exit) { const xs = SIDE_OPP[es]; exit = new Gate(xs, rndA(xs)); }
-    lv.entry = entry; lv.exit = exit;
+    lv.entry = entry; lv.exit = exit; lv.dark = !!th.dark;
     const grid = () => { const a = []; for (let c = 0; c < C; c++) a.push(new Array(R).fill(false)); return a; };
 
     let solid = grid();
@@ -197,8 +201,12 @@ const LevelGenerator = {
         used[c][r] = used[c + 1][r] = used[c][r + 1] = used[c + 1][r + 1] = true;
       }
     }
-    for (let c = 1; c < C - 1; c++) for (let r = 1; r < R - 1; r++)
-      if (solid[c][r] && !used[c][r]) g.drawImage(this.pick(th.obstacles, rnd, 0), c * T, r * T);
+    for (let c = 1; c < C - 1; c++) for (let r = 1; r < R - 1; r++) {
+      if (!solid[c][r] || used[c][r]) continue;
+      // hang động: khối đá đen, chỉ ô trên cùng (giáp nền) có viền nâu
+      const tile = th.rim ? ((r > 0 && solid[c][r - 1]) ? th.fill : th.rim) : this.pick(th.obstacles, rnd, 0);
+      g.drawImage(tile, c * T, r * T);
+    }
 
     for (let c = 1; c < C - 1; c++) for (let r = 1; r < R - 1; r++) {
       if (lv.type[c][r] !== TYPE_GROUND) continue;
@@ -312,7 +320,7 @@ for (const k in EnemyType) EnemyType[k].skill = 'NONE';
 for (const sk in SKILLS) for (const n of SKILLS[sk]) EnemyType[n].skill = sk;
 
 const Stages = {
-  COUNT: 5,
+  COUNT: 7,
   defs: null,
   get(i) { if (!this.defs) this.build(); return this.defs[i]; },
   hasArena(i) { return this.get(i).boss !== 'NONE'; },
@@ -349,6 +357,26 @@ const Stages = {
     d.push({ name: 'Đầm Nước', story: 'Bọn thủy quái phá đê, nước tràn lên khắp nơi.', music: 'stage2', theme: lake,
       roster: [EnemyType.KAPPA, EnemyType.OCTOPUS, EnemyType.SLIME_B, EnemyType.MUSHROOM_B], waves: [14, 18], boss: 'NONE' });
 
+    // --- Hang động: nền đá xanh sẫm, khối đá đen viền nâu (TilesetHole), chỉ nhìn thấy quanh nhân vật ---
+    const caveTheme = (tintC, lava) => {
+      const th = theme();
+      const bases = [t('Volcano', 0, 3), t('Volcano', 1, 3), t('Volcano', 0, 4)].map(x => Assets.tint(x, tintC[0], tintC[1], tintC[2]));
+      th.ground = bases; th.variantChance = 0.3;
+      th.deco = [on(bases[0], 'Temple', 12, 11), on(bases[0], 'Temple', 13, 11), on(bases[0], 'Temple', 14, 11)];
+      th.rim = t('Hole', 1, 0); th.fill = t('Hole', 1, 1);
+      th.obstacles = [th.fill];
+      th.wall = th.fill;
+      th.obstacleDensity = 0.36; th.decoDensity = 0.09;
+      if (lava) { th.hazard = t('Volcano', 1, 9); th.hazardDensity = 0.05; }
+      th.dark = true;
+      return th;
+    };
+    const cave1 = caveTheme([0.62, 0.7, 0.95], false);
+    const cave2 = caveTheme([0.85, 0.62, 0.7], true);
+
+    d.push({ name: 'Hang Dơi', story: 'Lối tắt xuyên núi tối đen như mực... chỉ thấy đường quanh mình.', music: 'cave', theme: cave1,
+      roster: [EnemyType.BAT, EnemyType.MOLE, EnemyType.SNAKE, EnemyType.SLIME_B], waves: [14, 18], boss: 'NONE' });
+
     const desert = theme();
     const sand = t('Floor', 1, 1);
     desert.ground = [sand];
@@ -371,6 +399,9 @@ const Stages = {
     volcano.hazardDensity = 0.07;
     d.push({ name: 'Núi Lửa', story: 'Dung nham sôi sục, lũ hỏa quái canh giữ lối vào Đền Quỷ.', music: 'stage4', theme: volcano,
       roster: [EnemyType.FLAM, EnemyType.SPIRIT, EnemyType.SKULL, EnemyType.LANTERN], waves: [16, 20], boss: 'NONE' });
+
+    d.push({ name: 'Hang Dung Nham', story: 'Sâu dưới lòng đất, dung nham rực đỏ le lói trong bóng tối.', music: 'crypt', theme: cave2,
+      roster: [EnemyType.SKULL, EnemyType.SPIRIT, EnemyType.BAT, EnemyType.RACOON, EnemyType.FLAM], waves: [16, 20], boss: 'NONE' });
 
     const temple = theme();
     const floor = t('Temple', 8, 0);
@@ -529,7 +560,7 @@ class World {
 
   /**
    * Camera bám nhân vật (luôn ở giữa khung hình, như Vampire Survivors).
-   * Ngoài rìa bản đồ là màu đen.
+   * Trong hang động: chỉ thấy vòng sáng quanh nhân vật. Ngoài rìa bản đồ là màu đen.
    */
   render(g, offY) {
     const vw = W, vh = H - offY, p = this.player;
@@ -545,5 +576,20 @@ class World {
     list.sort((a, b) => a.depth() - b.depth());
     for (const e of list) e.render(g, 0);
     g.restore();
+    if (this.level.dark) g.drawImage(World.fog(vw, vh), 0, offY);
+  }
+
+  /** Lớp sương đen với một vòng sáng ở giữa (dựng một lần) - chỉ dùng trong hang. */
+  static fog(vw, vh) {
+    return Assets.cached('fog', () => {
+      const c = Assets.canvas(vw, vh), g = c.getContext('2d');
+      const gr = g.createRadialGradient(vw / 2, vh / 2, 0, vw / 2, vh / 2, FOG_R);
+      gr.addColorStop(0, 'rgba(0,0,0,0)');
+      gr.addColorStop(0.42, 'rgba(0,0,0,0)');
+      gr.addColorStop(0.72, 'rgba(4,2,14,0.72)');
+      gr.addColorStop(1, 'rgba(0,0,0,1)');
+      g.fillStyle = gr; g.fillRect(0, 0, vw, vh);
+      return c;
+    });
   }
 }

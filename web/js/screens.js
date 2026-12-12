@@ -134,7 +134,7 @@ class MenuScreen {
 
 // ======================= Story =======================
 const STORY_TEXT = ['Làng Lá chìm trong bóng tối.', 'Đền Quỷ đã thả yêu quái tràn ra khắp vùng đất:',
-  'rừng sâu, đầm nước, sa mạc và cả núi lửa.', '', 'Chỉ còn một ninja trẻ dám băng qua năm ải',
+  'rừng sâu, đầm nước, hang tối, sa mạc và cả núi lửa.', '', 'Chỉ còn một ninja trẻ dám băng qua bảy ải',
   'để phong ấn Tướng Quân Quỷ Đỏ.', '', 'Phi tiêu trong tay. Hành trình bắt đầu!'];
 
 class StoryScreen {
@@ -185,7 +185,7 @@ class EndScreen {
   }
   onEnter() {
     Game.input.uiRects = [MUTE_RECT_TOP, this.btnAgain, this.btnMenu]; Game.input.joysticks = false;
-    this.backdrop = LevelGenerator.generate(Stages.get(this.win ? 4 : Math.min(this.run.stage, 4)).theme, 99, false).image;
+    this.backdrop = LevelGenerator.generate(Stages.get(this.win ? Stages.COUNT - 1 : Math.min(this.run.stage, Stages.COUNT - 1)).theme, 99, false).image;
     if (this.run.score > Game.bestScore) {
       Game.bestScore = this.run.score; HighScore.save(this.run.score); this.newBest = true;
     }
