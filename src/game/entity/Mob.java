@@ -27,6 +27,11 @@ public abstract class Mob extends Entity {
 	}
 
 	public void damage(World w, int dmg, double dirX, double dirY) {
+		damage(w, dmg, dirX, dirY, true);
+	}
+
+	/** provoke=false: đòn từ vũ khí tự động (hào quang, hỏa cầu) không khiến quái phản đòn. */
+	public void damage(World w, int dmg, double dirX, double dirY, boolean provoke) {
 		if (!targetable())
 			return;
 		hp -= dmg;
@@ -45,6 +50,7 @@ public abstract class Mob extends Entity {
 		alive = false;
 		w.effect(Effect.Kind.EXPLOSION, x, y);
 		w.dropLoot(x, y, isBoss());
+		w.dropXp(x, y, isBoss() ? 40 : Math.max(1, (int) Math.round(scoreValue / 8.0)));
 		w.run.score += scoreValue;
 		w.run.kills++;
 		w.text(x, y - 24, "+" + scoreValue, new Color(255, 230, 120));

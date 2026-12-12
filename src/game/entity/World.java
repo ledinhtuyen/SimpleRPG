@@ -9,6 +9,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 
+import game.core.Config;
 import game.core.Run;
 import game.world.Level;
 
@@ -25,6 +26,17 @@ public class World {
 	/** Hiệu ứng + chữ nổi. */
 	public final List<Entity> fx = new ArrayList<Entity>();
 	public int shake;
+	/** Chỉ số nội tại hiện tại (tính lại mỗi khung hình). */
+	public Upgrades.Stats stats;
+	/** Ải đã dọn xong: hút toàn bộ ngọc kinh nghiệm về người chơi. */
+	public boolean xpVacuum;
+
+	// bản đồ hướng đi (flow field) tới người chơi
+	private static final int COLS = Config.COLS, ROWS = Config.ROWS, T = Config.TILE;
+	private static final int[][] DIR8 = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } };
+	private final short[] flow = new short[COLS * ROWS];
+	private final int[] queue = new int[COLS * ROWS];
+	private int flowKey = -1, flowTimer;
 
 	private final List<Entity> drawList = new ArrayList<Entity>();
 	private static final Comparator<Entity> BY_DEPTH = new Comparator<Entity>() {
@@ -36,6 +48,96 @@ public class World {
 	public World(Level level, Run run) {
 		this.level = level;
 		this.run = run;
+		this.stats = Upgrades.stats(run);
+	}
+
+	/** Rơi ngọc kinh nghiệm (trùm rơi cả chùm). */
+	public void dropXp(double x, double y, int v) {
+		if (v >= 40) {
+			for (int i = 0; i < 6; i++)
+				pickups.add(new Pickup(Pickup.Kind.XP, x + rnd.nextInt(90) - 45, y + rnd.nextInt(70) - 35, 4));
+			pickups.add(new Pickup(Pickup.Kind.XP, x, y, 20));
+			return;
+		}
+		pickups.add(new Pickup(Pickup.Kind.XP, x + rnd.nextInt(9) - 4, y + rnd.nextInt(9) - 4, v));
+	}
+
+	// ---------- tìm đường theo bản đồ ----------
+	/** BFS 8 hướng từ ô của người chơi; flow[ô] = số bước tới người chơi (-1: không tới được). */
+	private void updateFlow() {
+		int pc = (int) Math.floor(player.x / T), pr = (int) Math.floor(player.y / T), key = pc * 1000 + pr;
+		if (key == flowKey && --flowTimer > 0)
+			return;
+		flowKey = key;
+		flowTimer = 30; // tính lại khi người chơi sang ô khác, hoặc mỗi 0,5 giây (cổng mở/đóng)
+		java.util.Arrays.fill(flow, (short) -1);
+		if (pc < 0 || pr < 0 || pc >= COLS || pr >= ROWS)
+			return;
+		int h = 0, t = 0;
+		flow[pc * ROWS + pr] = 0;
+		queue[t++] = pc * ROWS + pr;
+		while (h < t) {
+			int i = queue[h++], c = i / ROWS, r = i % ROWS, d = flow[i] + 1;
+			for (int[] dir : DIR8) {
+				int dc = dir[0], dr = dir[1], nc = c + dc, nr = r + dr;
+				if (level.isSolidCell(nc, nr))
+					continue;
+				if (dc != 0 && dr != 0 && (level.isSolidCell(c + dc, r) || level.isSolidCell(c, r + dr)))
+					continue; // không cắt góc
+				int j = nc * ROWS + nr;
+				if (flow[j] >= 0)
+					continue;
+				flow[j] = (short) d;
+				queue[t++] = j;
+			}
+		}
+	}
+
+	private int flowAt(int c, int r) {
+		return (c < 0 || r < 0 || c >= COLS || r >= ROWS) ? -1 : flow[c * ROWS + r];
+	}
+
+	/** Số ô phải đi để tới người chơi (-1: không tới được). */
+	public int flowDist(double x, double y) {
+		return flowAt((int) Math.floor(x / T), (int) Math.floor(y / T));
+	}
+
+	/** Đường thẳng (x0,y0)->(x1,y1) không vướng vật cản (hộp nửa cạnh pad; pad=0: chỉ xét điểm). */
+	public boolean lineClear(double x0, double y0, double x1, double y1, double pad) {
+		int n = (int) Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 8);
+		for (int i = 1; i < n; i++) {
+			double x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n;
+			if (pad > 0 ? level.blocked(x, y, pad, pad) : level.solidAt(x, y))
+				return false;
+		}
+		return true;
+	}
+
+	/** Hướng đi (vector đơn vị) để quái m tới người chơi theo bản đồ, hoặc null nếu không có đường. */
+	public double[] pathDir(Mob m) {
+		Player p = player;
+		if (lineClear(m.x, m.y, p.x, p.y, m.hw)) {
+			double dx = p.x - m.x, dy = p.y - m.y, d = Math.max(1e-6, Math.hypot(dx, dy));
+			return new double[] { dx / d, dy / d };
+		}
+		int c = (int) Math.floor(m.x / T), r = (int) Math.floor(m.y / T);
+		int here = flowAt(c, r), bv = here < 0 ? Integer.MAX_VALUE : here, bc = 0, br = 0;
+		boolean found = false;
+		for (int[] dir : DIR8) {
+			int dc = dir[0], dr = dir[1], v = flowAt(c + dc, r + dr);
+			if (v < 0 || v >= bv)
+				continue;
+			if (dc != 0 && dr != 0 && (level.isSolidCell(c + dc, r) || level.isSolidCell(c, r + dr)))
+				continue;
+			bv = v;
+			bc = c + dc;
+			br = r + dr;
+			found = true;
+		}
+		if (!found)
+			return null;
+		double dx = (bc + 0.5) * T - m.x, dy = (br + 0.5) * T - m.y, d = Math.max(1e-6, Math.hypot(dx, dy));
+		return new double[] { dx / d, dy / d };
 	}
 
 	public void text(double x, double y, String s, Color c) {
@@ -84,7 +186,9 @@ public class World {
 		if (shake > 0)
 			shake--;
 		level.update();
+		stats = Upgrades.stats(run);
 		player.update(this);
+		updateFlow();
 		for (int i = 0; i < mobs.size(); i++)
 			mobs.get(i).update(this);
 		for (int i = 0; i < projectiles.size(); i++)

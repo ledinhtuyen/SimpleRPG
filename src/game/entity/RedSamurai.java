@@ -70,7 +70,10 @@ public class RedSamurai extends Mob {
 		case CHASE:
 			if (Math.abs(dx) > 8)
 				facing = dx < 0 ? -1 : 1;
-			moveBy(w, ux * spd, uy * spd);
+			{
+				double[] nav = w.pathDir(this);
+				moveBy(w, (nav != null ? nav[0] : ux) * spd, (nav != null ? nav[1] : uy) * spd);
+			}
 			if (--timer <= 0)
 				pickAttack(dist);
 			break;

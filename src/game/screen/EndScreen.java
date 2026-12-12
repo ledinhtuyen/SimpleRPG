@@ -71,7 +71,7 @@ public class EndScreen extends Screen {
 		Ui.centered(g, String.valueOf(run.score), cx, 365, Assets.pixel(64), Ui.GOLD);
 		if (newBest && (tick / 20) % 2 == 0)
 			Ui.centered(g, "KỶ LỤC MỚI!", cx, 400, Assets.ui(Font.BOLD, 22), new Color(255, 120, 120));
-		Ui.centered(g, "Quái đã hạ: " + run.kills + "     Vàng: " + run.coins, cx, 450, Assets.ui(Font.PLAIN, 22),
+		Ui.centered(g, "Quái đã hạ: " + run.kills + "     Vàng: " + run.coins + "     Cấp: " + run.level, cx, 450, Assets.ui(Font.PLAIN, 22),
 				Color.WHITE);
 		Ui.centered(g, String.format("Thời gian: %d:%02d     Điểm cao nhất: %d", seconds / 60, seconds % 60,
 				Game.get().bestScore), cx, 490, Assets.ui(Font.PLAIN, 20), new Color(200, 200, 215));

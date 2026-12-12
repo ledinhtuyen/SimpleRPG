@@ -344,6 +344,7 @@ const Stages = {
 };
 
 // ======================= World =======================
+const DIR8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 class World {
   constructor(level, run) {
     this.level = level; this.run = run;
@@ -351,6 +352,10 @@ class World {
     this.player = null;
     this.mobs = []; this.projectiles = []; this.pickups = []; this.fx = [];
     this.shake = 0;
+    this.stats = Build.stats(run);
+    this.xpVacuum = false;            // hút hết ngọc về người chơi (khi dọn xong ải)
+    this.flow = new Int16Array(COLS * ROWS).fill(-1);
+    this.flowKey = -1; this.flowTimer = 0;
   }
   text(x, y, s, color) { this.fx.push(new FloatText(x, y, s, color)); }
   effect(kind, x, y) { this.fx.push(new Effect(kind, x, y)); }
@@ -369,13 +374,83 @@ class World {
     else if (r < 0.69) this.pickups.push(new Pickup('GEM', x, y));
   }
 
+  dropXp(x, y, v) {
+    if (v >= 40) {   // trùm: một chùm ngọc lớn
+      for (let i = 0; i < 6; i++) this.pickups.push(new Pickup('XP', x + this.rnd.nextInt(70) - 35, y + this.rnd.nextInt(50) - 25, Math.round(v / 6)));
+      this.pickups.push(new Pickup('XP', x, y, 20));
+      return;
+    }
+    this.pickups.push(new Pickup('XP', x + this.rnd.nextInt(9) - 4, y + this.rnd.nextInt(9) - 4, v));
+  }
+
+  // ---------- tìm đường theo bản đồ ----------
+  /** BFS 8 hướng từ ô của người chơi; flow[ô] = số bước tới người chơi (-1: không tới được). */
+  updateFlow() {
+    const p = this.player, lv = this.level;
+    const pc = Math.floor(p.x / T), pr = Math.floor(p.y / T), key = pc * 1000 + pr;
+    if (key === this.flowKey && --this.flowTimer > 0) return;
+    this.flowKey = key; this.flowTimer = 30;      // tính lại khi người chơi sang ô khác, hoặc mỗi 0,5 giây (cổng mở/đóng)
+    const f = this.flow;
+    f.fill(-1);
+    if (pc < 0 || pr < 0 || pc >= COLS || pr >= ROWS) return;
+    const q = new Int32Array(COLS * ROWS);
+    let h = 0, t = 0;
+    f[pc * ROWS + pr] = 0; q[t++] = pc * ROWS + pr;
+    while (h < t) {
+      const i = q[h++], c = (i / ROWS) | 0, r = i % ROWS, d = f[i] + 1;
+      for (let k = 0; k < 8; k++) {
+        const dc = DIR8[k][0], dr = DIR8[k][1], nc = c + dc, nr = r + dr;
+        if (lv.isSolidCell(nc, nr)) continue;
+        if (dc && dr && (lv.isSolidCell(c + dc, r) || lv.isSolidCell(c, r + dr))) continue;  // không cắt góc
+        const j = nc * ROWS + nr;
+        if (f[j] >= 0) continue;
+        f[j] = d; q[t++] = j;
+      }
+    }
+  }
+  flowAt(c, r) { return (c < 0 || r < 0 || c >= COLS || r >= ROWS) ? -1 : this.flow[c * ROWS + r]; }
+  flowDist(x, y) { return this.flowAt(Math.floor(x / T), Math.floor(y / T)); }
+
+  /** Đường thẳng (x0,y0)->(x1,y1) không vướng vật cản (hộp nửa cạnh pad; pad=0: chỉ xét điểm). */
+  lineClear(x0, y0, x1, y1, pad) {
+    const lv = this.level, n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 8);
+    for (let i = 1; i < n; i++) {
+      const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n;
+      if (pad > 0 ? lv.blocked(x, y, pad, pad) : lv.solidAt(x, y)) return false;
+    }
+    return true;
+  }
+
+  /** Hướng đi (vector đơn vị) để quái m tới người chơi theo bản đồ, hoặc null nếu không có đường. */
+  pathDir(m) {
+    const p = this.player;
+    if (this.lineClear(m.x, m.y, p.x, p.y, m.hw)) {
+      const dx = p.x - m.x, dy = p.y - m.y, d = Math.hypot(dx, dy) || 1;
+      return { x: dx / d, y: dy / d };
+    }
+    const lv = this.level, c = Math.floor(m.x / T), r = Math.floor(m.y / T);
+    const here = this.flowAt(c, r);
+    let best = null, bv = here < 0 ? 1e9 : here;
+    for (let k = 0; k < 8; k++) {
+      const dc = DIR8[k][0], dr = DIR8[k][1], v = this.flowAt(c + dc, r + dr);
+      if (v < 0 || v >= bv) continue;
+      if (dc && dr && (lv.isSolidCell(c + dc, r) || lv.isSolidCell(c, r + dr))) continue;
+      bv = v; best = [c + dc, r + dr];
+    }
+    if (!best) return null;
+    const dx = (best[0] + 0.5) * T - m.x, dy = (best[1] + 0.5) * T - m.y, d = Math.hypot(dx, dy) || 1;
+    return { x: dx / d, y: dy / d };
+  }
+
   liveMobs() { let n = 0; for (const m of this.mobs) if (m.alive) n++; return n; }
   boss() { for (const m of this.mobs) if (m.alive && m.isBoss()) return m; return null; }
 
   update() {
     if (this.shake > 0) this.shake--;
+    this.stats = Build.stats(this.run);
     this.level.update();
     this.player.update(this);
+    this.updateFlow();
     for (let i = 0; i < this.mobs.length; i++) this.mobs[i].update(this);
     for (let i = 0; i < this.projectiles.length; i++) this.projectiles[i].update(this);
     for (let i = 0; i < this.pickups.length; i++) this.pickups[i].update(this);

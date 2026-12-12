@@ -32,7 +32,7 @@ Game phải được chạy từ thư mục gốc để tìm thấy thư mục `
 - Bản đồ được sinh ngẫu nhiên (cố định theo ải) và luôn đảm bảo đi được tới cổng.
 - Cổng sang ải kế mở khi diệt được từ 70% quái của đợt cuối (ải có trùm thì phải hạ trùm).
 - 5 kiểu AI quái: đuổi theo, bay lượn, nhảy bật, bắn đạn, lao húc.
-- Quái rơi vàng, thuốc hồi máu, cơm nắm và ngọc phi tiêu ba.
+- Quái rơi vàng, thuốc hồi máu, cơm nắm, ngọc phi tiêu ba và ngọc kinh nghiệm để lên cấp.
 - 5 ninja để chọn ở menu; điểm cao nhất lưu trong `highscore.txt`.
 
 ## Cấu trúc mã nguồn
@@ -78,3 +78,19 @@ Mỗi loại quái có một chiêu riêng, báo hiệu trước bằng vòng đ
 - **Triệu hồi (SUMMON)** - đèn lồng đỏ: gọi 2 con dơi.
 
 Khi bị trúng phi tiêu, quái có thể **phản đòn** ngay bằng chiêu của mình (chắc chắn nếu bạn đứng sát, 30% nếu ở xa; hồi 2,5 giây). Có dấu "!" đỏ báo hiệu.
+
+## Quái tìm đường theo bản đồ
+
+Quái đi bộ không còn lao thẳng vào tường nữa. Mỗi khi ninja sang ô mới (và cứ 0,5 giây), game tính một **bản đồ hướng đi** (BFS 8 hướng, không cắt góc) từ vị trí người chơi. Quái nhìn thấy bạn thì đi thẳng tới, bị chắn thì đi theo bản đồ đó vòng qua cây, đá, tường. Quái bắn đạn sẽ di chuyển tới chỗ nhìn thấy bạn rồi mới bắn, và chiêu nhắm hướng chỉ tung ra khi không bị tường chắn.
+
+## Lên cấp kiểu Vampire Survivors
+
+- Quái chết rơi **ngọc kinh nghiệm** (xanh lá < tím < đỏ). Đi lại gần thì ngọc tự bay về, dọn xong ải thì toàn bộ ngọc còn lại bị hút về.
+- Đủ kinh nghiệm thì **LÊN CẤP**: game tạm dừng và hiện 3 thẻ ngẫu nhiên, chọn bằng phím 1/2/3, mũi tên + Enter, chuột hoặc chạm.
+- **Vũ khí** (tối đa 4, mỗi món 5 cấp): Phi Tiêu (thêm tiêu, xuyên quái), Kunai Tự Dẫn, Hỏa Cầu Hộ Thể, Hào Quang, Sấm Sét.
+- **Nội tại** (tối đa 4, mỗi món 5 cấp): Sức Mạnh (+sát thương), Giày Gió (+tốc độ), Tim Bền (+máu tối đa), Giáp Ninja (giảm sát thương), Đồng Hồ Cát (giảm hồi chiêu), Bùa Hút (+tầm hút), Hồi Phục (tự hồi máu).
+- Khi mọi thứ đã tối đa thì thẻ thưởng là Túi Vàng hoặc Cơm Nắm. Cấp và trang bị giữ nguyên qua các ải.
+
+## Hoạt ảnh bước chân
+
+Ninja và quái chỉ quay theo 4 hướng lên / xuống / trái / phải theo **hướng thực sự bước đi**. Khung hình đổi theo quãng đường đi được nên đứng yên thì không "chạy tại chỗ". Có độ trễ khi đổi hướng (chỉ đổi trục khi trục kia trội hẳn, và giữ hướng tối thiểu vài khung hình), nên sprite không còn bị nháy hướng liên tục như đang xoay tròn. Khi đứng yên và ném phi tiêu thì ninja quay theo hướng ngắm.

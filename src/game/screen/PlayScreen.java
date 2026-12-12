@@ -21,6 +21,7 @@ import game.entity.GiantSlime;
 import game.entity.Mob;
 import game.entity.Player;
 import game.entity.RedSamurai;
+import game.entity.Upgrades;
 import game.entity.World;
 import game.gfx.Assets;
 import game.world.Level;
@@ -48,6 +49,9 @@ public class PlayScreen extends Screen {
 	private int bannerTicks;
 	private BufferedImage face;
 	private BufferedImage heart;
+	/** Các thẻ nâng cấp đang chờ chọn (null: không lên cấp). */
+	private List<String> choices;
+	private int sel, choiceTicks;
 
 	public PlayScreen(Run run) {
 		this.run = run;
@@ -65,8 +69,9 @@ public class PlayScreen extends Screen {
 		Level lv = LevelGenerator.generate(def.theme, run.stage * 7919L + 13, Stages.hasArena(run.stage));
 		world = new World(lv, run);
 		if (run.stage > 0)
-			run.hp = Math.min(Player.MAX_HP, run.hp + 30);
-		world.player = new Player(run.skin, run.hp, lv.startX(), lv.startY());
+			run.hp = Math.min(Upgrades.stats(run).maxHp, run.hp + 30);
+		world.player = new Player(run.skin, run.hp, lv.startX(), lv.startY(), run);
+		choices = null;
 		state = State.INTRO;
 		stateTicks = 0;
 		stageTicks = 0;
@@ -85,6 +90,10 @@ public class PlayScreen extends Screen {
 	@Override
 	public void update() {
 		Input in = Game.get().input;
+		if (choices != null) {
+			updateChoices(in);
+			return;
+		}
 		if (paused) {
 			if (in.pausePressed() || in.confirmPressed()) {
 				paused = false;
@@ -109,6 +118,8 @@ public class PlayScreen extends Screen {
 		world.update();
 
 		Player p = world.player;
+		if (run.pending > 0 && !p.dead && choices == null)
+			openChoices();
 		if (p.dead) {
 			if (p.deathTicks > 80) {
 				run.hp = Player.MAX_HP;
@@ -144,6 +155,106 @@ public class PlayScreen extends Screen {
 				nextStage();
 			break;
 		}
+	}
+
+	// ---------- Lên cấp kiểu Vampire Survivors ----------
+	private void openChoices() {
+		choices = Upgrades.choices(run, world.rnd);
+		sel = 0;
+		choiceTicks = 0;
+		Audio.play("powerup");
+	}
+
+	private static final int CARD_W = 300, CARD_H = 330, CARD_GAP = 40, CARD_Y = 200;
+
+	private static int cardX(int i, int n) {
+		return (Config.W - (n * CARD_W + (n - 1) * CARD_GAP)) / 2 + i * (CARD_W + CARD_GAP);
+	}
+
+	private int cardAt(int mx, int my) {
+		for (int i = 0; i < choices.size(); i++)
+			if (mx >= cardX(i, choices.size()) && mx <= cardX(i, choices.size()) + CARD_W && my >= CARD_Y && my <= CARD_Y + CARD_H)
+				return i;
+		return -1;
+	}
+
+	private void updateChoices(Input in) {
+		choiceTicks++;
+		int n = choices.size();
+		if (in.wasPressed(KeyEvent.VK_LEFT) || in.wasPressed(KeyEvent.VK_A)) {
+			sel = (sel + n - 1) % n;
+			Audio.play("move");
+		}
+		if (in.wasPressed(KeyEvent.VK_RIGHT) || in.wasPressed(KeyEvent.VK_D)) {
+			sel = (sel + 1) % n;
+			Audio.play("move");
+		}
+		int hover = cardAt(in.mouseX, in.mouseY);
+		if (hover >= 0)
+			sel = hover;
+		if (choiceTicks < 20)
+			return; // tránh bấm nhầm khi đang giữ chuột ném phi tiêu
+		int pick = -1;
+		for (int i = 0; i < n; i++)
+			if (in.wasPressed(KeyEvent.VK_1 + i) || in.wasPressed(KeyEvent.VK_NUMPAD1 + i))
+				pick = i;
+		if (pick < 0 && in.mouseClicked && hover >= 0)
+			pick = hover;
+		if (pick < 0 && (in.confirmPressed() || in.wasPressed(KeyEvent.VK_SPACE)))
+			pick = sel;
+		if (pick < 0)
+			return;
+		Upgrades.apply(run, world.player, choices.get(pick), world);
+		run.pending--;
+		choices = null;
+		Audio.play("accept");
+		if (run.pending > 0)
+			openChoices();
+	}
+
+	private void renderChoices(Graphics2D g, List<String> choices) {
+		g.setColor(new Color(0, 0, 0, 180));
+		g.fillRect(0, 0, Config.W, Config.H);
+		Ui.centered(g, "LÊN CẤP!  Cấp " + (run.level - run.pending + 1), Config.W / 2, 150, Assets.ui(Font.BOLD, 46), Ui.GOLD);
+		for (int i = 0; i < choices.size(); i++) {
+			String k = choices.get(i);
+			Upgrades.Upg u = Upgrades.ALL.get(k);
+			int lv = Upgrades.lv(run, k), x = cardX(i, choices.size()), cx = x + CARD_W / 2;
+			Ui.panel(g, x, CARD_Y, CARD_W, CARD_H);
+			if (i == sel) {
+				g.setColor(Ui.GOLD);
+				g.setStroke(new java.awt.BasicStroke(4));
+				g.drawRect(x - 3, CARD_Y - 3, CARD_W + 6, CARD_H + 6);
+				g.setStroke(new java.awt.BasicStroke(1));
+			}
+			BufferedImage ic = Upgrades.icon(k, 72);
+			g.drawImage(ic, cx - ic.getWidth() / 2, CARD_Y + 26, null);
+			Ui.centered(g, u.name, cx, CARD_Y + 136, Assets.ui(Font.BOLD, 26), Color.WHITE);
+			String tag = u.kind == Upgrades.Kind.WEAPON ? "Vũ khí" : u.kind == Upgrades.Kind.PASSIVE ? "Nội tại" : "Phần thưởng";
+			String lvl = u.kind == Upgrades.Kind.EXTRA ? "" : lv == 0 ? "MỚI!" : "Cấp " + lv + " → " + (lv + 1);
+			boolean isNew = lv == 0 && u.kind != Upgrades.Kind.EXTRA;
+			Ui.centered(g, tag + (lvl.isEmpty() ? "" : "  ·  " + lvl), cx, CARD_Y + 170, Assets.ui(Font.BOLD, 18),
+					isNew ? new Color(120, 255, 140) : new Color(255, 220, 120));
+			Font f = Assets.ui(Font.PLAIN, 19);
+			g.setFont(f);
+			java.awt.FontMetrics fm = g.getFontMetrics();
+			String line = "";
+			int y = CARD_Y + 212;
+			for (String wd : Upgrades.nextDesc(run, k).split(" ")) {
+				String t = line.isEmpty() ? wd : line + " " + wd;
+				if (fm.stringWidth(t) > 260 && !line.isEmpty()) {
+					Ui.centered(g, line, cx, y, f, new Color(220, 220, 235));
+					y += 28;
+					line = wd;
+				} else
+					line = t;
+			}
+			if (!line.isEmpty())
+				Ui.centered(g, line, cx, y, f, new Color(220, 220, 235));
+			Ui.centered(g, String.valueOf(i + 1), cx, CARD_Y + CARD_H - 16, Assets.pixel(22), new Color(150, 150, 170));
+		}
+		Ui.centered(g, "Chọn: phím 1 / 2 / 3, mũi tên + Enter, hoặc bấm chuột", Config.W / 2, 590,
+				Assets.ui(Font.PLAIN, 20), new Color(200, 200, 215));
 	}
 
 	/** Khói + rung + tiếng khi cổng mở/đóng. */
@@ -219,6 +330,7 @@ public class PlayScreen extends Screen {
 		state = State.CLEARED;
 		stateTicks = 0;
 		world.level.exitOpen = true;
+		world.xpVacuum = true;
 		gateFx();
 		Audio.play("stage_clear");
 		int seconds = stageTicks / 60;
@@ -251,6 +363,9 @@ public class PlayScreen extends Screen {
 			g.setColor(new Color(0, 0, 0, Math.min(255, fade * 255 / 60)));
 			g.fillRect(0, 0, Config.W, Config.H);
 		}
+		List<String> ch = choices;
+		if (ch != null)
+			renderChoices(g, ch);
 		if (paused) {
 			g.setColor(new Color(0, 0, 0, 160));
 			g.fillRect(0, 0, Config.W, Config.H);
@@ -270,8 +385,8 @@ public class PlayScreen extends Screen {
 		g.drawImage(face, 8, 2, null);
 
 		g.drawImage(heart, 96, 12, null);
-		Ui.bar(g, 130, 14, 280, 20, p.hp / (double) Player.MAX_HP, new Color(215, 55, 55), new Color(70, 20, 25));
-		Ui.shadowText(g, p.hp + "/" + Player.MAX_HP, 140, 31, Assets.pixel(18), Color.WHITE);
+		Ui.bar(g, 130, 14, 280, 20, p.hp / (double) p.maxHp, new Color(215, 55, 55), new Color(70, 20, 25));
+		Ui.shadowText(g, p.hp + "/" + p.maxHp, 140, 31, Assets.pixel(18), Color.WHITE);
 
 		Ui.bar(g, 130, 46, 280, 10, p.dashCooldownFraction(), new Color(80, 170, 255), new Color(20, 40, 70));
 		Ui.shadowText(g, "Lướt (Space)", 420, 56, Assets.ui(Font.PLAIN, 14), new Color(170, 210, 255));
@@ -285,7 +400,26 @@ public class PlayScreen extends Screen {
 				Assets.ui(Font.BOLD, 22), Color.WHITE);
 		String w = wave < 0 ? "Chuẩn bị..." : "Đợt " + (wave + 1) + "/" + def.waves.length;
 		String left = state == State.CLEARED ? "Đã dọn sạch!" : "Quái còn: " + world.liveMobs();
-		Ui.centered(g, w + "  ·  " + left, cx, 58, Assets.ui(Font.PLAIN, 18), new Color(210, 210, 225));
+		Ui.centered(g, w + "  ·  " + left + "  ·  Cấp " + run.level, cx, 58, Assets.ui(Font.PLAIN, 18), new Color(210, 210, 225));
+		// thanh kinh nghiệm
+		Ui.bar(g, 96, 74, Config.W - 116, 6, run.xp / (double) Upgrades.xpNeed(run.level), new Color(90, 200, 255),
+				new Color(20, 35, 60));
+		// vũ khí và nội tại đang có
+		int wx = 820, px = 820;
+		for (java.util.Map.Entry<String, Integer> e : run.build.entrySet()) {
+			Upgrades.Upg u = Upgrades.ALL.get(e.getKey());
+			BufferedImage ic = Upgrades.icon(e.getKey(), 22);
+			boolean isW = u.kind == Upgrades.Kind.WEAPON;
+			int x = isW ? wx : px, y = isW ? 6 : 38;
+			g.setColor(new Color(0, 0, 0, 115));
+			g.fillRect(x - 2, y - 2, 28, 28);
+			g.drawImage(ic, x + (24 - ic.getWidth()) / 2, y + (24 - ic.getHeight()) / 2, null);
+			Ui.shadowText(g, String.valueOf(e.getValue()), x + 18, y + 26, Assets.pixel(13), Color.WHITE);
+			if (isW)
+				wx += 32;
+			else
+				px += 32;
+		}
 
 		Ui.rightAligned(g, String.valueOf(run.score), Config.W - 20, 36, Assets.pixel(34), Ui.GOLD);
 		Ui.rightAligned(g, "Vàng " + run.coins + "   Hạ " + run.kills, Config.W - 20, 62, Assets.ui(Font.PLAIN, 16),

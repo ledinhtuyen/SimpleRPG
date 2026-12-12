@@ -11,7 +11,7 @@ import game.gfx.Assets;
 public class Pickup extends Entity {
 	public enum Kind {
 		COIN("items/Coin2.png"), HEART("items/LifePot.png"), ONIGIRI("items/Onigiri.png"),
-		GEM("items/GemYellow.png");
+		GEM("items/GemYellow.png"), XP("items/GemGreen.png");
 
 		final String sprite;
 
@@ -25,8 +25,15 @@ public class Pickup extends Entity {
 	private static BufferedImage[] coinFrames;
 	private int life = 60 * 12;
 	private int tick;
+	/** Lượng kinh nghiệm (chỉ với XP). */
+	public final int value;
 
 	public Pickup(Kind k, double x, double y) {
+		this(k, x, y, 0);
+	}
+
+	public Pickup(Kind k, double x, double y, int value) {
+		this.value = value;
 		kind = k;
 		this.x = x;
 		this.y = y;
@@ -35,6 +42,10 @@ public class Pickup extends Entity {
 			if (coinFrames == null)
 				coinFrames = Assets.frames(Assets.img(k.sprite), 10, 10, 0, 4, 2);
 			img = null;
+		} else if (k == Kind.XP) {
+			img = Assets.img(value >= 20 ? "items/GemRed.png" : value >= 4 ? "items/GemPurple.png" : "items/GemGreen.png");
+			life = 60 * 45;
+			hw = hh = 7;
 		} else {
 			img = Assets.scale(Assets.img(k.sprite), 2);
 		}
@@ -45,9 +56,12 @@ public class Pickup extends Entity {
 		tick++;
 		Player p = w.player;
 		double dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy);
-		if (d < 80 && p.alive) { // hút về phía người chơi
-			x += dx / d * 3.2;
-			y += dy / d * 3.2;
+		boolean xp = kind == Kind.XP, vac = xp && w.xpVacuum;
+		double reach = vac ? 1e9 : w.stats.magnet;
+		if (d < reach && d > 0.5 && p.alive) { // hút về phía người chơi
+			double sp = vac ? 9 : xp ? 4.6 : 3.2;
+			x += dx / d * sp;
+			y += dy / d * sp;
 		}
 		if (p.alive && overlaps(p)) {
 			collect(w, p);
@@ -60,6 +74,10 @@ public class Pickup extends Entity {
 
 	private void collect(World w, Player p) {
 		switch (kind) {
+		case XP:
+			p.gainXp(w, value);
+			Audio.play("move");
+			break;
 		case COIN:
 			w.run.score += 10;
 			w.run.coins++;

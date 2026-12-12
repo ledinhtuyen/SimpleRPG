@@ -11,6 +11,16 @@ function faceOf(dx, dy) {
   if (Math.abs(dx) > Math.abs(dy)) return dx < 0 ? LEFT : RIGHT;
   return dy < 0 ? UP : DOWN;
 }
+/** Hướng nhìn có "trễ": chỉ đổi trục ngang <-> dọc khi trục kia trội hẳn (x1.35),
+    tránh việc sprite đổi hướng liên tục trông như xoay vòng. */
+function faceOfH(dx, dy, prev) {
+  const ax = Math.abs(dx), ay = Math.abs(dy);
+  if (ax < 0.01 && ay < 0.01) return prev;
+  const wasH = prev === LEFT || prev === RIGHT;
+  const horiz = wasH ? !(ay > ax * 1.35) : ax > ay * 1.35;
+  if (horiz) return dx < 0 ? LEFT : RIGHT;
+  return dy < 0 ? UP : DOWN;
+}
 
 // ---------- Effect ----------
 class Effect extends Entity {
@@ -19,6 +29,7 @@ class Effect extends Entity {
     this.x = x; this.y = y;
     let f, speed;
     if (kind === 'EXPLOSION') { f = Assets.cached('fxExp', () => Assets.frames(Assets.img('fx/Explosion.png'), 40, 40, 0, 9, S)); speed = 3; }
+    else if (kind === 'THUNDER') { f = Assets.cached('fxThunder', () => Assets.frames(Assets.img('fx/Thunder.png'), 20, 28, 0, 8, S)); speed = 3; }
     else if (kind === 'CUT') { f = Assets.cached('fxCut', () => Assets.frames(Assets.img('fx/Cut.png'), 32, 32, 0, 4, S)); speed = 3; }
     else { f = Assets.cached('fxSmoke', () => Assets.frames(Assets.img('fx/Smoke.png'), 32, 32, 0, 6, S)); speed = 5; }
     this.anim = new Anim(f, speed, false);
@@ -49,7 +60,7 @@ class FloatText extends Entity {
 
 // ---------- Projectile ----------
 class Projectile extends Entity {
-  constructor(fromPlayer, x, y, dirX, dirY, speed, damage, sprite, count, spin, life) {
+  constructor(fromPlayer, x, y, dirX, dirY, speed, damage, sprite, count, spin, life, fw = 16, fh = 16) {
     super();
     this.fromPlayer = fromPlayer;
     this.x = x; this.y = y;
@@ -58,11 +69,12 @@ class Projectile extends Entity {
     this.vx = dirX / len * speed; this.vy = dirY / len * speed;
     this.damage = damage; this.spin = spin; this.life = life;
     this.angle = Math.atan2(this.vy, this.vx);
-    this.tick = 0;
-    const f = Assets.cached('proj' + sprite, () => Assets.frames(Assets.img('fx/' + sprite), 16, 16, 0, count, S));
+    this.tick = 0; this.pierce = 0; this.hitSet = null;
+    const f = Assets.cached('proj' + sprite, () => Assets.frames(Assets.img('fx/' + sprite), fw, fh, 0, count, S));
     this.anim = new Anim(f, 6, true);
   }
   static shuriken(x, y, dx, dy, damage) { return new Projectile(true, x, y, dx, dy, 9.0, damage, 'Shuriken.png', 2, true, 70); }
+  static kunai(x, y, dx, dy, damage) { return new Projectile(true, x, y, dx, dy, 8.5, damage, 'Kunai.png', 1, false, 80, 14, 5); }
   static enemyShot(k, x, y, dx, dy) { return new Projectile(false, x, y, dx, dy, k.speed, k.damage, k.sprite, 4, false, 240); }
   static bossShot(x, y, dx, dy, damage) { return new Projectile(false, x, y, dx, dy, 3.4, damage, 'EnergyBall.png', 4, false, 260); }
 
@@ -76,7 +88,11 @@ class Projectile extends Entity {
     }
     if (this.fromPlayer) {
       for (const m of w.mobs) {
-        if (m.targetable() && this.overlaps(m)) { m.damage(w, this.damage, this.vx, this.vy); this.alive = false; return; }
+        if (m.targetable() && this.overlaps(m) && !(this.hitSet && this.hitSet.has(m))) {
+          m.damage(w, this.damage, this.vx, this.vy);
+          if (this.pierce > 0) { this.pierce--; (this.hitSet || (this.hitSet = new Set())).add(m); }
+          else { this.alive = false; return; }
+        }
       }
     } else {
       const p = w.player;
@@ -95,24 +111,29 @@ class Projectile extends Entity {
 
 // ---------- Pickup ----------
 const PICKUP_SPRITE = { COIN: 'items/Coin2.png', HEART: 'items/LifePot.png', ONIGIRI: 'items/Onigiri.png', GEM: 'items/GemYellow.png' };
+const XP_SPRITE = v => v >= 20 ? 'items/GemRed.png' : v >= 4 ? 'items/GemPurple.png' : 'items/GemGreen.png';
 class Pickup extends Entity {
-  constructor(kind, x, y) {
+  constructor(kind, x, y, value) {
     super();
     this.kind = kind; this.x = x; this.y = y; this.hw = this.hh = 9;
-    this.life = 60 * 12; this.tick = 0;
-    if (kind === 'COIN') { this.frames = Assets.cached('coin', () => Assets.frames(Assets.img(PICKUP_SPRITE.COIN), 10, 10, 0, 4, 2)); this.img = null; }
+    this.life = 60 * 12; this.tick = 0; this.value = value || 0;
+    if (kind === 'XP') { this.img = Assets.scaled(XP_SPRITE(this.value), 1); this.life = 60 * 45; this.hw = this.hh = 7; }
+    else if (kind === 'COIN') { this.frames = Assets.cached('coin', () => Assets.frames(Assets.img(PICKUP_SPRITE.COIN), 10, 10, 0, 4, 2)); this.img = null; }
     else this.img = Assets.scaled(PICKUP_SPRITE[kind], 2);
   }
   update(w) {
     this.tick++;
     const p = w.player;
     const dx = p.x - this.x, dy = p.y - this.y, d = Math.hypot(dx, dy);
-    if (d < 80 && p.alive) { this.x += dx / d * 3.2; this.y += dy / d * 3.2; }
+    const xp = this.kind === 'XP', vac = xp && w.xpVacuum;
+    const reach = vac ? 1e9 : w.stats.magnet;
+    if (d < reach && d > 0.5 && p.alive) { const sp = vac ? 9 : xp ? 4.6 : 3.2; this.x += dx / d * sp; this.y += dy / d * sp; }
     if (p.alive && this.overlaps(p)) { this.collect(w, p); this.alive = false; return; }
     if (--this.life <= 0) this.alive = false;
   }
   collect(w, p) {
     switch (this.kind) {
+      case 'XP': p.gainXp(w, this.value); Audio_.play('move'); break;
       case 'COIN': w.run.score += 10; w.run.coins++; Audio_.play('coin'); w.text(this.x, this.y - 10, '+10', 'rgb(255,220,80)'); break;
       case 'HEART': p.heal(w, 30); break;
       case 'ONIGIRI': p.heal(w, 60); break;
@@ -141,7 +162,7 @@ class Mob extends Entity {
   displayName() { return ''; }
   targetable() { return this.alive && this.spawnTimer <= 0; }
 
-  damage(w, dmg, dirX, dirY) {
+  damage(w, dmg, dirX, dirY, provoke = true) {
     if (!this.targetable()) return;
     this.hp -= dmg; this.flash = 8;
     const len = Math.max(0.001, Math.hypot(dirX, dirY));
@@ -155,6 +176,7 @@ class Mob extends Entity {
     this.alive = false;
     w.effect('EXPLOSION', this.x, this.y);
     w.dropLoot(this.x, this.y, this.isBoss());
+    w.dropXp(this.x, this.y, this.isBoss() ? 40 : Math.max(1, Math.round(this.scoreValue / 8)));
     w.run.score += this.scoreValue; w.run.kills++;
     w.text(this.x, this.y - 24, '+' + this.scoreValue, 'rgb(255,230,120)');
     Audio_.play('explode');
@@ -188,12 +210,15 @@ class Enemy extends Mob {
     this.shootTimer = 70 + Math.floor(Math.random() * 80);
     this.stateTimer = 30 + Math.floor(Math.random() * 40);
     this.tick = 0; this.animTick = 0; this.facing = DOWN; this.moving = false;
+    this.faceHold = 0; this.walkDist = 0; this.los = true;
     this.state = 0; this.dirX = 0; this.dirY = 0; this.wanderTimer = 0; this.bounce = 0;
     this.skill = type.skill; this.skillCd = 100 + Math.floor(Math.random() * 140);
     this.retaliateCd = 0; this.castPhase = -1; this.castTimer = 0; this.castTotal = 1; this.aimX = 0; this.aimY = 0;
   }
 
   canUse(d) {
+    const aimed = this.skill === 'FAN' || this.skill === 'FIRE_FAN' || this.skill === 'LUNGE';
+    if (aimed && !this.los) return false;   // chỉ tung chiêu nhắm khi nhìn thấy người chơi
     switch (this.skill) {
       case 'SLAM': return d < 95;
       case 'SPORES': return d < 280;
@@ -211,14 +236,21 @@ class Enemy extends Mob {
   }
   slamRadius() { return (this.type === EnemyType.CYCLOPE || this.type === EnemyType.BEAST) ? 84 : 62; }
 
+  /** Đổi hướng nhìn, giữ tối thiểu 8 tick giữa hai lần đổi. */
+  setFacing(f) {
+    if (f === this.facing) return;
+    if (this.faceHold > 0) return;
+    this.facing = f; this.faceHold = 8;
+  }
+
   runCast(w, p, ux, uy) {
-    this.facing = faceOf(ux, uy);
+    this.setFacing(faceOfH(ux, uy, this.facing));
     this.castTimer--;
     if (this.castPhase === C_WIND) {
       if (this.castTimer > 6) { this.aimX = ux; this.aimY = uy; }  // khóa hướng ở 6 tick cuối để người chơi kịp né
       if (this.castTimer <= 0) this.perform(w, p);
     } else if (this.castPhase === C_ACT) {                          // lao tới (LUNGE)
-      this.animTick++;
+      this.walkDist += this.type.speed * 4.8;
       if (!this.moveBy(w, this.aimX * this.type.speed * 4.8, this.aimY * this.type.speed * 4.8) || this.castTimer <= 0) {
         this.castPhase = C_REC; this.castTimer = 26;
       }
@@ -260,12 +292,12 @@ class Enemy extends Mob {
   }
 
   /** Bị trúng đòn thì có thể phản công ngay bằng chiêu thức của mình. */
-  damage(w, dmg, dirX, dirY) {
+  damage(w, dmg, dirX, dirY, provoke = true) {
     const could = this.targetable();
-    super.damage(w, dmg, dirX, dirY);
-    if (!could || !this.alive || this.castPhase >= 0 || this.skill === 'NONE' || this.retaliateCd > 0 || !w.player.alive) return;
+    super.damage(w, dmg, dirX, dirY, provoke);
+    if (!provoke || !could || !this.alive || this.castPhase >= 0 || this.skill === 'NONE' || this.retaliateCd > 0 || !w.player.alive) return;
     const d = Math.hypot(w.player.x - this.x, w.player.y - this.y);
-    if (this.skill === 'LUNGE' && d > 300) return;
+    if ((this.skill === 'LUNGE' && d > 300) || (this.skill !== 'SLAM' && this.skill !== 'SPORES' && this.skill !== 'SUMMON' && !this.los)) return;
     if (d < 80 || w.rnd.nextDouble() < 0.3) {
       this.retaliateCd = 150; this.beginCast(16);
       w.text(this.x, this.y - this.hh - 20, '!', 'rgb(255,120,90)');
@@ -285,6 +317,15 @@ class Enemy extends Mob {
     const ux = dx / dist, uy = dy / dist;
     let vx = 0, vy = 0;
     this.moving = false; this.bounce = 0;
+    if (this.faceHold > 0) this.faceHold--;
+
+    // ---- tìm đường theo bản đồ ----
+    const ground = !this.flying;
+    if (!ground) this.los = true;
+    else if (this.tick % 6 === 1) this.los = w.lineClear(this.x, this.y, p.x, p.y, 3);
+    const nav = ground ? w.pathDir(this) : null;
+    const mx = nav ? nav.x : ux, my = nav ? nav.y : uy;
+    const fd = ground ? w.flowDist(this.x, this.y) : 0;
 
     if (this.skillCd > 0) this.skillCd--;
     if (this.retaliateCd > 0) this.retaliateCd--;
@@ -297,7 +338,7 @@ class Enemy extends Mob {
 
     switch (type.ai) {
       case AI.CHASER:
-        if (dist < 320 && p.alive) { vx = ux * type.speed; vy = uy * type.speed; }
+        if (p.alive && (dist < 220 || (fd >= 0 && fd <= 30))) { vx = mx * type.speed; vy = my * type.speed; }
         else { this.wander(w); vx = this.dirX * type.speed * 0.5; vy = this.dirY * type.speed * 0.5; }
         break;
       case AI.FLYER: {
@@ -311,8 +352,8 @@ class Enemy extends Mob {
           if (this.stateTimer <= 0) {
             this.state = ACT; this.stateTimer = 26;
             const j = (w.rnd.nextDouble() - 0.5) * 0.9;
-            this.dirX = ux * Math.cos(j) - uy * Math.sin(j);
-            this.dirY = ux * Math.sin(j) + uy * Math.cos(j);
+            this.dirX = mx * Math.cos(j) - my * Math.sin(j);
+            this.dirY = mx * Math.sin(j) + my * Math.cos(j);
           }
         } else {
           vx = this.dirX * type.speed * 2.6; vy = this.dirY * type.speed * 2.6;
@@ -322,13 +363,14 @@ class Enemy extends Mob {
         break;
       case AI.SHOOTER: {
         const want = 210;
-        if (dist < want - 50) { vx = -ux * type.speed; vy = -uy * type.speed; }
+        if (!this.los) { vx = mx * type.speed; vy = my * type.speed; }   // đi vòng tới chỗ nhìn thấy người chơi
+        else if (dist < want - 50) { vx = -ux * type.speed; vy = -uy * type.speed; }
         else if (dist > want + 70) { vx = ux * type.speed; vy = uy * type.speed; }
         else {
           const s = (type.hp % 2 === 0) ? 1 : -1;
           vx = -uy * s * type.speed * 0.7; vy = ux * s * type.speed * 0.7;
         }
-        if (--this.shootTimer <= 0 && dist < 460 && p.alive) {
+        if (--this.shootTimer <= 0 && dist < 460 && p.alive && this.los) {
           this.shootTimer = 105 + w.rnd.nextInt(60);
           w.projectiles.push(Projectile.enemyShot(type.shot, this.x, this.y, ux, uy));
           Audio_.play('fireball');
@@ -338,8 +380,8 @@ class Enemy extends Mob {
       case AI.CHARGER:
         this.stateTimer--;
         if (this.state === REST) {
-          if (dist < 330 && p.alive) { vx = ux * type.speed * 0.6; vy = uy * type.speed * 0.6; }
-          if (dist < 250 && this.stateTimer <= 0 && p.alive) { this.state = WINDUP; this.stateTimer = 38; Audio_.play('alert'); }
+          if (p.alive && (dist < 330 || (fd >= 0 && fd <= 30))) { vx = mx * type.speed * 0.8; vy = my * type.speed * 0.8; }
+          if (dist < 250 && this.stateTimer <= 0 && p.alive && this.los) { this.state = WINDUP; this.stateTimer = 38; Audio_.play('alert'); }
         } else if (this.state === WINDUP) {
           this.dirX = ux; this.dirY = uy;
           if (this.stateTimer <= 0) { this.state = ACT; this.stateTimer = 34; }
@@ -350,6 +392,7 @@ class Enemy extends Mob {
         break;
     }
 
+    const x0 = this.x, y0 = this.y;
     if (vx !== 0 || vy !== 0) {
       const moved = this.moveBy(w, vx, vy);
       this.moving = moved;
@@ -358,9 +401,10 @@ class Enemy extends Mob {
         if (this.state === ACT && type.ai === AI.CHARGER) this.stateTimer = Math.min(this.stateTimer, 1);
       }
     }
-    if (this.moving) this.animTick++;
-    if (Math.abs(vx) > 0.01 || Math.abs(vy) > 0.01) this.facing = faceOf(vx, vy);
-    else this.facing = faceOf(ux, uy);
+    // hướng nhìn & bước chân theo quãng đường thực sự đi được
+    const mdx = this.x - x0, mdy = this.y - y0, md = Math.hypot(mdx, mdy);
+    if (md > 0.15) { this.walkDist += md; this.setFacing(faceOfH(mdx, mdy, this.facing)); }
+    else this.setFacing(faceOfH(ux, uy, this.facing));
     if (p.alive && this.overlaps(p)) p.hurt(w, this.contactDamage, this.x, this.y);
   }
 
@@ -395,7 +439,9 @@ class Enemy extends Mob {
         g.beginPath(); g.moveTo(this.x, offY + this.y); g.lineTo(this.x + this.aimX * len * f, offY + this.y + this.aimY * len * f); g.stroke();
       }
     }
-    let img = this.frames[this.facing][Math.floor(this.animTick / 8) % 4];
+    // bay: vỗ cánh theo thời gian; đi bộ: đổi khung theo từng bước chân (mỗi ~7px)
+    const frame = this.flying ? Math.floor(this.tick / 7) % 4 : Math.floor(this.walkDist / 7) % 4;
+    let img = this.frames[this.facing][frame];
     const blink = Math.floor(this.tick / 3) % 2 === 0;
     const telegraph = (this.castPhase === C_WIND && blink) || (type.ai === AI.CHARGER && this.state === WINDUP && blink) || (type.ai === AI.SHOOTER && this.shootTimer < 14 && blink);
     if ((this.flash > 0 && Math.floor(this.flash / 2) % 2 === 0) || telegraph) img = Assets.whiten(img);
@@ -518,7 +564,7 @@ class RedSamurai extends Mob {
     switch (this.st) {
       case 'CHASE':
         if (Math.abs(dx) > 8) this.facing = dx < 0 ? -1 : 1;
-        this.moveBy(w, ux * spd, uy * spd);
+        { const nav = w.pathDir(this); this.moveBy(w, (nav ? nav.x : ux) * spd, (nav ? nav.y : uy) * spd); }
         if (--this.timer <= 0) this.pickAttack(dist);
         break;
       case 'SLASH_WIND':
@@ -591,19 +637,26 @@ class RedSamurai extends Mob {
 
 // ---------- Player ----------
 class Player extends Entity {
-  constructor(skin, hp, x, y) {
+  constructor(skin, hp, x, y, run) {
     super();
-    this.x = x; this.y = y; this.hp = hp; this.hw = this.hh = 7;
+    this.run = run || null;
+    this.maxHp = run ? Build.stats(run).maxHp : MAX_HP;
+    this.x = x; this.y = y; this.hp = Math.min(hp, this.maxHp); this.hw = this.hh = 7;
     this.dead = false; this.deathTicks = 0; this.tripleTicks = 0; this.dashCd = 0; this.invuln = 0;
     this.walk = Assets.playerWalk(skin); this.idle = Assets.playerIdle(skin); this.deadImg = Assets.playerDead(skin);
-    this.facing = DOWN; this.animTick = 0; this.dashTicks = 0; this.dashX = 0; this.dashY = 0;
+    this.facing = DOWN; this.walkDist = 0; this.stepping = false; this.dashTicks = 0; this.dashX = 0; this.dashY = 0;
     this.shootCd = 0; this.hazardCd = 0; this.kx = 0; this.ky = 0;
+    // trạng thái vũ khí tự động
+    this.kunaiCd = 50; this.orbitA = 0; this.orbs = []; this.orbitHit = new Map();
+    this.auraCd = 0; this.auraR = 0; this.thunderCd = 80; this.regenT = 0; this.tick = 0;
   }
 
   update(w) {
     if (this.dead) { this.deathTicks++; return; }
-    const inp = Game.input;
-    const SPEED = 2.7, DASH_SPEED = 8.0, DASH_TICKS = 10, DASH_CD = 55, SHOOT_CD = 14;
+    this.tick++;
+    const inp = Game.input, st = w.stats;
+    this.maxHp = st.maxHp;
+    const SPEED = 2.7 * st.speed, DASH_SPEED = 8.0, DASH_TICKS = 10, DASH_CD = 55;
     if (this.invuln > 0) this.invuln--;
     if (this.dashCd > 0) this.dashCd--;
     if (this.shootCd > 0) this.shootCd--;
@@ -611,14 +664,11 @@ class Player extends Entity {
 
     let ix = (inp.right() ? 1 : 0) - (inp.left() ? 1 : 0);
     let iy = (inp.downKey() ? 1 : 0) - (inp.up() ? 1 : 0);
-    let len = Math.hypot(ix, iy);
+    const len = Math.hypot(ix, iy);
     let moving = len > 0;
     if (moving) { ix /= len; iy /= len; }
     const mv = inp.moveVec();
-    if (mv && mv.len > 0.18) {
-      const l = Math.hypot(mv.x, mv.y);
-      ix = mv.x / l; iy = mv.y / l; moving = true;
-    }
+    if (mv && mv.len > 0.18) { const l = Math.hypot(mv.x, mv.y); ix = mv.x / l; iy = mv.y / l; moving = true; }
 
     const dashKey = inp.wasPressed('Space') || inp.wasPressed('ShiftLeft') || inp.wasPressed('ShiftRight') || inp.dashTap;
     if (dashKey && this.dashCd <= 0 && this.dashTicks <= 0) {
@@ -629,11 +679,13 @@ class Player extends Entity {
       Audio_.play('dash');
     }
 
+    const x0 = this.x, y0 = this.y;
     if (this.dashTicks > 0) {
       this.dashTicks--;
       this.step(w, this.dashX * DASH_SPEED, this.dashY * DASH_SPEED);
       if (this.dashTicks % 3 === 0) w.effect('SMOKE', this.x, this.y + 6);
     } else this.step(w, ix * SPEED, iy * SPEED);
+    const mdx = this.x - x0, mdy = this.y - y0, md = Math.hypot(mdx, mdy);   // quãng đi bằng chân (chưa tính bị đẩy lùi)
     if (Math.abs(this.kx) > 0.05 || Math.abs(this.ky) > 0.05) {
       this.step(w, this.kx, this.ky); this.kx *= 0.8; this.ky *= 0.8;
     }
@@ -651,16 +703,107 @@ class Player extends Entity {
     } else if (inp.mouseDown) {
       firing = true; aimX = inp.mouseX - this.x; aimY = inp.mouseY - HUD_H - this.y;
     }
-    if (firing) {
-      this.facing = faceOf(aimX, aimY);
-      if (this.shootCd <= 0 && this.dashTicks <= 0) this.throwShuriken(w, aimX, aimY, SHOOT_CD);
-    } else if (moving) this.facing = faceOf(ix, iy);
 
-    if (moving || this.dashTicks > 0) this.animTick++; else this.animTick = 0;
+    // Hướng nhìn đi theo bước chân: đang đi thì quay theo hướng đi (lên/xuống/trái/phải),
+    // chỉ quay theo hướng ngắm khi đứng yên.
+    if (md > 0.3) { this.stepping = true; this.walkDist += md; this.facing = faceOfH(mdx, mdy, this.facing); }
+    else {
+      this.stepping = false; this.walkDist = 0;
+      if (firing) this.facing = faceOf(aimX, aimY);
+      else if (moving) this.facing = faceOfH(ix, iy, this.facing);
+    }
+    if (firing && this.shootCd <= 0 && this.dashTicks <= 0) this.throwShuriken(w, aimX, aimY, st);
 
     if (w.level.hazardAt(this.x, this.y + 4) && this.dashTicks <= 0) {
       if (--this.hazardCd <= 0) { this.hazardCd = 30; this.hurt(w, 6, this.x, this.y); }
     } else this.hazardCd = 0;
+
+    if (st.regenEvery && ++this.regenT >= st.regenEvery) {
+      this.regenT = 0;
+      if (this.hp < this.maxHp) this.hp++;
+    }
+    this.updateWeapons(w, st);
+  }
+
+  /** Kinh nghiệm: đủ thì lên cấp, mỗi cấp được chọn 1 nâng cấp. */
+  gainXp(w, v) {
+    const run = w.run;
+    run.xp += v;
+    while (run.xp >= Build.xpNeed(run.level)) {
+      run.xp -= Build.xpNeed(run.level);
+      run.level++; run.pending++;
+      w.text(this.x, this.y - 34, 'LÊN CẤP!', GOLD);
+      Audio_.play('powerup');
+    }
+  }
+
+  targets(w, range) {
+    const out = [];
+    for (const m of w.mobs) if (m.targetable() && Math.hypot(m.x - this.x, m.y - this.y) < range) out.push(m);
+    return out;
+  }
+
+  updateWeapons(w, st) {
+    const L = k => Build.lv(w.run, k);
+    // --- Kunai tự dẫn ---
+    const kl = L('kunai');
+    if (kl && --this.kunaiCd <= 0) {
+      const cds = [0, 70, 58, 52, 44, 36], cnt = [0, 1, 1, 2, 2, 3][kl], dm = Math.round([0, 12, 15, 15, 20, 20][kl] * st.dmg);
+      const ts = this.targets(w, 520).sort((a, b) => Math.hypot(a.x - this.x, a.y - this.y) - Math.hypot(b.x - this.x, b.y - this.y));
+      if (ts.length) {
+        this.kunaiCd = Math.round(cds[kl] * st.cd);
+        for (let i = 0; i < cnt; i++) {
+          const t = ts[i % ts.length];
+          w.projectiles.push(Projectile.kunai(this.x, this.y, t.x - this.x, t.y - this.y, dm));
+        }
+        Audio_.play('throw');
+      } else this.kunaiCd = 10;
+    }
+    // --- Hỏa cầu hộ thể ---
+    const ol = L('orbit');
+    this.orbs.length = 0;
+    if (ol) {
+      const cnt = [0, 1, 2, 2, 3, 4][ol], dm = Math.round([0, 10, 10, 14, 14, 18][ol] * st.dmg), R = [0, 60, 60, 70, 70, 78][ol];
+      this.orbitA += 0.075;
+      for (let i = 0; i < cnt; i++) {
+        const a = this.orbitA + i * Math.PI * 2 / cnt;
+        this.orbs.push({ x: this.x + Math.cos(a) * R, y: this.y + Math.sin(a) * R, a });
+      }
+      for (const m of w.mobs) {
+        if (!m.targetable()) continue;
+        const until = this.orbitHit.get(m) || 0;
+        if (until > this.tick) continue;
+        for (const o of this.orbs) {
+          if (Math.abs(m.x - o.x) < m.hw + 10 && Math.abs(m.y - o.y) < m.hh + 10) {
+            m.damage(w, dm, m.x - this.x, m.y - this.y, false);
+            this.orbitHit.set(m, this.tick + 30);
+            break;
+          }
+        }
+      }
+      if (this.tick % 120 === 0) for (const m of this.orbitHit.keys()) if (!m.alive) this.orbitHit.delete(m);
+    }
+    // --- Hào quang ---
+    const al = L('aura');
+    this.auraR = al ? [0, 52, 60, 68, 76, 92][al] : 0;
+    if (al && --this.auraCd <= 0) {
+      this.auraCd = Math.round(36 * st.cd);
+      const dm = Math.round([0, 5, 6, 7, 8, 10][al] * st.dmg);
+      for (const m of w.mobs)
+        if (m.targetable() && Math.hypot(m.x - this.x, m.y - this.y) < this.auraR + m.hw) m.damage(w, dm, m.x - this.x, m.y - this.y, false);
+    }
+    // --- Sấm sét ---
+    const tl = L('thunder');
+    if (tl && --this.thunderCd <= 0) {
+      const cnt = [0, 1, 1, 2, 2, 3][tl], dm = Math.round([0, 20, 26, 26, 32, 40][tl] * st.dmg);
+      const ts = this.targets(w, 420);
+      if (ts.length) {
+        this.thunderCd = Math.round([0, 110, 95, 85, 72, 60][tl] * st.cd);
+        shuffle(ts, w.rnd);
+        for (const t of ts.slice(0, cnt)) { w.effect('THUNDER', t.x, t.y - 24); t.damage(w, dm, 0, 1, false); }
+        Audio_.play('magic');
+      } else this.thunderCd = 15;
+    }
   }
 
   nearestTarget(w) {
@@ -678,19 +821,26 @@ class Player extends Entity {
     if (dy !== 0 && !w.level.blocked(this.x, this.y + dy, this.hw, this.hh)) this.y += dy;
   }
 
-  throwShuriken(w, aimX, aimY, cd) {
-    this.shootCd = cd;
-    const a = Math.atan2(aimY, aimX), dmg = 14;
-    w.projectiles.push(Projectile.shuriken(this.x, this.y, Math.cos(a), Math.sin(a), dmg));
-    if (this.tripleTicks > 0) {
-      w.projectiles.push(Projectile.shuriken(this.x, this.y, Math.cos(a - 0.25), Math.sin(a - 0.25), dmg));
-      w.projectiles.push(Projectile.shuriken(this.x, this.y, Math.cos(a + 0.25), Math.sin(a + 0.25), dmg));
+  throwShuriken(w, aimX, aimY, st) {
+    const L = Math.max(1, Build.lv(w.run, 'shuriken'));
+    const dmg = Math.round((14 + (L >= 2 ? 4 : 0) + (L >= 5 ? 4 : 0)) * st.dmg);
+    const n = 1 + (L >= 3 ? 1 : 0) + (L >= 5 ? 1 : 0), pierce = L >= 4 ? 1 : 0;
+    this.shootCd = Math.max(5, Math.round((L >= 5 ? 11 : 14) * st.cd));
+    const a = Math.atan2(aimY, aimX);
+    const angles = [];
+    for (let i = 0; i < n; i++) angles.push(a + (i - (n - 1) / 2) * 0.14);
+    if (this.tripleTicks > 0) angles.push(a - 0.32, a + 0.32);
+    for (const b of angles) {
+      const pr = Projectile.shuriken(this.x, this.y, Math.cos(b), Math.sin(b), dmg);
+      pr.pierce = pierce;
+      w.projectiles.push(pr);
     }
     Audio_.play('throw');
   }
 
   hurt(w, dmg, fromX, fromY) {
     if (this.dead || this.invuln > 0) return false;
+    dmg = Math.max(1, dmg - w.stats.armor);
     this.hp -= dmg; this.invuln = 55;
     const d = Math.hypot(this.x - fromX, this.y - fromY);
     if (d > 0.5) { this.kx = (this.x - fromX) / d * 3.5; this.ky = (this.y - fromY) / d * 3.5; }
@@ -703,7 +853,7 @@ class Player extends Entity {
 
   heal(w, amount) {
     const before = this.hp;
-    this.hp = Math.min(MAX_HP, this.hp + amount);
+    this.hp = Math.min(this.maxHp, this.hp + amount);
     w.text(this.x, this.y - 18, '+' + (this.hp - before), 'rgb(120,255,140)');
     Audio_.play('heal');
   }
@@ -711,13 +861,38 @@ class Player extends Entity {
   dashCooldownFraction() { return this.dashCd <= 0 ? 1 : 1 - this.dashCd / 55; }
 
   render(g, offY) {
+    // vòng hào quang dưới chân
+    if (this.auraR > 0 && !this.dead) {
+      const fr = Assets.cached('auraF', () => Assets.frames(Assets.img('fx/AuraCircle.png'), 32, 32, 0, 4, 1));
+      const R = this.auraR, im = fr[Math.floor(this.tick / 6) % 4];
+      g.save();
+      g.globalAlpha = 0.16 + 0.05 * Math.sin(this.tick * 0.15);
+      g.fillStyle = 'rgb(180,230,255)';
+      g.beginPath(); g.arc(this.x, offY + this.y, R, 0, Math.PI * 2); g.fill();
+      g.globalAlpha = 0.35;
+      g.drawImage(im, this.x - R, offY + this.y - R, R * 2, R * 2);
+      g.restore();
+    }
     const dx = (this.x | 0) - 16, dy = offY + (this.y | 0) - 22;
     g.fillStyle = 'rgba(0,0,0,0.31)';
     g.beginPath(); g.ellipse(this.x, offY + this.y + 6, 10, 4, 0, 0, Math.PI * 2); g.fill();
     if (this.dead) { g.drawImage(this.deadImg, dx, dy + 8); return; }
-    if (this.invuln > 0 && this.dashTicks <= 0 && Math.floor(this.invuln / 4) % 2 === 0) return;
-    let img = this.animTick > 0 ? this.walk[this.facing][Math.floor(this.animTick / 7) % 4] : this.idle[this.facing];
-    if (this.dashTicks > 0) img = Assets.tint(img, 0.8, 0.9, 1.4);
-    g.drawImage(img, dx, dy);
+    const blinkOff = this.invuln > 0 && this.dashTicks <= 0 && Math.floor(this.invuln / 4) % 2 === 0;
+    if (!blinkOff) {
+      // đứng yên: khung tĩnh; đang đi: đổi khung theo từng bước chân (mỗi ~8px đi được)
+      let img = this.stepping ? this.walk[this.facing][Math.floor(this.walkDist / 8) % 4] : this.idle[this.facing];
+      if (this.dashTicks > 0) img = Assets.tint(img, 0.8, 0.9, 1.4);
+      g.drawImage(img, dx, dy);
+    }
+    // hỏa cầu xoay quanh
+    if (this.orbs.length) {
+      const fr = Assets.cached('projFireball.png', () => Assets.frames(Assets.img('fx/Fireball.png'), 16, 16, 0, 4, S));
+      const im = fr[Math.floor(this.tick / 5) % fr.length];
+      for (const o of this.orbs) {
+        g.save(); g.translate(o.x, offY + o.y); g.rotate(o.a + Math.PI / 2);
+        g.drawImage(im, -im.width / 2, -im.height / 2);
+        g.restore();
+      }
+    }
   }
 }

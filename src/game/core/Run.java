@@ -10,10 +10,17 @@ public class Run {
 	/** Máu mang sang ải sau. */
 	public int hp = MAX_HP;
 	public long startedAt = System.currentTimeMillis();
+	/** Cấp của từng vũ khí / nội tại đã chọn (kiểu Vampire Survivors). */
+	public final java.util.LinkedHashMap<String, Integer> build = new java.util.LinkedHashMap<String, Integer>();
+	public int xp = 0;
+	public int level = 1;
+	/** Số lần lên cấp chưa chọn nâng cấp. */
+	public int pending = 0;
 
 	public static final int MAX_HP = 100;
 
 	public Run(int skin) {
 		this.skin = skin;
+		build.put("shuriken", 1);
 	}
 }

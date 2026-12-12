@@ -4,6 +4,7 @@ import java.awt.Graphics2D;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 
 import game.audio.Audio;
@@ -20,6 +21,9 @@ public class Projectile extends Entity {
 	private final boolean spin;
 	private int tick;
 	private final double angle;
+	/** Số quái còn xuyên qua được. */
+	public int pierce;
+	private HashSet<Mob> hitSet;
 	private static final Map<String, BufferedImage[]> cache = new HashMap<String, BufferedImage[]>();
 
 	private Projectile(boolean fromPlayer, double x, double y, double dirX, double dirY, double speed, int damage,
@@ -47,6 +51,10 @@ public class Projectile extends Entity {
 		return new Projectile(true, x, y, dx, dy, 9.0, damage, "Shuriken.png", 16, 16, 2, true, 70);
 	}
 
+	public static Projectile kunai(double x, double y, double dx, double dy, int damage) {
+		return new Projectile(true, x, y, dx, dy, 8.5, damage, "Kunai.png", 14, 5, 1, false, 80);
+	}
+
 	public static Projectile enemyShot(ShotKind k, double x, double y, double dx, double dy) {
 		return new Projectile(false, x, y, dx, dy, k.speed, k.damage, k.sprite, 16, 16, 4, false, 240);
 	}
@@ -69,10 +77,17 @@ public class Projectile extends Entity {
 		}
 		if (fromPlayer) {
 			for (Mob m : w.mobs) {
-				if (m.targetable() && overlaps(m)) {
+				if (m.targetable() && overlaps(m) && !(hitSet != null && hitSet.contains(m))) {
 					m.damage(w, damage, vx, vy);
-					alive = false;
-					return;
+					if (pierce > 0) {
+						pierce--;
+						if (hitSet == null)
+							hitSet = new HashSet<Mob>();
+						hitSet.add(m);
+					} else {
+						alive = false;
+						return;
+					}
 				}
 			}
 		} else {

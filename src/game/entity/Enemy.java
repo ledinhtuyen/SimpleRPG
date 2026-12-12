@@ -12,9 +12,15 @@ public class Enemy extends Mob {
 	public final EnemyType type;
 	private final BufferedImage[][] frames;
 
-	private int tick, animTick;
+	private int tick;
 	private int facing = Assets.DOWN;
 	private boolean moving;
+	/** Giữ hướng nhìn tối thiểu vài tick để sprite không đổi hướng liên tục. */
+	private int faceHold;
+	/** Quãng đường đã đi: khung hình bước chân đổi theo quãng đi thực tế. */
+	private double walkDist;
+	/** Có nhìn thấy người chơi (không bị tường chắn) hay không. */
+	private boolean los = true;
 
 	// trạng thái dùng chung cho các kiểu AI
 	private int state, stateTimer;
@@ -66,6 +72,18 @@ public class Enemy extends Mob {
 		double vx = 0, vy = 0;
 		moving = false;
 		bounce = 0;
+		if (faceHold > 0)
+			faceHold--;
+
+		// ---- tìm đường theo bản đồ ----
+		boolean ground = !flying;
+		if (!ground)
+			los = true;
+		else if (tick % 6 == 1)
+			los = w.lineClear(x, y, p.x, p.y, 3);
+		double[] nav = ground ? w.pathDir(this) : null;
+		double mx = nav != null ? nav[0] : ux, my = nav != null ? nav[1] : uy;
+		int fd = ground ? w.flowDist(x, y) : 0;
 
 		if (skillCd > 0)
 			skillCd--;
@@ -82,9 +100,9 @@ public class Enemy extends Mob {
 
 		switch (type.ai) {
 		case CHASER:
-			if (dist < 320 && p.alive) {
-				vx = ux * type.speed;
-				vy = uy * type.speed;
+			if (p.alive && (dist < 220 || (fd >= 0 && fd <= 30))) {
+				vx = mx * type.speed;
+				vy = my * type.speed;
 			} else {
 				wander(w);
 				vx = dirX * type.speed * 0.5;
@@ -107,8 +125,8 @@ public class Enemy extends Mob {
 					state = ACT;
 					stateTimer = 26;
 					double j = (w.rnd.nextDouble() - 0.5) * 0.9;
-					dirX = ux * Math.cos(j) - uy * Math.sin(j);
-					dirY = ux * Math.sin(j) + uy * Math.cos(j);
+					dirX = mx * Math.cos(j) - my * Math.sin(j);
+					dirY = mx * Math.sin(j) + my * Math.cos(j);
 				}
 			} else {
 				vx = dirX * type.speed * 2.6;
@@ -123,7 +141,10 @@ public class Enemy extends Mob {
 
 		case SHOOTER: {
 			double want = 210;
-			if (dist < want - 50) { // lùi lại giữ khoảng cách
+			if (!los) { // đi vòng tới chỗ nhìn thấy người chơi
+				vx = mx * type.speed;
+				vy = my * type.speed;
+			} else if (dist < want - 50) { // lùi lại giữ khoảng cách
 				vx = -ux * type.speed;
 				vy = -uy * type.speed;
 			} else if (dist > want + 70) {
@@ -134,7 +155,7 @@ public class Enemy extends Mob {
 				vx = -uy * s * type.speed * 0.7;
 				vy = ux * s * type.speed * 0.7;
 			}
-			if (--shootTimer <= 0 && dist < 460 && p.alive) {
+			if (--shootTimer <= 0 && dist < 460 && p.alive && los) {
 				shootTimer = 105 + w.rnd.nextInt(60);
 				w.projectiles.add(Projectile.enemyShot(type.shot, x, y, ux, uy));
 				Audio.play("fireball");
@@ -145,11 +166,11 @@ public class Enemy extends Mob {
 		case CHARGER:
 			stateTimer--;
 			if (state == REST) {
-				if (dist < 330 && p.alive) {
-					vx = ux * type.speed * 0.6;
-					vy = uy * type.speed * 0.6;
+				if (p.alive && (dist < 330 || (fd >= 0 && fd <= 30))) {
+					vx = mx * type.speed * 0.8;
+					vy = my * type.speed * 0.8;
 				}
-				if (dist < 250 && stateTimer <= 0 && p.alive) {
+				if (dist < 250 && stateTimer <= 0 && p.alive && los) {
 					state = WINDUP;
 					stateTimer = 38;
 					Audio.play("alert");
@@ -175,6 +196,7 @@ public class Enemy extends Mob {
 			break;
 		}
 
+		double x0 = x, y0 = y;
 		if (vx != 0 || vy != 0) {
 			boolean moved = moveBy(w, vx, vy);
 			moving = moved;
@@ -184,19 +206,30 @@ public class Enemy extends Mob {
 					stateTimer = Math.min(stateTimer, 1);
 			}
 		}
-		if (moving)
-			animTick++;
-
-		if (Math.abs(vx) > 0.01 || Math.abs(vy) > 0.01)
-			facing = faceOf(vx, vy);
-		else
-			facing = faceOf(ux, uy);
+		// hướng nhìn & bước chân theo quãng đường thực sự đi được
+		double mdx = x - x0, mdy = y - y0, md = Math.hypot(mdx, mdy);
+		if (md > 0.15) {
+			walkDist += md;
+			setFacing(faceOfH(mdx, mdy, facing));
+		} else
+			setFacing(faceOfH(ux, uy, facing));
 
 		if (p.alive && overlaps(p))
 			p.hurt(w, contactDamage, x, y);
 	}
 
+	/** Đổi hướng nhìn, giữ tối thiểu 8 tick giữa hai lần đổi. */
+	private void setFacing(int f) {
+		if (f == facing || faceHold > 0)
+			return;
+		facing = f;
+		faceHold = 8;
+	}
+
 	private boolean canUse(double d) {
+		boolean aimed = skill == EnemyType.Skill.FAN || skill == EnemyType.Skill.FIRE_FAN || skill == EnemyType.Skill.LUNGE;
+		if (aimed && !los)
+			return false; // chỉ tung chiêu nhắm khi nhìn thấy người chơi
 		switch (skill) {
 		case SLAM:
 			return d < 95;
@@ -227,7 +260,7 @@ public class Enemy extends Mob {
 	}
 
 	private void runCast(World w, Player p, double ux, double uy) {
-		facing = faceOf(ux, uy);
+		setFacing(faceOfH(ux, uy, facing));
 		castTimer--;
 		if (castPhase == C_WIND) {
 			if (castTimer > 6) { // khóa hướng ở 6 tick cuối để người chơi kịp né
@@ -237,7 +270,7 @@ public class Enemy extends Mob {
 			if (castTimer <= 0)
 				perform(w, p);
 		} else if (castPhase == C_ACT) { // lao tới (LUNGE)
-			animTick++;
+			walkDist += type.speed * 4.8;
 			if (!moveBy(w, aimX * type.speed * 4.8, aimY * type.speed * 4.8) || castTimer <= 0) {
 				castPhase = C_REC;
 				castTimer = 26;
@@ -304,13 +337,15 @@ public class Enemy extends Mob {
 
 	/** Bị trúng đòn thì có thể phản công ngay bằng chiêu thức của mình. */
 	@Override
-	public void damage(World w, int dmg, double dirX, double dirY) {
+	public void damage(World w, int dmg, double dirX, double dirY, boolean provoke) {
 		boolean could = targetable();
-		super.damage(w, dmg, dirX, dirY);
-		if (!could || !alive || castPhase >= 0 || skill == EnemyType.Skill.NONE || retaliateCd > 0 || !w.player.alive)
+		super.damage(w, dmg, dirX, dirY, provoke);
+		if (!provoke || !could || !alive || castPhase >= 0 || skill == EnemyType.Skill.NONE || retaliateCd > 0 || !w.player.alive)
 			return;
 		double d = Math.hypot(w.player.x - x, w.player.y - y);
 		if (skill == EnemyType.Skill.LUNGE && d > 300)
+			return;
+		if (skill != EnemyType.Skill.SLAM && skill != EnemyType.Skill.SPORES && skill != EnemyType.Skill.SUMMON && !los)
 			return;
 		if (d < 80 || w.rnd.nextDouble() < 0.3) {
 			retaliateCd = 150;
@@ -326,12 +361,6 @@ public class Enemy extends Mob {
 			dirX = Math.cos(a);
 			dirY = Math.sin(a);
 		}
-	}
-
-	private static int faceOf(double dx, double dy) {
-		if (Math.abs(dx) > Math.abs(dy))
-			return dx < 0 ? Assets.LEFT : Assets.RIGHT;
-		return dy < 0 ? Assets.UP : Assets.DOWN;
 	}
 
 	@Override
@@ -360,7 +389,9 @@ public class Enemy extends Mob {
 				g.setStroke(old);
 			}
 		}
-		BufferedImage img = frames[facing][(animTick / 8) % 4];
+		// bay: vỗ cánh theo thời gian; đi bộ: đổi khung theo từng bước chân (~7px)
+		int fi = flying ? (tick / 7) % 4 : ((int) (walkDist / 7)) % 4;
+		BufferedImage img = frames[facing][fi];
 		boolean telegraph = (castPhase == C_WIND && (tick / 3) % 2 == 0) || (type.ai == EnemyType.Ai.CHARGER && state == WINDUP && (tick / 3) % 2 == 0)
 				|| (type.ai == EnemyType.Ai.SHOOTER && shootTimer < 14 && (tick / 3) % 2 == 0);
 		if (flash > 0 && (flash / 2) % 2 == 0 || telegraph)

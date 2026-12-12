@@ -216,6 +216,10 @@ const Audio_ = {
 
   play(name) {
     if (this.muted || !this.ctx || !this.bufs[name]) return;
+    // tránh một tiếng bị phát chồng quá dày (vũ khí tự động đánh liên tục)
+    const now = performance.now(), last = (this._last || (this._last = {}))[name] || 0;
+    if (now - last < 45) return;
+    this._last[name] = now;
     const s = this.ctx.createBufferSource();
     s.buffer = this.bufs[name];
     s.connect(this.master);

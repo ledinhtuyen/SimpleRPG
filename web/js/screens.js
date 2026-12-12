@@ -120,7 +120,7 @@ class MenuScreen {
     ];
     lines.push('Mỗi ải có 2 đợt yêu quái. Diệt khoảng 70% quái để mở cổng bên phải.');
     lines.push('Quái biết phản đòn và tung chiêu: vòng đỏ / vệt đỏ là dấu hiệu - hãy né!');
-    lines.push('Quái rơi vàng, thuốc hồi máu, cơm nắm và ngọc phi tiêu x3.');
+    lines.push('Nhặt ngọc kinh nghiệm để LÊN CẤP và chọn 1 trong 3 vũ khí / nội tại mới!');
     lines.push('Cẩn thận dung nham ở Núi Lửa và hai trùm ở ải 3 và ải 5!');
     let ly = y + 108;
     for (const s of lines) { Ui.centered(g, s, W / 2, ly, Ui.font(false, 21), '#fff'); ly += 38; }
@@ -209,7 +209,7 @@ class EndScreen {
     Ui.centered(g, 'ĐIỂM', cx, 305, Ui.font(true, 22), 'rgb(200,200,215)');
     Ui.centered(g, String(run.score), cx, 365, Ui.pixel(64), GOLD);
     if (this.newBest && Math.floor(this.tick / 20) % 2 === 0) Ui.centered(g, 'KỶ LỤC MỚI!', cx, 400, Ui.font(true, 22), 'rgb(255,120,120)');
-    Ui.centered(g, 'Quái đã hạ: ' + run.kills + '     Vàng: ' + run.coins, cx, 450, Ui.font(false, 22), '#fff');
+    Ui.centered(g, 'Quái đã hạ: ' + run.kills + '     Vàng: ' + run.coins + '     Cấp: ' + run.level, cx, 450, Ui.font(false, 22), '#fff');
     const s = this.seconds;
     Ui.centered(g, 'Thời gian: ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + '     Điểm cao nhất: ' + Game.bestScore,
       cx, 490, Ui.font(false, 20), 'rgb(200,200,215)');
@@ -243,8 +243,9 @@ class PlayScreen {
     this.def = Stages.get(run.stage);
     const lv = LevelGenerator.generate(this.def.theme, run.stage * 7919 + 13, Stages.hasArena(run.stage));
     this.world = new World(lv, run);
-    if (run.stage > 0) run.hp = Math.min(MAX_HP, run.hp + 30);
-    this.world.player = new Player(run.skin, run.hp, lv.startX(), lv.startY());
+    if (run.stage > 0) run.hp = Math.min(Build.stats(run).maxHp, run.hp + 30);
+    this.world.player = new Player(run.skin, run.hp, lv.startX(), lv.startY(), run);
+    this.choices = null;
     this.state = 'INTRO'; this.stateTicks = 0; this.stageTicks = 0; this.wave = -1; this.fade = 60;
     this.showBanner('Ải ' + (run.stage + 1) + ': ' + this.def.name, this.def.story, 150);
     Audio_.playMusic(this.def.music);
@@ -254,6 +255,11 @@ class PlayScreen {
 
   setUi() {
     const inp = Game.input;
+    if (this.choices) {
+      inp.uiRects = this.cardRects().concat([this.muteRect]);
+      inp.joysticks = false; inp.move = null; inp.aim = null;
+      return;
+    }
     inp.uiRects = this.paused ? [this.btnResume, this.btnMenu, this.muteRect, this.pauseRect] : [this.pauseRect, this.muteRect];
     inp.joysticks = !this.paused && this.state !== 'FADEOUT';
     if (this.paused) { inp.move = null; inp.aim = null; }
@@ -263,6 +269,7 @@ class PlayScreen {
     const inp = Game.input;
     this.setUi();
     if (inp.clickedIn(this.muteRect)) Audio_.toggleMute();
+    if (this.choices) { this.updateChoices(inp); return; }
     if (this.paused) {
       if (inp.pausePressed() || inp.confirmPressed() || inp.clickedIn(this.btnResume) || inp.clickedIn(this.pauseRect)) {
         this.paused = false; Audio_.play('accept');
@@ -281,6 +288,7 @@ class PlayScreen {
     world.update();
 
     const p = world.player;
+    if (this.run.pending > 0 && !p.dead && !this.choices) this.openChoices();
     if (p.dead) {
       if (p.deathTicks > 80) { this.run.hp = MAX_HP; Game.setScreen(new EndScreen(this.run, false)); }
       return;
@@ -301,6 +309,75 @@ class PlayScreen {
         if (this.stateTicks >= 30) this.nextStage();
         break;
     }
+  }
+
+  // ---------- Lên cấp kiểu Vampire Survivors ----------
+  openChoices() {
+    this.choices = Build.choices(this.run, this.world.rnd);
+    this.sel = 0; this.choiceTicks = 0;
+    Audio_.play('powerup');
+  }
+
+  cardRects() {
+    const n = this.choices.length, cw = 300, ch = 330, gap = 40;
+    const x0 = (W - (n * cw + (n - 1) * gap)) / 2;
+    return this.choices.map((_, i) => ({ x: x0 + i * (cw + gap), y: 200, w: cw, h: ch }));
+  }
+
+  updateChoices(inp) {
+    this.choiceTicks++;
+    const n = this.choices.length, rects = this.cardRects();
+    if (inp.anyPressed('ArrowLeft', 'KeyA')) { this.sel = (this.sel + n - 1) % n; Audio_.play('move'); }
+    if (inp.anyPressed('ArrowRight', 'KeyD')) { this.sel = (this.sel + 1) % n; Audio_.play('move'); }
+    for (let i = 0; i < rects.length; i++) {
+      const r = rects[i];
+      if (inp.mouseX >= r.x && inp.mouseX <= r.x + r.w && inp.mouseY >= r.y && inp.mouseY <= r.y + r.h && !inp.touchMode) this.sel = i;
+    }
+    if (this.choiceTicks < 20) return;   // tránh bấm nhầm khi đang ném phi tiêu
+    let pick = -1;
+    for (let i = 0; i < n; i++) {
+      if (inp.wasPressed('Digit' + (i + 1)) || inp.wasPressed('Numpad' + (i + 1))) pick = i;
+      if (inp.clickedIn(rects[i])) pick = i;
+    }
+    if (pick < 0 && (inp.confirmPressed() || inp.wasPressed('Space'))) pick = this.sel;
+    if (pick < 0) return;
+    const k = this.choices[pick], run = this.run;
+    Build.apply(run, this.world.player, k, this.world);
+    run.pending--;
+    this.choices = null;
+    Audio_.play('accept');
+    if (run.pending > 0) this.openChoices();
+  }
+
+  renderChoices(g) {
+    const run = this.run, inp = Game.input;
+    g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(0, 0, W, H);
+    Ui.centered(g, 'LÊN CẤP!  Cấp ' + (run.level - run.pending + 1), W / 2, 150, Ui.font(true, 46), GOLD);
+    const rects = this.cardRects();
+    rects.forEach((r, i) => {
+      const k = this.choices[i], u = UPG[k], lv = Build.lv(run, k);
+      Ui.panel(g, r.x, r.y, r.w, r.h);
+      if (i === this.sel) { g.strokeStyle = GOLD; g.lineWidth = 4; g.strokeRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6); }
+      const ic = Build.icon(k, 72);
+      if (ic) g.drawImage(ic, r.x + (r.w - ic.width) / 2, r.y + 26);
+      Ui.centered(g, u.name, r.x + r.w / 2, r.y + 136, Ui.font(true, 26), '#fff');
+      const tag = u.kind === 'weapon' ? 'Vũ khí' : u.kind === 'passive' ? 'Nội tại' : 'Phần thưởng';
+      const lvl = u.kind === 'extra' ? '' : lv === 0 ? 'MỚI!' : 'Cấp ' + lv + ' → ' + (lv + 1);
+      Ui.centered(g, tag + (lvl ? '  ·  ' + lvl : ''), r.x + r.w / 2, r.y + 170,
+        Ui.font(true, 18), lv === 0 && u.kind !== 'extra' ? 'rgb(120,255,140)' : 'rgb(255,220,120)');
+      g.font = Ui.font(false, 19);
+      const words = Build.nextDesc(run, k).split(' ');
+      let line = '', y = r.y + 212;
+      for (const wd of words) {
+        const t = line ? line + ' ' + wd : wd;
+        if (g.measureText(t).width > 260 && line) { Ui.centered(g, line, r.x + r.w / 2, y, Ui.font(false, 19), 'rgb(220,220,235)'); y += 28; line = wd; }
+        else line = t;
+      }
+      if (line) Ui.centered(g, line, r.x + r.w / 2, y, Ui.font(false, 19), 'rgb(220,220,235)');
+      Ui.centered(g, String(i + 1), r.x + r.w / 2, r.y + r.h - 16, Ui.pixel(22), 'rgb(150,150,170)');
+    });
+    Ui.centered(g, inp.touchMode ? 'Chạm vào một thẻ để chọn' : 'Chọn: phím 1 / 2 / 3, mũi tên + Enter, hoặc bấm chuột',
+      W / 2, 590, Ui.font(false, 20), 'rgb(200,200,215)');
   }
 
   /** Khói + rung + tiếng khi cổng mở/đóng. */
@@ -355,6 +432,7 @@ class PlayScreen {
     }
     this.state = 'CLEARED'; this.stateTicks = 0;
     this.world.level.exitOpen = true;
+    this.world.xpVacuum = true;
     this.gateFx();
     Audio_.play('stage_clear');
     const seconds = Math.floor(this.stageTicks / 60);
@@ -380,6 +458,7 @@ class PlayScreen {
       Ui.shadowText(g, '>>', W - 70, HUD_H + 10 * T + 8, Ui.pixel(40), GOLD);
     if (this.fade > 0) { g.fillStyle = 'rgba(0,0,0,' + Math.min(1, this.fade / 60).toFixed(3) + ')'; g.fillRect(0, 0, W, H); }
 
+    if (this.choices) { this.renderChoices(g); Ui.iconButton(g, this.muteRect, 'sound', !Audio_.isMuted()); return; }
     if (inp.touchMode && !this.paused) this.renderTouch(g);
     Ui.iconButton(g, this.pauseRect, 'pause');
     Ui.iconButton(g, this.muteRect, 'sound', !Audio_.isMuted());
@@ -426,8 +505,8 @@ class PlayScreen {
     g.fillStyle = EDGE; g.fillRect(0, HUD_H - 3, W, 3);
     g.drawImage(this.face, 8, 2);
     g.drawImage(this.heart, 96, 12);
-    Ui.bar(g, 130, 14, 280, 20, p.hp / MAX_HP, 'rgb(215,55,55)', 'rgb(70,20,25)');
-    Ui.shadowText(g, p.hp + '/' + MAX_HP, 140, 31, Ui.pixel(18), '#fff');
+    Ui.bar(g, 130, 14, 280, 20, p.hp / p.maxHp, 'rgb(215,55,55)', 'rgb(70,20,25)');
+    Ui.shadowText(g, Math.ceil(p.hp) + '/' + p.maxHp, 140, 31, Ui.pixel(18), '#fff');
     Ui.bar(g, 130, 46, 280, 10, p.dashCooldownFraction(), 'rgb(80,170,255)', 'rgb(20,40,70)');
     Ui.shadowText(g, 'Lướt', 420, 56, Ui.font(false, 14), 'rgb(170,210,255)');
     if (p.tripleTicks > 0) {
@@ -438,7 +517,20 @@ class PlayScreen {
     Ui.centered(g, 'Ải ' + (run.stage + 1) + '/' + Stages.COUNT + ' · ' + def.name, cx, 30, Ui.font(true, 22), '#fff');
     const w = this.wave < 0 ? 'Chuẩn bị...' : 'Đợt ' + (this.wave + 1) + '/' + def.waves.length;
     const left = this.state === 'CLEARED' ? 'Đã dọn sạch!' : 'Quái còn: ' + this.world.liveMobs();
-    Ui.centered(g, w + '  ·  ' + left, cx, 58, Ui.font(false, 18), 'rgb(210,210,225)');
+    Ui.centered(g, w + '  ·  ' + left + '  ·  Cấp ' + run.level, cx, 58, Ui.font(false, 18), 'rgb(210,210,225)');
+    // thanh kinh nghiệm
+    Ui.bar(g, 96, 74, W - 116, 6, run.xp / Build.xpNeed(run.level), 'rgb(90,200,255)', 'rgb(20,35,60)');
+    // vũ khí và nội tại đang có
+    let wx = 820, px = 820;
+    for (const k in run.build) {
+      const u = UPG[k]; if (!u) continue;
+      const ic = Build.icon(k, 22); if (!ic) continue;
+      const isW = u.kind === 'weapon', x = isW ? wx : px, y = isW ? 6 : 38;
+      g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(x - 2, y - 2, 28, 28);
+      g.drawImage(ic, x + (24 - ic.width) / 2, y + (24 - ic.height) / 2);
+      Ui.shadowText(g, String(run.build[k]), x + 18, y + 26, Ui.pixel(13), '#fff');
+      if (isW) wx += 32; else px += 32;
+    }
     Ui.rightAligned(g, String(run.score), W - 20, 36, Ui.pixel(34), GOLD);
     Ui.rightAligned(g, 'Vàng ' + run.coins + '   Hạ ' + run.kills, W - 20, 62, Ui.font(false, 16), 'rgb(210,210,225)');
   }
@@ -471,6 +563,7 @@ class PlayScreen {
 class Run {
   constructor(skin) {
     this.stage = 0; this.score = 0; this.coins = 0; this.kills = 0; this.skin = skin; this.hp = MAX_HP; this.startedAt = Date.now();
+    this.build = { shuriken: 1 }; this.xp = 0; this.level = 1; this.pending = 0;
   }
 }
 
@@ -492,6 +585,7 @@ const Game = {
     const canvas = this.canvas = document.getElementById('game');
     canvas.width = W; canvas.height = H;
     this.ctx = canvas.getContext('2d');
+    this.ctx.imageSmoothingEnabled = false;
     this.input = new Input(canvas);
     this.bestScore = HighScore.load();
     window.addEventListener('keydown', () => Audio_.unlock());
