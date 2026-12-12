@@ -176,6 +176,7 @@ class Mob extends Entity {
 
 // ---------- Enemy ----------
 const REST = 0, ACT = 1, WINDUP = 2, DIZZY = 3;
+const C_WIND = 0, C_ACT = 1, C_REC = 2;
 class Enemy extends Mob {
   constructor(type, x, y) {
     super();
@@ -188,6 +189,87 @@ class Enemy extends Mob {
     this.stateTimer = 30 + Math.floor(Math.random() * 40);
     this.tick = 0; this.animTick = 0; this.facing = DOWN; this.moving = false;
     this.state = 0; this.dirX = 0; this.dirY = 0; this.wanderTimer = 0; this.bounce = 0;
+    this.skill = type.skill; this.skillCd = 100 + Math.floor(Math.random() * 140);
+    this.retaliateCd = 0; this.castPhase = -1; this.castTimer = 0; this.castTotal = 1; this.aimX = 0; this.aimY = 0;
+  }
+
+  canUse(d) {
+    switch (this.skill) {
+      case 'SLAM': return d < 95;
+      case 'SPORES': return d < 280;
+      case 'FAN': return d < 380;
+      case 'FIRE_FAN': return d < 400;
+      case 'LUNGE': return d > 70 && d < 260;
+      case 'SUMMON': return d < 430;
+    }
+    return false;
+  }
+  beginCast(windup) {
+    this.castPhase = C_WIND; this.castTimer = this.castTotal = windup;
+    this.skillCd = 260 + Math.floor(Math.random() * 140);
+    Audio_.play('alert');
+  }
+  slamRadius() { return (this.type === EnemyType.CYCLOPE || this.type === EnemyType.BEAST) ? 84 : 62; }
+
+  runCast(w, p, ux, uy) {
+    this.facing = faceOf(ux, uy);
+    this.castTimer--;
+    if (this.castPhase === C_WIND) {
+      if (this.castTimer > 6) { this.aimX = ux; this.aimY = uy; }  // khóa hướng ở 6 tick cuối để người chơi kịp né
+      if (this.castTimer <= 0) this.perform(w, p);
+    } else if (this.castPhase === C_ACT) {                          // lao tới (LUNGE)
+      this.animTick++;
+      if (!this.moveBy(w, this.aimX * this.type.speed * 4.8, this.aimY * this.type.speed * 4.8) || this.castTimer <= 0) {
+        this.castPhase = C_REC; this.castTimer = 26;
+      }
+    } else if (this.castTimer <= 0) this.castPhase = -1;
+  }
+
+  perform(w, p) {
+    this.castPhase = C_REC; this.castTimer = 24;
+    switch (this.skill) {
+      case 'SLAM': {
+        w.shake = Math.max(w.shake, 7); Audio_.play('bounce');
+        const r = this.slamRadius();
+        for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; w.effect('SMOKE', this.x + Math.cos(a) * r * 0.7, this.y + Math.sin(a) * r * 0.7); }
+        if (Math.hypot(p.x - this.x, p.y - this.y) < r + p.hw) p.hurt(w, Math.round(this.contactDamage * 1.3), this.x, this.y);
+        break;
+      }
+      case 'SPORES':
+        Audio_.play('magic');
+        for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.3; w.projectiles.push(Projectile.enemyShot(ShotKind.WATER, this.x, this.y, Math.cos(a), Math.sin(a))); }
+        break;
+      case 'FAN': case 'FIRE_FAN': {
+        Audio_.play('fireball');
+        const k = this.type.shot || ShotKind.WATER, fire = this.skill === 'FIRE_FAN';
+        const n = fire ? 5 : 3, spread = fire ? 0.5 : 0.32, base = Math.atan2(this.aimY, this.aimX);
+        for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * spread; w.projectiles.push(Projectile.enemyShot(k, this.x, this.y, Math.cos(a), Math.sin(a))); }
+        break;
+      }
+      case 'LUNGE':
+        Audio_.play('dash'); this.castPhase = C_ACT; this.castTimer = 22;
+        break;
+      case 'SUMMON':
+        Audio_.play('boss_roar');
+        if (w.liveMobs() < 14) for (let s = -1; s <= 1; s += 2) {
+          const e = new Enemy(EnemyType.BAT, this.x + s * 26, this.y + 6);
+          w.effect('SMOKE', e.x, e.y); w.mobs.push(e);
+        }
+        break;
+    }
+  }
+
+  /** Bị trúng đòn thì có thể phản công ngay bằng chiêu thức của mình. */
+  damage(w, dmg, dirX, dirY) {
+    const could = this.targetable();
+    super.damage(w, dmg, dirX, dirY);
+    if (!could || !this.alive || this.castPhase >= 0 || this.skill === 'NONE' || this.retaliateCd > 0 || !w.player.alive) return;
+    const d = Math.hypot(w.player.x - this.x, w.player.y - this.y);
+    if (this.skill === 'LUNGE' && d > 300) return;
+    if (d < 80 || w.rnd.nextDouble() < 0.3) {
+      this.retaliateCd = 150; this.beginCast(16);
+      w.text(this.x, this.y - this.hh - 20, '!', 'rgb(255,120,90)');
+    }
   }
 
   update(w) {
@@ -203,6 +285,15 @@ class Enemy extends Mob {
     const ux = dx / dist, uy = dy / dist;
     let vx = 0, vy = 0;
     this.moving = false; this.bounce = 0;
+
+    if (this.skillCd > 0) this.skillCd--;
+    if (this.retaliateCd > 0) this.retaliateCd--;
+    if (this.castPhase >= 0) {
+      this.runCast(w, p, ux, uy);
+      if (p.alive && this.overlaps(p)) p.hurt(w, this.contactDamage, this.x, this.y);
+      return;
+    }
+    if (this.skill !== 'NONE' && this.skillCd <= 0 && p.alive && this.canUse(dist)) this.beginCast(34);
 
     switch (type.ai) {
       case AI.CHASER:
@@ -290,9 +381,23 @@ class Enemy extends Mob {
       g.fillStyle = 'rgba(0,0,0,0.31)';
       g.beginPath(); g.ellipse(this.x, offY + this.y + 7, 11, 4, 0, 0, Math.PI * 2); g.fill();
     }
+    if (this.castPhase === C_WIND) {   // báo hiệu chiêu: vòng đỏ lớn dần hoặc vệt hướng bắn
+      const f = 1 - this.castTimer / this.castTotal, sk = this.skill;
+      g.fillStyle = 'rgba(255,70,50,' + ((50 + 90 * f) / 255).toFixed(2) + ')';
+      g.strokeStyle = 'rgba(255,90,60,0.8)';
+      if (sk === 'SLAM' || sk === 'SPORES' || sk === 'SUMMON') {
+        const r = sk === 'SLAM' ? this.slamRadius() : 52;
+        g.beginPath(); g.arc(this.x, offY + this.y + 6, Math.max(1, r * f), 0, Math.PI * 2); g.fill();
+        g.lineWidth = 2; g.beginPath(); g.arc(this.x, offY + this.y + 6, r, 0, Math.PI * 2); g.stroke();
+      } else {
+        const len = sk === 'LUNGE' ? 110 : 150;
+        g.strokeStyle = g.fillStyle; g.lineWidth = sk === 'LUNGE' ? 14 : 6;
+        g.beginPath(); g.moveTo(this.x, offY + this.y); g.lineTo(this.x + this.aimX * len * f, offY + this.y + this.aimY * len * f); g.stroke();
+      }
+    }
     let img = this.frames[this.facing][Math.floor(this.animTick / 8) % 4];
     const blink = Math.floor(this.tick / 3) % 2 === 0;
-    const telegraph = (type.ai === AI.CHARGER && this.state === WINDUP && blink) || (type.ai === AI.SHOOTER && this.shootTimer < 14 && blink);
+    const telegraph = (this.castPhase === C_WIND && blink) || (type.ai === AI.CHARGER && this.state === WINDUP && blink) || (type.ai === AI.SHOOTER && this.shootTimer < 14 && blink);
     if ((this.flash > 0 && Math.floor(this.flash / 2) % 2 === 0) || telegraph) img = Assets.whiten(img);
     if (this.flying) drawY -= 10 + Math.trunc(Math.sin(this.tick / 8) * 3);
     g.drawImage(img, drawX, drawY);

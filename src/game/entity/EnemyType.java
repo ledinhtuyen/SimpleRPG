@@ -22,6 +22,42 @@ public enum EnemyType {
 	BEAST("Beast", 92, 1.1, 14, Ai.CHARGER, 45, null),
 	DRAGON("Dragon", 72, 0.9, 10, Ai.SHOOTER, 45, ShotKind.FIRE);
 
+	/** Chiêu thức riêng: quái báo hiệu rồi tung chiêu, và dùng lại để phản đòn khi bị trúng. */
+	public enum Skill {
+		NONE, SLAM, SPORES, FAN, FIRE_FAN, LUNGE, SUMMON
+	}
+
+	public Skill skill() {
+		switch (this) {
+		case SLIME:
+		case SLIME_B:
+		case MOLE:
+		case RACOON:
+		case CYCLOPE:
+		case BEAST:
+			return Skill.SLAM;
+		case MUSHROOM:
+		case MUSHROOM_B:
+			return Skill.SPORES;
+		case KAPPA:
+		case OCTOPUS:
+			return Skill.FAN;
+		case FLAM:
+		case DRAGON:
+			return Skill.FIRE_FAN;
+		case BAT:
+		case SPIRIT:
+		case SNAKE:
+		case SKULL:
+		case SKULL_B:
+			return Skill.LUNGE;
+		case LANTERN:
+			return Skill.SUMMON;
+		default:
+			return Skill.NONE;
+		}
+	}
+
 	public enum Ai {
 		CHASER, FLYER, HOPPER, SHOOTER, CHARGER
 	}

@@ -67,3 +67,14 @@ hoặc cảm ứng (cần trái di chuyển, giữ bên phải để ném phi ti
 - Chạy thử trên máy: `cd web && python3 -m http.server 8000` rồi mở `http://localhost:8000`.
 - Đưa lên mạng: bật GitHub Pages cho thư mục `web/` (hoặc copy thư mục này lên bất kỳ máy chủ tĩnh nào).
 - Nhớ xoay ngang điện thoại. Âm thanh chỉ bật sau lần chạm đầu tiên (quy định của iOS).
+
+## Quái phản đòn và chiêu thức
+
+Mỗi loại quái có một chiêu riêng, báo hiệu trước bằng vòng đỏ lớn dần hoặc vệt đỏ chỉ hướng và nhấp nháy trắng:
+- **Dập đất (SLAM)** - slime, chuột chũi, gấu mèo, cyclope, quái thú: vòng sóng xung kích quanh thân.
+- **Bào tử (SPORES)** - nấm: bắn 8 viên theo vòng tròn.
+- **Quạt đạn (FAN / FIRE_FAN)** - kappa, bạch tuộc (3 viên), hỏa quái, rồng (5 viên lửa).
+- **Lao tới (LUNGE)** - dơi, linh hồn, rắn, đầu lâu: lao thẳng vào chỗ bạn đứng.
+- **Triệu hồi (SUMMON)** - đèn lồng đỏ: gọi 2 con dơi.
+
+Khi bị trúng phi tiêu, quái có thể **phản đòn** ngay bằng chiêu của mình (chắc chắn nếu bạn đứng sát, 30% nếu ở xa; hồi 2,5 giây). Có dấu "!" đỏ báo hiệu.

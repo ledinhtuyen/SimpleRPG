@@ -119,6 +119,7 @@ class MenuScreen {
       '(Trên điện thoại/máy tính bảng: dùng cần cảm ứng)',
     ];
     lines.push('Mỗi ải có 2 đợt yêu quái. Diệt khoảng 70% quái để mở cổng bên phải.');
+    lines.push('Quái biết phản đòn và tung chiêu: vòng đỏ / vệt đỏ là dấu hiệu - hãy né!');
     lines.push('Quái rơi vàng, thuốc hồi máu, cơm nắm và ngọc phi tiêu x3.');
     lines.push('Cẩn thận dung nham ở Núi Lửa và hai trùm ở ải 3 và ải 5!');
     let ly = y + 108;

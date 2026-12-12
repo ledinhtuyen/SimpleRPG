@@ -254,6 +254,18 @@ const EnemyType = {
   DRAGON: E('Dragon', 72, 0.9, 10, AI.SHOOTER, 45, ShotKind.FIRE),
 };
 
+// Chiêu thức riêng của từng loại quái (cũng dùng để phản đòn khi bị trúng)
+const SKILLS = {
+  SLAM: ['SLIME', 'SLIME_B', 'MOLE', 'RACOON', 'CYCLOPE', 'BEAST'],
+  SPORES: ['MUSHROOM', 'MUSHROOM_B'],
+  FAN: ['KAPPA', 'OCTOPUS'],
+  FIRE_FAN: ['FLAM', 'DRAGON'],
+  LUNGE: ['BAT', 'SPIRIT', 'SNAKE', 'SKULL', 'SKULL_B'],
+  SUMMON: ['LANTERN'],
+};
+for (const k in EnemyType) EnemyType[k].skill = 'NONE';
+for (const sk in SKILLS) for (const n of SKILLS[sk]) EnemyType[n].skill = sk;
+
 const Stages = {
   COUNT: 5,
   defs: null,
