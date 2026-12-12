@@ -24,6 +24,7 @@ import game.entity.RedSamurai;
 import game.entity.Upgrades;
 import game.entity.World;
 import game.gfx.Assets;
+import game.world.Gate;
 import game.world.Level;
 import game.world.LevelGenerator;
 import game.world.Stages;
@@ -43,6 +44,7 @@ public class PlayScreen extends Screen {
 	private int stateTicks;
 	private int stageTicks;
 	private boolean paused;
+	private boolean doorsShut;
 	private int fade; // 0..60
 	private String banner = "";
 	private String bannerSub = "";
@@ -68,11 +70,18 @@ public class PlayScreen extends Screen {
 
 	private void buildStage() {
 		def = Stages.get(run.stage);
-		Level lv = LevelGenerator.generate(def.theme, run.stage * 7919L + 13, Stages.hasArena(run.stage));
+		// cổng vào của ải này ở tường đối diện cổng ra của ải trước
+		int[] prev = run.exitSide >= 0 ? new int[] { run.exitSide, run.exitA } : null;
+		Level lv = LevelGenerator.generate(def.theme, run.seed + run.stage * 7919L + 13, Stages.hasArena(run.stage), prev);
+		run.exitSide = lv.exit.side;
+		run.exitA = lv.exit.a;
 		world = new World(lv, run);
 		if (run.stage > 0)
 			run.hp = Math.min(Upgrades.stats(run).maxHp, run.hp + 30);
 		world.player = new Player(run.skin, run.hp, lv.startX(), lv.startY(), run);
+		double[] wp = lv.entry.inner(4.5);
+		world.player.walkTo(wp[0], wp[1]); // tự bước vào trong rồi cổng đóng lại
+		doorsShut = false;
 		choices = null;
 		state = State.INTRO;
 		stateTicks = 0;
@@ -146,6 +155,12 @@ public class PlayScreen extends Screen {
 
 		switch (state) {
 		case INTRO:
+			if (!doorsShut && stateTicks > 10 && (!p.autoActive || stateTicks > 110)) {
+				doorsShut = true;
+				p.autoActive = false;
+				world.level.introOpen = false; // cổng vào và cổng ra cùng đóng sập lại
+				gateFx(world.level.entry, world.level.exit);
+			}
 			if (stateTicks > 150)
 				startWave(0);
 			break;
@@ -158,11 +173,9 @@ public class PlayScreen extends Screen {
 				startWave(wave + 1);
 			break;
 		case CLEARED:
-			if (p.x > world.level.exitC * Level.T + 6) {
+			if (world.level.exitReached(p.x, p.y)) {
 				state = State.FADEOUT;
 				stateTicks = 0;
-				world.level.exitOpen = false; // cổng đóng sập lại sau lưng
-				gateFx();
 			}
 			break;
 		case FADEOUT:
@@ -301,11 +314,14 @@ public class PlayScreen extends Screen {
 	}
 
 	/** Khói + rung + tiếng khi cổng mở/đóng. */
-	private void gateFx() {
-		Level lv = world.level;
-		double x = lv.exitC * Level.T + Level.T / 2.0;
-		for (int r = lv.exitR0; r <= lv.exitR1; r += 2)
-			world.effect(Effect.Kind.SMOKE, x - 10, (r + 0.5) * Level.T);
+	private void gateFx(Gate... gates) {
+		for (Gate gt : gates) {
+			double[] q = gt.inner(0.35);
+			for (int k = 0; k < 4; k += 2) {
+				double ox = gt.vertical() ? 0 : (k - 1.5) * Level.T, oy = gt.vertical() ? (k - 1.5) * Level.T : 0;
+				world.effect(Effect.Kind.SMOKE, q[0] + ox, q[1] + oy);
+			}
+		}
 		world.shake = 10;
 		Audio.play("bounce");
 	}
@@ -333,12 +349,12 @@ public class PlayScreen extends Screen {
 		// xuất hiện ngoài vùng sáng quanh người chơi rồi đồng loạt dồn tới.
 		double px0 = world.player.x, py0 = world.player.y;
 		List<double[]> all = new ArrayList<double[]>();
-		for (int[] c : LevelGenerator.openCells(world.level, 1))
+		for (int[] c : LevelGenerator.openCells(world.level))
 			all.add(new double[] { c[0] * Level.T + Level.T / 2.0, c[1] * Level.T + Level.T / 2.0 });
 		List<double[]> ring = new ArrayList<double[]>();
 		for (double[] c : all) {
 			double d = Math.hypot(c[0] - px0, c[1] - py0);
-			if (d >= 400 && d <= 700)
+			if (d >= 560 && d <= 820)
 				ring.add(c);
 		}
 		if (ring.size() < 60) {
@@ -413,12 +429,12 @@ public class PlayScreen extends Screen {
 		stateTicks = 0;
 		world.level.exitOpen = true;
 		world.xpVacuum = true;
-		gateFx();
+		gateFx(world.level.exit);
 		Audio.play("stage_clear");
 		int seconds = stageTicks / 60;
 		int bonus = 150 + Math.max(0, 150 - seconds) * 3;
 		run.score += bonus;
-		showBanner("Cổng đã mở!", "Thưởng ải +" + bonus + "  -  tự tìm đường ra trong bóng tối!", 210);
+		showBanner("Cổng đã mở!", "Thưởng ải +" + bonus, 210);
 	}
 
 	private void nextStage() {

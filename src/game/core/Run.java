@@ -16,6 +16,9 @@ public class Run {
 	public int level = 1;
 	/** Số lần lên cấp chưa chọn nâng cấp. */
 	public int pending = 0;
+	/** Cổng ra của ải vừa tạo (-1: chưa có): ải sau đặt cổng vào ở tường đối diện. */
+	public int exitSide = -1, exitA = 0;
+	public final long seed = (long) (Math.random() * 1e6);
 
 	public static final int MAX_HP = 100;
 

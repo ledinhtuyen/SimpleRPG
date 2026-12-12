@@ -3,38 +3,74 @@
 // ======================= Level =======================
 const TYPE_GROUND = 0, TYPE_OBSTACLE = 1, TYPE_WALL = 2, TYPE_HAZARD = 3;
 
+// Cổng nằm trên một trong 4 bức tường: 0 trái, 1 phải, 2 trên, 3 dưới
+const SIDE_LEFT = 0, SIDE_RIGHT = 1, SIDE_TOP = 2, SIDE_BOTTOM = 3;
+const SIDE_DIR = [[1, 0], [-1, 0], [0, 1], [0, -1]];      // hướng đi VÀO trong bản đồ từ cổng đó
+const SIDE_OPP = [1, 0, 3, 2];
+
+/** Một cổng sắt rộng 4 ô trên viền bản đồ, có hoạt ảnh mở/đóng. */
+class Gate {
+  constructor(side, a) {
+    this.side = side; this.a = a;                       // a: ô đầu tiên của cổng dọc theo tường
+    if (side === SIDE_LEFT) { this.c0 = this.c1 = 0; this.r0 = a; this.r1 = a + 3; }
+    else if (side === SIDE_RIGHT) { this.c0 = this.c1 = COLS - 1; this.r0 = a; this.r1 = a + 3; }
+    else if (side === SIDE_TOP) { this.r0 = this.r1 = 0; this.c0 = a; this.c1 = a + 3; }
+    else { this.r0 = this.r1 = ROWS - 1; this.c0 = a; this.c1 = a + 3; }
+    this.open = true; this.openness = 1;
+  }
+  contains(c, r) { return c >= this.c0 && c <= this.c1 && r >= this.r0 && r <= this.r1; }
+  get cx() { return (this.c0 + this.c1 + 1) * T / 2; }
+  get cy() { return (this.r0 + this.r1 + 1) * T / 2; }
+  get vertical() { return this.side < 2; }               // cổng ở tường trái/phải
+  /** Ô trống đầu tiên ngay phía trong cổng. */
+  innerCell() {
+    const d = SIDE_DIR[this.side];
+    return this.vertical ? [this.c0 + d[0], this.a + 1] : [this.a + 1, this.r0 + d[1]];
+  }
+  /** Điểm cách tâm cổng k ô về phía trong bản đồ. */
+  inner(k) { const d = SIDE_DIR[this.side]; return [this.cx + d[0] * k * T, this.cy + d[1] * k * T]; }
+  blocking() { return this.openness < 0.6; }
+  update() {
+    const target = this.open ? 1 : 0;
+    if (this.openness < target) this.openness = Math.min(target, this.openness + 1 / 40);
+    else if (this.openness > target) this.openness = Math.max(target, this.openness - 1 / 30);
+  }
+}
+
 class Level {
   constructor() {
     this.cols = COLS; this.rows = ROWS;
     this.type = [];
     for (let c = 0; c < COLS; c++) this.type.push(new Array(ROWS).fill(TYPE_GROUND));
     this.image = null;
-    this.startC = 3; this.startR = 22;                 // startR / exitR0 do bộ sinh bản đồ chọn ngẫu nhiên
-    this.exitC = COLS - 1; this.exitR0 = 20; this.exitR1 = 23;
+    this.entry = new Gate(SIDE_LEFT, 20);              // do bộ sinh bản đồ chọn lại
+    this.exit = new Gate(SIDE_RIGHT, 20);
+    this.introOpen = true;       // lúc vào ải cả hai cổng đang mở; nhân vật đi vào rồi chúng đóng sập lại
+    this.exitOpen = false;       // cổng ra mở khi dọn xong ải
     this.arenaC = COLS / 2; this.arenaR = ROWS / 2;    // tâm đấu trường (nơi trùm xuất hiện)
-    this.exitOpen = false;
-    this.openness = 0;       // 0 = cổng đóng kín, 1 = mở hẳn (hoạt ảnh)
-    this.gateClosed = null;
   }
   /** Chạy hoạt ảnh mở/đóng cổng mỗi tick. */
   update() {
-    const target = this.exitOpen ? 1 : 0;
-    if (this.openness < target) this.openness = Math.min(target, this.openness + 1 / 40);
-    else if (this.openness > target) this.openness = Math.max(target, this.openness - 1 / 30);
+    this.entry.open = this.introOpen;
+    this.exit.open = this.introOpen || this.exitOpen;
+    this.entry.update(); this.exit.update();
   }
-  /** Cổng chặn đường khi chưa mở đủ rộng. */
-  gateBlocking() { return this.openness < 0.6; }
+  /** Nhân vật đã bước vào ô cổng ra. */
+  exitReached(px, py) { return this.exit.contains(Math.floor(px / T), Math.floor(py / T)); }
+  gateSolid(c, r) {
+    return (this.entry.contains(c, r) && this.entry.blocking()) || (this.exit.contains(c, r) && this.exit.blocking());
+  }
   isSolidCell(c, r) {
     if (c < 0 || r < 0 || c >= this.cols || r >= this.rows) return true;
     const t = this.type[c][r];
     if (t === TYPE_OBSTACLE || t === TYPE_WALL) return true;
-    return c === this.exitC && r >= this.exitR0 && r <= this.exitR1 && this.gateBlocking();
+    return this.gateSolid(c, r);
   }
   solidAt(px, py) { return this.isSolidCell(Math.floor(px / T), Math.floor(py / T)); }
   wallAt(px, py) {
     const c = Math.floor(px / T), r = Math.floor(py / T);
     if (c < 0 || r < 0 || c >= this.cols || r >= this.rows) return true;
-    return this.type[c][r] === TYPE_WALL || (c === this.exitC && r >= this.exitR0 && r <= this.exitR1 && this.gateBlocking());
+    return this.type[c][r] === TYPE_WALL || this.gateSolid(c, r);
   }
   wallBlocked(cx, cy, hw, hh) {
     return this.wallAt(cx - hw, cy - hh) || this.wallAt(cx + hw, cy - hh) || this.wallAt(cx - hw, cy + hh) || this.wallAt(cx + hw, cy + hh);
@@ -46,8 +82,9 @@ class Level {
     const c = Math.floor(px / T), r = Math.floor(py / T);
     return c >= 0 && r >= 0 && c < this.cols && r < this.rows && this.type[c][r] === TYPE_HAZARD;
   }
-  startX() { return this.startC * T + T / 2; }
-  startY() { return this.startR * T + T / 2; }
+  startX() { return this.entry.cx; }
+  startY() { return this.entry.cy; }
+
   /** Hai cánh cổng sắt (lấy từ TilesetTemple): [cánh trên, cánh dưới], mỗi cánh 32x64. */
   static leaves() {
     return Assets.cached('gateLeaves', () => {
@@ -57,47 +94,62 @@ class Level {
   }
 
   render(g, offY) {
-    g.drawImage(this.image, 0, offY);   // (camera đã dịch sẵn; chỉ phần trong màn hình mới thật sự được vẽ)
+    g.drawImage(this.image, 0, offY);
     const t = performance.now() / 1000;
-    const gx = this.exitC * T, gy = offY + this.exitR0 * T, gh = (this.exitR1 - this.exitR0 + 1) * T;
-    const VOID = 'rgb(17,34,34)';
-    // --- cổng VÀO: cửa vòm tối ở tường trái + bệ sáng dưới chân nhân vật ---
-    const ey = offY + (this.startR - 1) * T;
-    g.fillStyle = VOID; g.fillRect(0, ey, T, 3 * T);
-    g.strokeStyle = 'rgba(140,215,255,0.9)'; g.lineWidth = 2; g.strokeRect(1, ey + 1, T - 2, 3 * T - 2);
-    const sx = this.startC * T + T / 2, sy = offY + this.startR * T + T / 2;
-    g.strokeStyle = 'rgba(110,200,255,' + (0.45 + 0.25 * Math.sin(t * 3)).toFixed(2) + ')';
-    g.lineWidth = 3; g.beginPath(); g.ellipse(sx, sy + 8, 26, 12, 0, 0, Math.PI * 2); g.stroke();
-    Ui.shadowText(g, 'VÀO', 2, ey + 3 * T / 2 + 5, Ui.font(true, 13), 'rgb(220,245,255)');
+    this.renderGate(g, this.entry, offY, t);
+    this.renderGate(g, this.exit, offY, t);
+  }
 
-    // --- cổng RA: ô tối + hai cánh cổng sắt trượt lên/xuống ---
-    const p = this.openness, e = p * p * (3 - 2 * p), slide = e * (gh / 2);
-    g.fillStyle = VOID; g.fillRect(gx, gy, T, gh);
+  /** Vẽ cổng: ô tối + hai cánh sắt trượt ra hai phía (xoay 90° nếu cổng ở tường trên/dưới). */
+  renderGate(g, gate, offY, t) {
+    const L = ((gate.vertical ? gate.r1 - gate.r0 : gate.c1 - gate.c0) + 1) * T;
+    const p = gate.openness, e = p * p * (3 - 2 * p), slide = e * (L / 2);
+    g.save();
+    g.translate(gate.cx, offY + gate.cy);
+    if (!gate.vertical) g.rotate(Math.PI / 2);
+    g.fillStyle = 'rgb(17,34,34)'; g.fillRect(-T / 2, -L / 2, T, L);
     if (p > 0) {
       g.fillStyle = 'rgba(90,255,140,' + (0.10 * Math.min(1, p * 2) + 0.06 * Math.sin(t * 5)).toFixed(3) + ')';
-      g.fillRect(gx, gy, T, gh);
+      g.fillRect(-T / 2, -L / 2, T, L);
     }
     if (p < 1) {
       const lv = Level.leaves();
-      g.save(); g.beginPath(); g.rect(gx, gy, T, gh); g.clip();
-      g.drawImage(lv[0], gx, gy - slide);
-      g.drawImage(lv[1], gx, gy + gh / 2 + slide);
-      g.restore();
+      g.beginPath(); g.rect(-T / 2, -L / 2, T, L); g.clip();
+      g.drawImage(lv[0], -T / 2, -L / 2 - slide);
+      g.drawImage(lv[1], -T / 2, slide);
     }
-    g.strokeStyle = this.exitOpen ? 'rgb(140,255,170)' : 'rgb(255,110,110)'; g.lineWidth = 2;
-    g.strokeRect(gx + 1, gy + 1, T - 2, gh - 2);
+    g.restore();
+    g.save();
+    g.translate(gate.cx, offY + gate.cy);
+    if (!gate.vertical) g.rotate(Math.PI / 2);
+    g.strokeStyle = p > 0.5 ? 'rgb(140,255,170)' : 'rgb(255,110,110)'; g.lineWidth = 2;
+    g.strokeRect(-T / 2 + 1, -L / 2 + 1, T - 2, L - 2);
+    g.restore();
   }
 }
 
 // ======================= LevelGenerator =======================
 const LevelGenerator = {
-  generate(th, seed, arena) {
+  /** prev: {side, a} của cổng ra ải trước (null nếu là ải đầu). */
+  generate(th, seed, arena, prev) {
     const lv = new Level();
     const rnd = new Rand(seed);
     const C = lv.cols, R = lv.rows;
-    // cổng vào / cổng ra ở hàng ngẫu nhiên: người chơi phải tự mò tìm lối ra trong bóng tối
-    lv.startR = 6 + rnd.nextInt(R - 12);
-    lv.exitR0 = 6 + rnd.nextInt(R - 14); lv.exitR1 = lv.exitR0 + 3;
+    const lenOf = side => side < 2 ? R : C;
+    const rndA = side => 5 + rnd.nextInt(lenOf(side) - 13);          // 5 .. len-9 (cổng rộng 4 ô)
+    // Cổng VÀO nằm ở tường đối diện cổng RA của ải trước (cùng vị trí dọc tường), để có cảm giác sang map mới
+    let es, ea;
+    if (prev) { es = SIDE_OPP[prev.side]; ea = Math.min(prev.a, lenOf(es) - 9); }
+    else { es = rnd.nextInt(4); ea = rndA(es); }
+    const entry = new Gate(es, ea);
+    // Cổng RA ngẫu nhiên ở tường bất kỳ nhưng cách xa cổng vào (>= 40 ô)
+    let exit = null;
+    for (let i = 0; i < 80 && !exit; i++) {
+      const xs = rnd.nextInt(4), g2 = new Gate(xs, rndA(xs));
+      if (Math.hypot(g2.cx - entry.cx, g2.cy - entry.cy) / T >= 40) exit = g2;
+    }
+    if (!exit) { const xs = SIDE_OPP[es]; exit = new Gate(xs, rndA(xs)); }
+    lv.entry = entry; lv.exit = exit;
     const grid = () => { const a = []; for (let c = 0; c < C; c++) a.push(new Array(R).fill(false)); return a; };
 
     let solid = grid();
@@ -114,17 +166,14 @@ const LevelGenerator = {
       solid = n;
     }
 
-    this.clear(solid, 1, lv.startR - 3, 6, lv.startR + 3);
-    this.clear(solid, C - 7, lv.exitR0 - 2, C - 2, lv.exitR1 + 2);
+    this.clearGate(solid, entry); this.clearGate(solid, exit);
     if (arena) this.clear(solid, 28, 12, 52, 31);
 
-    if (!this.flood(solid, lv.startC, lv.startR)[C - 3][lv.exitR0 + 1])
-      this.carve(solid, rnd, lv.startC, lv.startR, C - 3, lv.exitR0 + 1);
+    const ei = entry.innerCell(), xi = exit.innerCell();
+    if (!this.flood(solid, ei[0], ei[1])[xi[0]][xi[1]]) this.carve(solid, rnd, ei[0], ei[1], xi[0], xi[1]);
+    if (arena && !this.flood(solid, ei[0], ei[1])[lv.arenaC][lv.arenaR]) this.carve(solid, rnd, ei[0], ei[1], lv.arenaC, lv.arenaR);
 
-    if (arena && !this.flood(solid, lv.startC, lv.startR)[lv.arenaC][lv.arenaR])
-      this.carve(solid, rnd, lv.startC, lv.startR, lv.arenaC, lv.arenaR);
-
-    const seen = this.flood(solid, lv.startC, lv.startR);
+    const seen = this.flood(solid, ei[0], ei[1]);
     for (let c = 1; c < C - 1; c++) for (let r = 1; r < R - 1; r++)
       if (!solid[c][r] && !seen[c][r]) solid[c][r] = true;
 
@@ -132,8 +181,8 @@ const LevelGenerator = {
     const g = img.getContext('2d');
     const used = grid();
     for (let c = 0; c < C; c++) for (let r = 0; r < R; r++) {
-      const isExit = c === lv.exitC && r >= lv.exitR0 && r <= lv.exitR1;
-      const border = !isExit && (c === 0 || r === 0 || c === C - 1 || r === R - 1);
+      const isGate = entry.contains(c, r) || exit.contains(c, r);
+      const border = !isGate && (c === 0 || r === 0 || c === C - 1 || r === R - 1);
       g.drawImage(this.pick(th.ground, rnd, th.variantChance), c * T, r * T);
       if (border) lv.type[c][r] = TYPE_WALL;
       else if (solid[c][r]) lv.type[c][r] = TYPE_OBSTACLE;
@@ -153,7 +202,8 @@ const LevelGenerator = {
 
     for (let c = 1; c < C - 1; c++) for (let r = 1; r < R - 1; r++) {
       if (lv.type[c][r] !== TYPE_GROUND) continue;
-      const safe = c <= 6 || c >= C - 7 || (arena && c >= 28 && c <= 52 && r >= 12 && r <= 31);
+      const nearGate = [entry, exit].some(gt => Math.hypot(c - (gt.c0 + gt.c1) / 2, r - (gt.r0 + gt.r1) / 2) < 9);
+      const safe = nearGate || (arena && c >= 28 && c <= 52 && r >= 12 && r <= 31);
       if (!safe && th.hazard && rnd.nextDouble() < th.hazardDensity) {
         lv.type[c][r] = TYPE_HAZARD;
         g.drawImage(th.hazard, c * T, r * T);
@@ -169,6 +219,15 @@ const LevelGenerator = {
   pick(a, rnd, rareBias) {
     if (a.length === 1 || rnd.nextDouble() >= rareBias) return a[0];
     return a[1 + rnd.nextInt(a.length - 1)];
+  },
+
+  /** Chừa một vùng trống 6 ô trước cổng. */
+  clearGate(s, gt) {
+    const a = gt.a, C = s.length, R = s[0].length;
+    if (gt.side === SIDE_LEFT) this.clear(s, 1, a - 2, 6, a + 5);
+    else if (gt.side === SIDE_RIGHT) this.clear(s, C - 7, a - 2, C - 2, a + 5);
+    else if (gt.side === SIDE_TOP) this.clear(s, a - 2, 1, a + 5, 6);
+    else this.clear(s, a - 2, R - 7, a + 5, R - 2);
   },
 
   clear(s, c0, r0, c1, r1) {
@@ -202,10 +261,10 @@ const LevelGenerator = {
     }
   },
 
-  openCells(lv, minColFromStart) {
+  openCells(lv) {
     const out = [];
     for (let c = 1; c < lv.cols - 1; c++) for (let r = 1; r < lv.rows - 1; r++)
-      if (lv.type[c][r] === TYPE_GROUND && c >= lv.startC + minColFromStart && c <= lv.cols - 3) out.push([c, r]);
+      if (lv.type[c][r] === TYPE_GROUND) out.push([c, r]);
     return out;
   },
 };
@@ -470,7 +529,7 @@ class World {
 
   /**
    * Camera bám nhân vật (luôn ở giữa khung hình, như Vampire Survivors).
-   * Chỉ thấy vùng sáng quanh nhân vật, phần còn lại đen kịt.
+   * Ngoài rìa bản đồ là màu đen.
    */
   render(g, offY) {
     const vw = W, vh = H - offY, p = this.player;
@@ -486,20 +545,5 @@ class World {
     list.sort((a, b) => a.depth() - b.depth());
     for (const e of list) e.render(g, 0);
     g.restore();
-    g.drawImage(World.fog(vw, vh), 0, offY);
-  }
-
-  /** Lớp sương đen với một vòng sáng ở giữa (dựng một lần). */
-  static fog(vw, vh) {
-    return Assets.cached('fog', () => {
-      const c = Assets.canvas(vw, vh), g = c.getContext('2d');
-      const gr = g.createRadialGradient(vw / 2, vh / 2, 0, vw / 2, vh / 2, FOG_R);
-      gr.addColorStop(0, 'rgba(0,0,0,0)');
-      gr.addColorStop(0.42, 'rgba(0,0,0,0)');
-      gr.addColorStop(0.72, 'rgba(4,2,14,0.72)');
-      gr.addColorStop(1, 'rgba(0,0,0,1)');
-      g.fillStyle = gr; g.fillRect(0, 0, vw, vh);
-      return c;
-    });
   }
 }

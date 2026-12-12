@@ -248,10 +248,16 @@ class PlayScreen {
   buildStage() {
     const run = this.run;
     this.def = Stages.get(run.stage);
-    const lv = LevelGenerator.generate(this.def.theme, run.stage * 7919 + 13, Stages.hasArena(run.stage));
+    // cổng vào của ải này ở tường đối diện cổng ra của ải trước
+    const prev = run.exitSide >= 0 ? { side: run.exitSide, a: run.exitA } : null;
+    const lv = LevelGenerator.generate(this.def.theme, run.seed + run.stage * 7919 + 13, Stages.hasArena(run.stage), prev);
+    run.exitSide = lv.exit.side; run.exitA = lv.exit.a;
     this.world = new World(lv, run);
     if (run.stage > 0) run.hp = Math.min(Build.stats(run).maxHp, run.hp + 30);
     this.world.player = new Player(run.skin, run.hp, lv.startX(), lv.startY(), run);
+    const wp = lv.entry.inner(4.5);
+    this.world.player.walkTo(wp[0], wp[1]);        // tự bước vào trong rồi cổng đóng lại
+    this.doorsShut = false;
     this.choices = null;
     this.state = 'INTRO'; this.stateTicks = 0; this.stageTicks = 0; this.wave = -1; this.fade = 60;
     this.showBanner('Ải ' + (run.stage + 1) + ': ' + this.def.name, this.def.story, 150);
@@ -308,14 +314,20 @@ class PlayScreen {
     }
 
     switch (this.state) {
-      case 'INTRO': if (this.stateTicks > 150) this.startWave(0); break;
+      case 'INTRO': {
+        const lv = world.level;
+        if (!this.doorsShut && this.stateTicks > 10 && (!p.autoActive || this.stateTicks > 110)) {
+          this.doorsShut = true; p.autoActive = false;
+          lv.introOpen = false;                      // cổng vào và cổng ra cùng đóng sập lại
+          this.gateFx(lv.entry, lv.exit);
+        }
+        if (this.stateTicks > 150) this.startWave(0);
+        break;
+      }
       case 'FIGHT': if (this.waveDone()) this.waveCleared(); break;
       case 'BREAK': if (this.stateTicks > 90) this.startWave(this.wave + 1); break;
       case 'CLEARED':
-        if (p.x > world.level.exitC * T + 6) {
-          this.state = 'FADEOUT'; this.stateTicks = 0;
-          world.level.exitOpen = false; this.gateFx();   // cổng đóng sập lại sau lưng
-        }
+        if (world.level.exitReached(p.x, p.y)) { this.state = 'FADEOUT'; this.stateTicks = 0; }
         break;
       case 'FADEOUT':
         this.fade = Math.min(60, this.stateTicks * 2);
@@ -406,9 +418,14 @@ class PlayScreen {
   }
 
   /** Khói + rung + tiếng khi cổng mở/đóng. */
-  gateFx() {
-    const lv = this.world.level, x = lv.exitC * T + T / 2;
-    for (let r = lv.exitR0; r <= lv.exitR1; r += 2) this.world.effect('SMOKE', x - 10, (r + 0.5) * T);
+  gateFx(...gates) {
+    for (const gt of gates) {
+      const q = gt.inner(0.35);
+      for (let k = 0; k < 4; k += 2) {
+        const ox = gt.vertical ? 0 : (k - 1.5) * T, oy = gt.vertical ? (k - 1.5) * T : 0;
+        this.world.effect('SMOKE', q[0] + ox, q[1] + oy);
+      }
+    }
     this.world.shake = 10;
     Audio_.play('bounce');
   }
@@ -429,8 +446,8 @@ class PlayScreen {
     // Bầy quái kéo ra từ bóng tối: chia thành nhiều đàn, mỗi đàn gồm phần lớn cùng một loại,
     // xuất hiện ngoài vùng sáng quanh người chơi rồi đồng loạt dồn tới.
     const px0 = world.player.x, py0 = world.player.y;
-    const all = LevelGenerator.openCells(world.level, 1).map(c => [c[0] * T + T / 2, c[1] * T + T / 2]);
-    let ring = all.filter(c => { const d = Math.hypot(c[0] - px0, c[1] - py0); return d >= 400 && d <= 700; });
+    const all = LevelGenerator.openCells(world.level).map(c => [c[0] * T + T / 2, c[1] * T + T / 2]);
+    let ring = all.filter(c => { const d = Math.hypot(c[0] - px0, c[1] - py0); return d >= 560 && d <= 820; });
     if (ring.length < 60) ring = all.filter(c => Math.hypot(c[0] - px0, c[1] - py0) >= 300);
     shuffle(ring, world.rnd);
     const size = 9, nPacks = Math.max(1, Math.ceil(count / size));
@@ -475,12 +492,12 @@ class PlayScreen {
     this.state = 'CLEARED'; this.stateTicks = 0;
     this.world.level.exitOpen = true;
     this.world.xpVacuum = true;
-    this.gateFx();
+    this.gateFx(this.world.level.exit);
     Audio_.play('stage_clear');
     const seconds = Math.floor(this.stageTicks / 60);
     const bonus = 150 + Math.max(0, 150 - seconds) * 3;
     this.run.score += bonus;
-    this.showBanner('Cổng đã mở!', 'Thưởng ải +' + bonus + '  -  tự tìm đường ra trong bóng tối!', 210);
+    this.showBanner('Cổng đã mở!', 'Thưởng ải +' + bonus, 210);
   }
 
   nextStage() {
@@ -605,6 +622,7 @@ class PlayScreen {
 class Run {
   constructor(skin) {
     this.stage = 0; this.score = 0; this.coins = 0; this.kills = 0; this.skin = skin; this.hp = MAX_HP; this.startedAt = Date.now();
+    this.exitSide = -1; this.exitA = 0; this.seed = Math.floor(Math.random() * 1e6);
     this.build = { shuriken: 1 }; this.xp = 0; this.level = 1; this.pending = 0;
   }
 }

@@ -12,13 +12,37 @@ import java.util.Random;
 public class LevelGenerator {
 
 	public static Level generate(Theme th, long seed, boolean arena) {
+		return generate(th, seed, arena, null);
+	}
+
+	/** prev: {tường, vị trí} cổng ra của ải trước (null nếu là ải đầu). */
+	public static Level generate(Theme th, long seed, boolean arena, int[] prev) {
 		Level lv = new Level();
 		Random rnd = new Random(seed);
 		int C = lv.cols, R = lv.rows;
-		// cổng vào / cổng ra ở hàng ngẫu nhiên: người chơi phải tự mò tìm lối ra trong bóng tối
-		lv.startR = 6 + rnd.nextInt(R - 12);
-		lv.exitR0 = 6 + rnd.nextInt(R - 14);
-		lv.exitR1 = lv.exitR0 + 3;
+		// Cổng VÀO ở tường đối diện cổng RA của ải trước (cùng vị trí dọc tường) để có cảm giác sang map mới
+		int es, ea;
+		if (prev != null) {
+			es = Gate.OPP[prev[0]];
+			ea = Math.min(prev[1], (es < 2 ? R : C) - 9);
+		} else {
+			es = rnd.nextInt(4);
+			ea = 5 + rnd.nextInt((es < 2 ? R : C) - 13);
+		}
+		Gate entry = new Gate(es, ea), exit = null;
+		// Cổng RA ngẫu nhiên ở tường bất kỳ nhưng cách xa cổng vào (>= 40 ô)
+		for (int i = 0; i < 80 && exit == null; i++) {
+			int xs = rnd.nextInt(4);
+			Gate g2 = new Gate(xs, 5 + rnd.nextInt((xs < 2 ? R : C) - 13));
+			if (Math.hypot(g2.cx() - entry.cx(), g2.cy() - entry.cy()) / Level.T >= 40)
+				exit = g2;
+		}
+		if (exit == null) {
+			int xs = Gate.OPP[es];
+			exit = new Gate(xs, 5 + rnd.nextInt((xs < 2 ? R : C) - 13));
+		}
+		lv.entry = entry;
+		lv.exit = exit;
 
 		// 1. Rải ngẫu nhiên, làm mịn bằng automata
 		boolean[][] solid = new boolean[C][R];
@@ -41,20 +65,20 @@ public class LevelGenerator {
 		}
 
 		// 2. Vùng luôn trống: chỗ xuất phát, chỗ cổng ra, đấu trường
-		clear(solid, 1, lv.startR - 3, 6, lv.startR + 3);
-		clear(solid, C - 7, lv.exitR0 - 2, C - 2, lv.exitR1 + 2);
+		clearGate(solid, entry);
+		clearGate(solid, exit);
 		if (arena)
 			clear(solid, 28, 12, 52, 31);
 
-		// 3. Đào đường nối xuất phát -> cổng nếu bị chặn
-		if (!reachable(solid, lv.startC, lv.startR, C - 3, lv.exitR0 + 1))
-			carve(solid, rnd, lv.startC, lv.startR, C - 3, lv.exitR0 + 1);
-
-		if (arena && !reachable(solid, lv.startC, lv.startR, lv.arenaC, lv.arenaR))
-			carve(solid, rnd, lv.startC, lv.startR, lv.arenaC, lv.arenaR);
+		// 3. Đào đường nối cổng vào -> cổng ra nếu bị chặn
+		int[] ei = entry.innerCell(), xi = exit.innerCell();
+		if (!reachable(solid, ei[0], ei[1], xi[0], xi[1]))
+			carve(solid, rnd, ei[0], ei[1], xi[0], xi[1]);
+		if (arena && !reachable(solid, ei[0], ei[1], lv.arenaC, lv.arenaR))
+			carve(solid, rnd, ei[0], ei[1], lv.arenaC, lv.arenaR);
 
 		// 4. Lấp các ô trống không với tới được
-		boolean[][] seen = flood(solid, lv.startC, lv.startR);
+		boolean[][] seen = flood(solid, ei[0], ei[1]);
 		for (int c = 1; c < C - 1; c++)
 			for (int r = 1; r < R - 1; r++)
 				if (!solid[c][r] && !seen[c][r])
@@ -66,8 +90,8 @@ public class LevelGenerator {
 		boolean[][] used = new boolean[C][R];
 		for (int c = 0; c < C; c++)
 			for (int r = 0; r < R; r++) {
-				boolean isExit = c == lv.exitC && r >= lv.exitR0 && r <= lv.exitR1;
-				boolean border = !isExit && (c == 0 || r == 0 || c == C - 1 || r == R - 1);
+				boolean isGate = entry.contains(c, r) || exit.contains(c, r);
+				boolean border = !isGate && (c == 0 || r == 0 || c == C - 1 || r == R - 1);
 				g.drawImage(pick(th.ground, rnd, th.variantChance), c * Level.T, r * Level.T, null);
 				if (border)
 					lv.type[c][r] = Level.WALL;
@@ -100,7 +124,9 @@ public class LevelGenerator {
 			for (int r = 1; r < R - 1; r++) {
 				if (lv.type[c][r] != Level.GROUND)
 					continue;
-				boolean safe = c <= 6 || c >= C - 7 || (arena && c >= 28 && c <= 52 && r >= 12 && r <= 31);
+				boolean nearGate = Math.hypot(c - (entry.c0 + entry.c1) / 2.0, r - (entry.r0 + entry.r1) / 2.0) < 9
+						|| Math.hypot(c - (exit.c0 + exit.c1) / 2.0, r - (exit.r0 + exit.r1) / 2.0) < 9;
+				boolean safe = nearGate || (arena && c >= 28 && c <= 52 && r >= 12 && r <= 31);
 				if (!safe && th.hazard != null && rnd.nextDouble() < th.hazardDensity) {
 					lv.type[c][r] = Level.HAZARD;
 					g.drawImage(th.hazard, c * Level.T, r * Level.T, null);
@@ -119,6 +145,19 @@ public class LevelGenerator {
 		if (a.length == 1 || rnd.nextDouble() >= rareBias)
 			return a[0];
 		return a[1 + rnd.nextInt(a.length - 1)];
+	}
+
+	/** Chừa một vùng trống 6 ô trước cổng. */
+	private static void clearGate(boolean[][] s, Gate gt) {
+		int a = gt.a, C = s.length, R = s[0].length;
+		if (gt.side == Gate.LEFT)
+			clear(s, 1, a - 2, 6, a + 5);
+		else if (gt.side == Gate.RIGHT)
+			clear(s, C - 7, a - 2, C - 2, a + 5);
+		else if (gt.side == Gate.TOP)
+			clear(s, a - 2, 1, a + 5, 6);
+		else
+			clear(s, a - 2, R - 7, a + 5, R - 2);
 	}
 
 	private static void clear(boolean[][] s, int c0, int r0, int c1, int r1) {
@@ -163,11 +202,11 @@ public class LevelGenerator {
 	}
 
 	/** Danh sách ô trống đi được (cột,hàng) dùng để rải quái. */
-	public static List<int[]> openCells(Level lv, int minColFromStart) {
+	public static List<int[]> openCells(Level lv) {
 		List<int[]> out = new ArrayList<int[]>();
 		for (int c = 1; c < lv.cols - 1; c++)
 			for (int r = 1; r < lv.rows - 1; r++)
-				if (lv.type[c][r] == Level.GROUND && c >= lv.startC + minColFromStart && c <= lv.cols - 3)
+				if (lv.type[c][r] == Level.GROUND)
 					out.add(new int[] { c, r });
 		return out;
 	}

@@ -70,6 +70,19 @@ public class Player extends Entity {
 		dead_img = Assets.playerDead(skin);
 	}
 
+	/** Đang tự đi vào ải (bỏ qua điều khiển). */
+	public boolean autoActive;
+	private double autoX, autoY;
+	private int autoStuck;
+
+	/** Tự đi tới (x,y), bỏ qua điều khiển cho tới khi tới nơi. */
+	public void walkTo(double tx, double ty) {
+		autoX = tx;
+		autoY = ty;
+		autoActive = true;
+		autoStuck = 0;
+	}
+
 	@Override
 	public void update(World w) {
 		if (dead) {
@@ -88,6 +101,28 @@ public class Player extends Entity {
 			shootCd--;
 		if (tripleTicks > 0)
 			tripleTicks--;
+
+		// Cảnh vào ải: tự bước từ cổng vào trong, không nhận điều khiển
+		if (autoActive) {
+			double dx = autoX - x, dy = autoY - y, d = Math.hypot(dx, dy), sp = SPEED * st.speed;
+			if (d <= sp) {
+				x = autoX;
+				y = autoY;
+				autoActive = false;
+				stepping = false;
+				walkDist = 0;
+			} else {
+				double x0a = x, y0a = y;
+				step(w, dx / d * sp, dy / d * sp);
+				double md = Math.hypot(x - x0a, y - y0a);
+				stepping = true;
+				walkDist += md;
+				facing = faceOfH(dx, dy, facing);
+				if (md < 0.1 && ++autoStuck > 30)
+					autoActive = false;
+			}
+			return;
+		}
 
 		// Hướng di chuyển từ phím
 		double ix = (in.right() ? 1 : 0) - (in.left() ? 1 : 0);

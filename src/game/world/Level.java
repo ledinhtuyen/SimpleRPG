@@ -2,9 +2,9 @@ package game.world;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
-import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.Shape;
+import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 
 import game.core.Config;
@@ -19,18 +19,23 @@ public class Level {
 	public final int[][] type = new int[Config.COLS][Config.ROWS];
 	public BufferedImage image;
 
-	/** startR, exitR0, exitR1 do bộ sinh bản đồ chọn ngẫu nhiên: phải tự mò tìm lối ra. */
-	public final int startC = 3;
-	public int startR = 22;
-	/** Cổng ra: cột cuối, các hàng exitR0..exitR1. */
-	public final int exitC = Config.COLS - 1;
-	public int exitR0 = 20, exitR1 = 23;
+	public Gate entry = new Gate(Gate.LEFT, 20), exit = new Gate(Gate.RIGHT, 20);
+	/** Lúc vào ải cả hai cổng đang mở; nhân vật đi vào rồi chúng đóng sập lại. */
+	public boolean introOpen = true;
+	/** Cổng ra mở khi dọn xong ải. */
+	public boolean exitOpen = false;
 	/** Tâm đấu trường (nơi trùm xuất hiện). */
 	public final int arenaC = Config.COLS / 2, arenaR = Config.ROWS / 2;
-	public boolean exitOpen = false;
-	/** 0 = cổng đóng kín, 1 = mở hẳn (hoạt ảnh). */
-	public double openness = 0;
 	public BufferedImage gateClosed;
+
+	/** Nhân vật đã bước vào ô cổng ra. */
+	public boolean exitReached(double px, double py) {
+		return exit.contains((int) Math.floor(px / T), (int) Math.floor(py / T));
+	}
+
+	private boolean gateSolid(int c, int r) {
+		return (entry.contains(c, r) && entry.blocking()) || (exit.contains(c, r) && exit.blocking());
+	}
 
 	public boolean isSolidCell(int c, int r) {
 		if (c < 0 || r < 0 || c >= cols || r >= rows)
@@ -38,8 +43,7 @@ public class Level {
 		int t = type[c][r];
 		if (t == OBSTACLE || t == WALL)
 			return true;
-		// Cổng ra đóng chặn đường
-		return c == exitC && r >= exitR0 && r <= exitR1 && gateBlocking();
+		return gateSolid(c, r);
 	}
 
 	public boolean solidAt(double px, double py) {
@@ -51,7 +55,7 @@ public class Level {
 		int c = (int) Math.floor(px / T), r = (int) Math.floor(py / T);
 		if (c < 0 || r < 0 || c >= cols || r >= rows)
 			return true;
-		return type[c][r] == WALL || (c == exitC && r >= exitR0 && r <= exitR1 && gateBlocking());
+		return type[c][r] == WALL || gateSolid(c, r);
 	}
 
 	public boolean wallBlocked(double cx, double cy, double hw, double hh) {
@@ -71,25 +75,19 @@ public class Level {
 	}
 
 	public double startX() {
-		return startC * T + T / 2.0;
+		return entry.cx();
 	}
 
 	public double startY() {
-		return startR * T + T / 2.0;
+		return entry.cy();
 	}
 
 	/** Chạy hoạt ảnh mở/đóng cổng mỗi tick. */
 	public void update() {
-		double target = exitOpen ? 1 : 0;
-		if (openness < target)
-			openness = Math.min(target, openness + 1 / 40.0);
-		else if (openness > target)
-			openness = Math.max(target, openness - 1 / 30.0);
-	}
-
-	/** Cổng chặn đường khi chưa mở đủ rộng. */
-	public boolean gateBlocking() {
-		return openness < 0.6;
+		entry.open = introOpen;
+		exit.open = introOpen || exitOpen;
+		entry.update();
+		exit.update();
 	}
 
 	private static BufferedImage[] leaves;
@@ -107,50 +105,37 @@ public class Level {
 	public void render(Graphics2D g, int offY) {
 		g.drawImage(image, 0, offY, null);
 		double t = System.currentTimeMillis() / 1000.0;
-		int gx = exitC * T, gy = offY + exitR0 * T, gh = (exitR1 - exitR0 + 1) * T;
-		Color VOID = new Color(17, 34, 34);
+		renderGate(g, entry, offY, t);
+		renderGate(g, exit, offY, t);
+	}
 
-		// Cổng VÀO: cửa vòm tối ở tường trái + bệ sáng dưới chân nhân vật
-		int ey = offY + (startR - 1) * T;
-		g.setColor(VOID);
-		g.fillRect(0, ey, T, 3 * T);
-		g.setColor(new Color(140, 215, 255, 230));
-		g.setStroke(new BasicStroke(2));
-		g.drawRect(1, ey + 1, T - 2, 3 * T - 2);
-		int sx = startC * T + T / 2, sy = offY + startR * T + T / 2;
-		g.setColor(new Color(110, 200, 255, (int) (115 + 60 * Math.sin(t * 3))));
-		g.setStroke(new BasicStroke(3));
-		g.drawOval(sx - 26, sy - 4, 52, 24);
-		label(g, "VÀO", 2, ey + 3 * T / 2 + 5, 13, new Color(220, 245, 255));
-
-		// Cổng RA: ô tối + hai cánh cổng sắt trượt lên/xuống
-		double p = openness, e = p * p * (3 - 2 * p);
-		int slide = (int) Math.round(e * (gh / 2.0));
-		g.setColor(VOID);
-		g.fillRect(gx, gy, T, gh);
+	/** Vẽ cổng: ô tối + hai cánh sắt trượt ra hai phía (xoay 90° nếu cổng ở tường trên/dưới). */
+	private void renderGate(Graphics2D g, Gate gate, int offY, double t) {
+		int L = ((gate.vertical() ? gate.r1 - gate.r0 : gate.c1 - gate.c0) + 1) * T;
+		double p = gate.openness, e = p * p * (3 - 2 * p);
+		int slide = (int) Math.round(e * (L / 2.0));
+		AffineTransform old = g.getTransform();
+		Shape oldClip = g.getClip();
+		g.translate(gate.cx(), offY + gate.cy());
+		if (!gate.vertical())
+			g.rotate(Math.PI / 2);
+		g.setColor(new Color(17, 34, 34));
+		g.fillRect(-T / 2, -L / 2, T, L);
 		if (p > 0) {
 			int a = (int) (255 * (0.10 * Math.min(1, p * 2) + 0.06 * Math.sin(t * 5)));
 			g.setColor(new Color(90, 255, 140, Math.max(0, Math.min(255, a))));
-			g.fillRect(gx, gy, T, gh);
+			g.fillRect(-T / 2, -L / 2, T, L);
 		}
 		if (p < 1) {
-			Shape old = g.getClip();
-			g.clipRect(gx, gy, T, gh);
-			g.drawImage(leaves()[0], gx, gy - slide, null);
-			g.drawImage(leaves()[1], gx, gy + gh / 2 + slide, null);
-			g.setClip(old);
+			g.clipRect(-T / 2, -L / 2, T, L);
+			g.drawImage(leaves()[0], -T / 2, -L / 2 - slide, null);
+			g.drawImage(leaves()[1], -T / 2, slide, null);
+			g.setClip(oldClip);
 		}
-		g.setColor(exitOpen ? new Color(140, 255, 170) : new Color(255, 110, 110));
+		g.setColor(p > 0.5 ? new Color(140, 255, 170) : new Color(255, 110, 110));
 		g.setStroke(new BasicStroke(2));
-		g.drawRect(gx + 1, gy + 1, T - 2, gh - 2);
+		g.drawRect(-T / 2 + 1, -L / 2 + 1, T - 2, L - 2);
 		g.setStroke(new BasicStroke(1));
-	}
-
-	private static void label(Graphics2D g, String s, int x, int y, int size, Color c) {
-		g.setFont(new Font("Dialog", Font.BOLD, size));
-		g.setColor(new Color(0, 0, 0, 190));
-		g.drawString(s, x + 1, y + 1);
-		g.setColor(c);
-		g.drawString(s, x, y);
+		g.setTransform(old);
 	}
 }

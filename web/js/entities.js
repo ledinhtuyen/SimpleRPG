@@ -687,12 +687,16 @@ class Player extends Entity {
     this.x = x; this.y = y; this.hp = Math.min(hp, this.maxHp); this.hw = this.hh = 7;
     this.dead = false; this.deathTicks = 0; this.tripleTicks = 0; this.dashCd = 0; this.invuln = 0;
     this.walk = Assets.playerWalk(skin); this.idle = Assets.playerIdle(skin); this.deadImg = Assets.playerDead(skin);
+    this.autoActive = false; this.autoX = 0; this.autoY = 0; this.autoStuck = 0;
     this.facing = DOWN; this.walkDist = 0; this.stepping = false; this.dashTicks = 0; this.dashX = 0; this.dashY = 0;
     this.shootCd = 0; this.hazardCd = 0; this.kx = 0; this.ky = 0;
     // trạng thái vũ khí tự động
     this.kunaiCd = 50; this.orbitA = 0; this.orbs = []; this.orbitHit = new Map();
     this.auraCd = 0; this.auraR = 0; this.thunderCd = 80; this.regenT = 0; this.tick = 0;
   }
+
+  /** Tự đi tới (x,y), bỏ qua điều khiển cho tới khi tới nơi. */
+  walkTo(x, y) { this.autoX = x; this.autoY = y; this.autoActive = true; this.autoStuck = 0; }
 
   update(w) {
     if (this.dead) { this.deathTicks++; return; }
@@ -704,6 +708,19 @@ class Player extends Entity {
     if (this.dashCd > 0) this.dashCd--;
     if (this.shootCd > 0) this.shootCd--;
     if (this.tripleTicks > 0) this.tripleTicks--;
+
+    if (this.autoActive) {      // cảnh vào ải: tự bước từ cổng vào trong, không nhận điều khiển
+      const dx = this.autoX - this.x, dy = this.autoY - this.y, d = Math.hypot(dx, dy);
+      if (d <= SPEED) { this.x = this.autoX; this.y = this.autoY; this.autoActive = false; this.stepping = false; this.walkDist = 0; }
+      else {
+        const x0 = this.x, y0 = this.y;
+        this.step(w, dx / d * SPEED, dy / d * SPEED);
+        const md = Math.hypot(this.x - x0, this.y - y0);
+        this.stepping = true; this.walkDist += md; this.facing = faceOfH(dx, dy, this.facing);
+        if (md < 0.1 && ++this.autoStuck > 30) this.autoActive = false;
+      }
+      return;
+    }
 
     let ix = (inp.right() ? 1 : 0) - (inp.left() ? 1 : 0);
     let iy = (inp.downKey() ? 1 : 0) - (inp.up() ? 1 : 0);
