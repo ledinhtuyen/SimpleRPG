@@ -1,122 +1,205 @@
 package game.gfx;
 
-import java.awt.Image;
+import java.awt.Font;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 
 import javax.imageio.ImageIO;
-import javax.swing.ImageIcon;
 
-import game.tiles.Tile;
+/**
+ * Nạp và cắt toàn bộ đồ họa từ thư mục res/ (gói "Ninja Adventure" của pixel-boy, CC0).
+ * Mọi ảnh trả về đã được phóng 2x (nearest) trừ khi ghi chú khác.
+ */
+public final class Assets {
+	public static final int S = 2; // hệ số phóng pixel-art
+	public static final int DOWN = 0, UP = 1, LEFT = 2, RIGHT = 3;
 
-public class Assets {
-	private static final int width = 16, height = 16;
-	private static final int widthChar = 64, heightChar = 64;
-	public static Image background;
-	public static BufferedImage wall, grass, land, water, fire, flower, land_2, land_3, bi_ngo, cat, gach, gach_2, grass_2, xuong_rong, player_bullet, monster_bullet;
-	public static BufferedImage[] btn_start, player_down, player_up, player_left, player_right, player_stand;
-	
-    public static BufferedImage[] zombie_down, zombie_up, zombie_left, zombie_right;
-    public static BufferedImage[] zombie1_down, zombie1_up, zombie1_left, zombie1_right;
-    public static BufferedImage[] zombie2_down, zombie2_up, zombie2_left, zombie2_right;
-    public static BufferedImage[] zombie3_down, zombie3_up, zombie3_left, zombie3_right;
+	public static final String[] SKINS = { "NinjaGreen", "NinjaBlue", "NinjaDark", "NinjaFire", "NinjaLeaf" };
+	public static final String[] SKIN_NAMES = { "Lá Xanh", "Lam Thủy", "Hắc Ảnh", "Hỏa Long", "Thanh Phong" };
 
-	/** Cắt 2 khung hình 32x32 liền nhau bắt đầu từ (x, y) của sprite sheet quái. */
-	private static BufferedImage[] monsterFrames(SpriteSheet sheet, int x, int y) {
-		return new BufferedImage[] { sheet.crop(x, y, 32, 32), sheet.crop(x + 32, y, 32, 32) };
+	private static final Map<String, BufferedImage> raw = new HashMap<String, BufferedImage>();
+	private static final Map<BufferedImage, BufferedImage> white = new HashMap<BufferedImage, BufferedImage>();
+	private static final Map<String, BufferedImage[][]> monsters = new HashMap<String, BufferedImage[][]>();
+	private static Font pixelFont;
+
+	private Assets() {
 	}
 
 	public static void init() {
-		try {
-			SpriteSheet mapIcon = new SpriteSheet(ImageLoader.loadImage("res/maps/mapchip.png"));
-			SpriteSheet charSpriteSheet = new SpriteSheet(ImageLoader.loadImage("res/textures/player.png"));
-		    SpriteSheet Monster = new SpriteSheet(ImageLoader.loadImage("res/textures/Monster.png"));
-
-			background = new ImageIcon("res/textures/background.gif").getImage();
-			btn_start = new BufferedImage[2];
-			btn_start[0] = ImageIO.read(new File("res/textures/btn_start.png"));
-			btn_start[1] = ImageIO.read(new File("res/textures/btn_start_hover.png"));
-			
-        	player_bullet = ImageLoader.loadImage("res/textures/player_bullet.png");
-        	monster_bullet = ImageLoader.loadImage("res/textures/monster_bullet.png");
-        	
-			water = mapIcon.crop(width * 13, height * 12, width, height);
-			grass = mapIcon.crop(width * 2, height * 9, width, height);
-			wall = mapIcon.crop(width * 13, height * 17, width, height);
-			land = mapIcon.crop(width * 4, height * 0, width, height);
-			fire = mapIcon.crop(width * 13, height * 14, width, height);
-			flower = mapIcon.crop(width * 15, height * 11, width, height);
-			land_2 = mapIcon.crop(width * 5, height * 16, width, height);
-			land_3 = mapIcon.crop(width * 13, height * 15, width, height);
-			bi_ngo = mapIcon.crop(width * 7, height * 7, width, height);
-			cat = mapIcon.crop(width * 9, height * 0, width, height);
-			gach = mapIcon.crop(width * 7, height * 12, width, height);
-			gach_2 = mapIcon.crop(width * 15, height * 21, width, height);
-			grass_2 = mapIcon.crop(width * 4, height * 8, width, height);
-			xuong_rong = mapIcon.crop(width * 9, height * 8, width, height);
-
-			player_down = new BufferedImage[4];
-			player_up = new BufferedImage[4];
-			player_left = new BufferedImage[4];
-			player_right = new BufferedImage[4];
-			player_stand = new BufferedImage[4];
-
-			player_down[0] = charSpriteSheet.crop(0 * widthChar, 0 * heightChar, widthChar, heightChar);
-			player_down[1] = charSpriteSheet.crop(1 * widthChar, 0 * heightChar, widthChar, heightChar);
-			player_down[2] = charSpriteSheet.crop(2 * widthChar, 0 * heightChar, widthChar, heightChar);
-			player_down[3] = charSpriteSheet.crop(3 * widthChar, 0 * heightChar, widthChar, heightChar);
-			
-			player_left[0] = charSpriteSheet.crop(0 * widthChar, 1 * heightChar, widthChar, heightChar);
-			player_left[1] = charSpriteSheet.crop(1 * widthChar, 1 * heightChar, widthChar, heightChar);
-			player_left[2] = charSpriteSheet.crop(2 * widthChar, 1 * heightChar, widthChar, heightChar);
-			player_left[3] = charSpriteSheet.crop(3 * widthChar, 1 * heightChar, widthChar, heightChar);
-
-			player_right[0] = charSpriteSheet.crop(0 * widthChar, 2 * heightChar, widthChar, heightChar);
-			player_right[1] = charSpriteSheet.crop(1 * widthChar, 2 * heightChar, widthChar, heightChar);
-			player_right[2] = charSpriteSheet.crop(2 * widthChar, 2 * heightChar, widthChar, heightChar);
-			player_right[3] = charSpriteSheet.crop(3 * widthChar, 2 * heightChar, widthChar, heightChar);
-
-			player_up[0] = charSpriteSheet.crop(0 * widthChar, 3 * heightChar, widthChar, heightChar);
-			player_up[1] = charSpriteSheet.crop(1 * widthChar, 3 * heightChar, widthChar, heightChar);
-			player_up[2] = charSpriteSheet.crop(2 * widthChar, 3 * heightChar, widthChar, heightChar);
-			player_up[3] = charSpriteSheet.crop(3 * widthChar, 3 * heightChar, widthChar, heightChar);
-
-			player_stand[0] = charSpriteSheet.crop(0 * widthChar, 0 * heightChar, widthChar, heightChar);
-			player_stand[1] = charSpriteSheet.crop(0 * widthChar, 1 * heightChar, widthChar, heightChar);
-			player_stand[2] = charSpriteSheet.crop(0 * widthChar, 2 * heightChar, widthChar, heightChar);
-			player_stand[3] = charSpriteSheet.crop(0 * widthChar, 3 * heightChar, widthChar, heightChar);
-			
-	        zombie_down = new BufferedImage[2];
-	        zombie_down[0] 	= Monster.crop(width*12, height*8, width*2, height*2);
-			zombie_down[1] 	= Monster.crop(width*14, height*8, width*2, height*2);
-			
-			zombie1_down = new BufferedImage[2];
-			zombie1_up = new BufferedImage[2];
-			zombie1_left = new BufferedImage[2];
-			zombie1_right = new BufferedImage[2];
-
-			zombie1_down[0] 	= Monster.crop(width * 0, height * 8, width*2, height*2);
-			zombie1_down[1] 	= Monster.crop(width * 2, height * 8, width*2, height*2);
-	        zombie1_up[0]   	= Monster.crop(width * 0, height * 14, width*2, height*2);
-			zombie1_up[1]    = Monster.crop(width * 2, height * 14, width * 2, height * 2);
-			zombie1_right[0] = Monster.crop(width * 0, height * 12, width * 2, height * 2);
-			zombie1_right[1] = Monster.crop(width * 2, height * 12, width * 2, height * 2);
-			zombie1_left[0] 	= Monster.crop(width * 0, height * 10, width * 2, height * 2);
-			zombie1_left[1] 	= Monster.crop(width * 2, height * 10, width * 2, height * 2);
-
-			// Monster2: bộ xương (ô nhân vật ở x=96, y=128); hàng: xuống, trái, phải, lên
-			zombie2_down = monsterFrames(Monster, 96, 128);
-			zombie2_left = monsterFrames(Monster, 96, 160);
-			zombie2_right = monsterFrames(Monster, 96, 192);
-			zombie2_up = monsterFrames(Monster, 96, 224);
-
-			// Monster3: trùm minotaur tím (ô nhân vật ở x=288, y=0)
-			zombie3_down = monsterFrames(Monster, 288, 0);
-			zombie3_left = monsterFrames(Monster, 288, 32);
-			zombie3_right = monsterFrames(Monster, 288, 64);
-			zombie3_up = monsterFrames(Monster, 288, 96);
-		} catch (Exception e) {
-			e.printStackTrace();
+		if (!new File("res").isDirectory()) {
+			throw new IllegalStateException("Không thấy thư mục res/. Hãy chạy game từ thư mục gốc của dự án.");
 		}
+		try {
+			pixelFont = Font.createFont(Font.TRUETYPE_FONT, new File("res/ui/NormalFont.ttf"));
+		} catch (Exception e) {
+			pixelFont = new Font(Font.MONOSPACED, Font.BOLD, 12);
+		}
+	}
+
+	// ---------- nạp ảnh ----------
+
+	/** Ảnh gốc (chưa phóng) theo đường dẫn tương đối so với res/. */
+	public static BufferedImage img(String path) {
+		BufferedImage im = raw.get(path);
+		if (im == null) {
+			try {
+				im = ImageIO.read(new File("res/" + path));
+			} catch (IOException e) {
+				throw new IllegalStateException("Không đọc được res/" + path, e);
+			}
+			raw.put(path, im);
+		}
+		return im;
+	}
+
+	public static BufferedImage scale(BufferedImage src, int s) {
+		BufferedImage out = new BufferedImage(src.getWidth() * s, src.getHeight() * s, BufferedImage.TYPE_INT_ARGB);
+		for (int y = 0; y < out.getHeight(); y++)
+			for (int x = 0; x < out.getWidth(); x++)
+				out.setRGB(x, y, src.getRGB(x / s, y / s));
+		return out;
+	}
+
+	public static BufferedImage crop(BufferedImage sheet, int x, int y, int w, int h) {
+		return sheet.getSubimage(x, y, w, h);
+	}
+
+	/** Cắt `count` khung w*h liên tiếp trên hàng `row` (đơn vị pixel của hàng: y = row*h), rồi phóng s lần. */
+	public static BufferedImage[] frames(BufferedImage sheet, int w, int h, int row, int count, int s) {
+		BufferedImage[] out = new BufferedImage[count];
+		for (int i = 0; i < count; i++)
+			out[i] = scale(crop(sheet, i * w, row * h, w, h), s);
+		return out;
+	}
+
+	public static BufferedImage[] strip(String path, int w, int h, int count) {
+		return frames(img(path), w, h, 0, count, S);
+	}
+
+	public static BufferedImage flipH(BufferedImage src) {
+		BufferedImage out = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_ARGB);
+		for (int y = 0; y < src.getHeight(); y++)
+			for (int x = 0; x < src.getWidth(); x++)
+				out.setRGB(src.getWidth() - 1 - x, y, src.getRGB(x, y));
+		return out;
+	}
+
+	public static BufferedImage[] flipAll(BufferedImage[] in) {
+		BufferedImage[] out = new BufferedImage[in.length];
+		for (int i = 0; i < in.length; i++)
+			out[i] = flipH(in[i]);
+		return out;
+	}
+
+	/** Bản trắng toàn thân của ảnh (dùng cho hiệu ứng nháy khi trúng đòn). */
+	public static BufferedImage whiten(BufferedImage src) {
+		BufferedImage w = white.get(src);
+		if (w == null) {
+			w = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_ARGB);
+			for (int y = 0; y < src.getHeight(); y++)
+				for (int x = 0; x < src.getWidth(); x++) {
+					int p = src.getRGB(x, y);
+					w.setRGB(x, y, (p & 0xFF000000) | 0xFFFFFF);
+				}
+			white.put(src, w);
+		}
+		return w;
+	}
+
+	public static BufferedImage tint(BufferedImage src, float r, float g, float b) {
+		BufferedImage out = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_ARGB);
+		for (int y = 0; y < src.getHeight(); y++)
+			for (int x = 0; x < src.getWidth(); x++) {
+				int p = src.getRGB(x, y);
+				int a = p >>> 24;
+				int rr = Math.min(255, (int) (((p >> 16) & 255) * r));
+				int gg = Math.min(255, (int) (((p >> 8) & 255) * g));
+				int bb = Math.min(255, (int) ((p & 255) * b));
+				out.setRGB(x, y, (a << 24) | (rr << 16) | (gg << 8) | bb);
+			}
+		return out;
+	}
+
+	// ---------- tile ----------
+
+	/** Ô tile 16x16 tại (cột, hàng) của tileset `sheet` (Floor, Nature, Water...), phóng thành 32x32. */
+	public static BufferedImage tile(String sheet, int col, int row) {
+		return scale(crop(img("tiles/" + sheet + ".png"), col * 16, row * 16, 16, 16), S);
+	}
+
+	/** Khối 2x2 ô tile (32x32 px gốc) bắt đầu tại (cột, hàng), phóng thành 64x64. */
+	public static BufferedImage tile2(String sheet, int col, int row) {
+		return scale(crop(img("tiles/" + sheet + ".png"), col * 16, row * 16, 32, 32), S);
+	}
+
+	public static BufferedImage over(BufferedImage base, BufferedImage top) {
+		BufferedImage out = new BufferedImage(base.getWidth(), base.getHeight(), BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = out.createGraphics();
+		g.drawImage(base, 0, 0, null);
+		g.drawImage(top, 0, 0, null);
+		g.dispose();
+		return out;
+	}
+
+	// ---------- nhân vật ----------
+
+	/** [hướng][4 khung] bước đi của ninja. */
+	/** Sheet 4x4: mỗi CỘT là một hướng (xuống, lên, trái, phải), mỗi HÀNG là một khung bước. */
+	private static BufferedImage[] column(BufferedImage sheet, int d) {
+		BufferedImage[] o = new BufferedImage[4];
+		for (int r = 0; r < 4; r++)
+			o[r] = scale(crop(sheet, d * 16, r * 16, 16, 16), S);
+		return o;
+	}
+
+	public static BufferedImage[][] playerWalk(int skin) {
+		BufferedImage sheet = img("actors/player/" + SKINS[skin] + "/Walk.png");
+		BufferedImage[][] out = new BufferedImage[4][];
+		for (int d = 0; d < 4; d++)
+			out[d] = column(sheet, d);
+		return out;
+	}
+
+	/** [hướng] tư thế đứng yên. */
+	public static BufferedImage[] playerIdle(int skin) {
+		BufferedImage[][] w = playerWalk(skin);
+		return new BufferedImage[] { w[DOWN][0], w[UP][0], w[LEFT][0], w[RIGHT][0] };
+	}
+
+	public static BufferedImage playerDead(int skin) {
+		return scale(img("actors/player/" + SKINS[skin] + "/Dead.png"), S);
+	}
+
+	public static BufferedImage face(int skin) {
+		return scale(img("actors/player/" + SKINS[skin] + "/Faceset.png"), S);
+	}
+
+	/** [hướng][4 khung] của quái trong res/actors/monster/<name>.png (sheet 64x64). */
+	public static BufferedImage[][] monster(String name) {
+		BufferedImage[][] m = monsters.get(name);
+		if (m == null) {
+			BufferedImage sheet = img("actors/monster/" + name + ".png");
+			m = new BufferedImage[4][];
+			for (int d = 0; d < 4; d++)
+				m[d] = column(sheet, d);
+			monsters.put(name, m);
+		}
+		return m;
+	}
+
+	// ---------- font ----------
+
+	/** Font pixel của gói (chỉ có chữ không dấu và số). */
+	public static Font pixel(float size) {
+		return pixelFont.deriveFont(size);
+	}
+
+	/** Font hệ thống cho chữ tiếng Việt có dấu. */
+	public static Font ui(int style, float size) {
+		return new Font("Dialog", style, Math.round(size)).deriveFont(size);
 	}
 }
