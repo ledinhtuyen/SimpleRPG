@@ -290,13 +290,24 @@ class PlayScreen {
       case 'FIGHT': if (this.waveDone()) this.waveCleared(); break;
       case 'BREAK': if (this.stateTicks > 90) this.startWave(this.wave + 1); break;
       case 'CLEARED':
-        if (p.x > world.level.exitC * T + 6) { this.state = 'FADEOUT'; this.stateTicks = 0; }
+        if (p.x > world.level.exitC * T + 6) {
+          this.state = 'FADEOUT'; this.stateTicks = 0;
+          world.level.exitOpen = false; this.gateFx();   // cổng đóng sập lại sau lưng
+        }
         break;
       case 'FADEOUT':
         this.fade = Math.min(60, this.stateTicks * 2);
         if (this.stateTicks >= 30) this.nextStage();
         break;
     }
+  }
+
+  /** Khói + rung + tiếng khi cổng mở/đóng. */
+  gateFx() {
+    const lv = this.world.level, x = lv.exitC * T + T / 2;
+    for (let r = lv.exitR0; r <= lv.exitR1; r += 2) this.world.effect('SMOKE', x - 10, (r + 0.5) * T);
+    this.world.shake = 10;
+    Audio_.play('bounce');
   }
 
   waveDone() {
@@ -343,6 +354,7 @@ class PlayScreen {
     }
     this.state = 'CLEARED'; this.stateTicks = 0;
     this.world.level.exitOpen = true;
+    this.gateFx();
     Audio_.play('stage_clear');
     const seconds = Math.floor(this.stageTicks / 60);
     const bonus = 150 + Math.max(0, 150 - seconds) * 3;

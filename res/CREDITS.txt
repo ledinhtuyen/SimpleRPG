@@ -1,3 +1,5 @@
 Tile map (res/maps/ninjachip.png) được ghép từ gói "Ninja Adventure - Asset Pack"
 của pixel-boy (https://pixel-boy.itch.io/ninja-adventure-asset-pack), giấy phép CC0 1.0.
 Cách tạo lại: python3 tools/mkatlas.py <thư mục gói đã giải nén> res/maps/ninjachip.png
+
+tiles/GateBars.png: cánh cổng sắt cắt từ Backgrounds/Tilesets/TilesetTemple.png (Ninja Adventure Asset Pack, CC0).

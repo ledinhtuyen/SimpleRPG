@@ -83,6 +83,7 @@ public class World {
 	public void update() {
 		if (shake > 0)
 			shake--;
+		level.update();
 		player.update(this);
 		for (int i = 0; i < mobs.size(); i++)
 			mobs.get(i).update(this);

@@ -134,6 +134,8 @@ public class PlayScreen extends Screen {
 			if (p.x > world.level.exitC * Level.T + 6) {
 				state = State.FADEOUT;
 				stateTicks = 0;
+				world.level.exitOpen = false; // cổng đóng sập lại sau lưng
+				gateFx();
 			}
 			break;
 		case FADEOUT:
@@ -142,6 +144,16 @@ public class PlayScreen extends Screen {
 				nextStage();
 			break;
 		}
+	}
+
+	/** Khói + rung + tiếng khi cổng mở/đóng. */
+	private void gateFx() {
+		Level lv = world.level;
+		double x = lv.exitC * Level.T + Level.T / 2.0;
+		for (int r = lv.exitR0; r <= lv.exitR1; r += 2)
+			world.effect(Effect.Kind.SMOKE, x - 10, (r + 0.5) * Level.T);
+		world.shake = 10;
+		Audio.play("bounce");
 	}
 
 	/** Số quái đã xuất hiện trong đợt hiện tại (dùng tính 70%). */
@@ -207,6 +219,7 @@ public class PlayScreen extends Screen {
 		state = State.CLEARED;
 		stateTicks = 0;
 		world.level.exitOpen = true;
+		gateFx();
 		Audio.play("stage_clear");
 		int seconds = stageTicks / 60;
 		int bonus = 150 + Math.max(0, 150 - seconds) * 3;

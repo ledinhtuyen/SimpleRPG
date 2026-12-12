@@ -12,19 +12,28 @@ class Level {
     this.startC = 3; this.startR = 10;
     this.exitC = COLS - 1; this.exitR0 = 8; this.exitR1 = 11;
     this.exitOpen = false;
+    this.openness = 0;       // 0 = cổng đóng kín, 1 = mở hẳn (hoạt ảnh)
     this.gateClosed = null;
   }
+  /** Chạy hoạt ảnh mở/đóng cổng mỗi tick. */
+  update() {
+    const target = this.exitOpen ? 1 : 0;
+    if (this.openness < target) this.openness = Math.min(target, this.openness + 1 / 40);
+    else if (this.openness > target) this.openness = Math.max(target, this.openness - 1 / 30);
+  }
+  /** Cổng chặn đường khi chưa mở đủ rộng. */
+  gateBlocking() { return this.openness < 0.6; }
   isSolidCell(c, r) {
     if (c < 0 || r < 0 || c >= this.cols || r >= this.rows) return true;
     const t = this.type[c][r];
     if (t === TYPE_OBSTACLE || t === TYPE_WALL) return true;
-    return c === this.exitC && r >= this.exitR0 && r <= this.exitR1 && !this.exitOpen;
+    return c === this.exitC && r >= this.exitR0 && r <= this.exitR1 && this.gateBlocking();
   }
   solidAt(px, py) { return this.isSolidCell(Math.floor(px / T), Math.floor(py / T)); }
   wallAt(px, py) {
     const c = Math.floor(px / T), r = Math.floor(py / T);
     if (c < 0 || r < 0 || c >= this.cols || r >= this.rows) return true;
-    return this.type[c][r] === TYPE_WALL || (c === this.exitC && r >= this.exitR0 && r <= this.exitR1 && !this.exitOpen);
+    return this.type[c][r] === TYPE_WALL || (c === this.exitC && r >= this.exitR0 && r <= this.exitR1 && this.gateBlocking());
   }
   wallBlocked(cx, cy, hw, hh) {
     return this.wallAt(cx - hw, cy - hh) || this.wallAt(cx + hw, cy - hh) || this.wallAt(cx - hw, cy + hh) || this.wallAt(cx + hw, cy + hh);
@@ -46,40 +55,55 @@ class Level {
     g.textAlign = 'left'; g.fillStyle = color; g.fillText(text, W - w - 32, y + 17);
   }
 
+  /** Hai cánh cổng sắt (lấy từ TilesetTemple): [cánh trên, cánh dưới], mỗi cánh 32x64. */
+  static leaves() {
+    return Assets.cached('gateLeaves', () => {
+      const sheet = Assets.img('tiles/GateBars.png');
+      return [Assets.crop(sheet, 5, 1, 16, 32, S), Assets.crop(sheet, 32, 1, 16, 32, S)];
+    });
+  }
+
   render(g, offY) {
     g.drawImage(this.image, 0, offY);
     const t = performance.now() / 1000;
     const gx = this.exitC * T, gy = offY + this.exitR0 * T, gh = (this.exitR1 - this.exitR0 + 1) * T;
-    // --- cổng VÀO: bệ xanh nơi xuất phát + khung xanh ở tường trái ---
+    const VOID = 'rgb(17,34,34)';
+    // --- cổng VÀO: cửa vòm tối ở tường trái + bệ sáng dưới chân nhân vật ---
+    const ey = offY + (this.startR - 1) * T;
+    g.fillStyle = VOID; g.fillRect(0, ey, T, 3 * T);
+    g.strokeStyle = 'rgba(140,215,255,0.9)'; g.lineWidth = 2; g.strokeRect(1, ey + 1, T - 2, 3 * T - 2);
     const sx = this.startC * T + T / 2, sy = offY + this.startR * T + T / 2;
-    g.save();
     g.strokeStyle = 'rgba(110,200,255,' + (0.45 + 0.25 * Math.sin(t * 3)).toFixed(2) + ')';
-    g.lineWidth = 3;
-    g.beginPath(); g.ellipse(sx, sy + 8, 26, 12, 0, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = 'rgba(80,170,255,0.45)';
-    g.fillRect(0, offY + (this.startR - 1) * T, T, 3 * T);
-    g.strokeStyle = 'rgb(140,215,255)'; g.lineWidth = 2;
-    g.strokeRect(1, offY + (this.startR - 1) * T + 1, T - 2, 3 * T - 2);
-    g.restore();
-    Ui.shadowText(g, 'VÀO', 2, offY + this.startR * T + 5, Ui.font(true, 13), 'rgb(220,245,255)');
-    // --- cổng RA ---
-    if (!this.exitOpen && this.gateClosed) {
-      for (let r = this.exitR0; r <= this.exitR1; r++) g.drawImage(this.gateClosed, this.exitC * T, offY + r * T);
-      g.fillStyle = 'rgba(255,60,60,0.38)'; g.fillRect(gx, gy, T, gh);
-      g.strokeStyle = 'rgb(255,110,110)'; g.lineWidth = 2; g.strokeRect(gx + 1, gy + 1, T - 2, gh - 2);
-      Ui.shadowText(g, 'KHÓA', gx + 1, gy + gh / 2 + 5, Ui.font(true, 13), 'rgb(255,220,220)');
+    g.lineWidth = 3; g.beginPath(); g.ellipse(sx, sy + 8, 26, 12, 0, 0, Math.PI * 2); g.stroke();
+    Ui.shadowText(g, 'VÀO', 2, ey + 3 * T / 2 + 5, Ui.font(true, 13), 'rgb(220,245,255)');
+
+    // --- cổng RA: ô tối + hai cánh cổng sắt trượt lên/xuống ---
+    const p = this.openness, e = p * p * (3 - 2 * p), slide = e * (gh / 2);
+    g.fillStyle = VOID; g.fillRect(gx, gy, T, gh);
+    if (p > 0) {
+      g.fillStyle = 'rgba(90,255,140,' + (0.10 * Math.min(1, p * 2) + 0.06 * Math.sin(t * 5)).toFixed(3) + ')';
+      g.fillRect(gx, gy, T, gh);
+    }
+    if (p < 1) {
+      const lv = Level.leaves();
+      g.save(); g.beginPath(); g.rect(gx, gy, T, gh); g.clip();
+      g.drawImage(lv[0], gx, gy - slide);
+      g.drawImage(lv[1], gx, gy + gh / 2 + slide);
+      g.restore();
+    }
+    g.strokeStyle = this.exitOpen ? 'rgb(140,255,170)' : 'rgb(255,110,110)'; g.lineWidth = 2;
+    g.strokeRect(gx + 1, gy + 1, T - 2, gh - 2);
+    if (!this.exitOpen) {
       this.tag(g, 'CỔNG RA (khóa)', gy - 22, 'rgb(255,170,170)');
     } else {
-      const pulse = 0.28 + 0.2 * Math.sin(t * 5);
-      g.fillStyle = 'rgba(90,255,140,' + pulse.toFixed(2) + ')'; g.fillRect(gx, gy, T, gh);
-      g.strokeStyle = 'rgb(140,255,170)'; g.lineWidth = 2; g.strokeRect(gx + 1, gy + 1, T - 2, gh - 2);
-      Ui.shadowText(g, 'RA', gx + 6, gy + gh / 2 + 5, Ui.font(true, 14), '#fff');
       this.tag(g, 'CỔNG RA - đi vào đây!', gy - 22, 'rgb(170,255,190)');
-      const cy = gy + gh / 2;
-      for (let i = 0; i < 4; i++) {
-        const x = gx - 28 - i * 30 + ((t * 40) % 30);
-        g.fillStyle = 'rgba(120,255,160,' + (0.9 - i * 0.2).toFixed(2) + ')';
-        g.beginPath(); g.moveTo(x, cy - 10); g.lineTo(x + 14, cy); g.lineTo(x, cy + 10); g.closePath(); g.fill();
+      if (p > 0.8) {
+        const cy = gy + gh / 2;
+        for (let i = 0; i < 4; i++) {
+          const x = gx - 28 - i * 30 + ((t * 40) % 30);
+          g.fillStyle = 'rgba(120,255,160,' + (0.9 - i * 0.2).toFixed(2) + ')';
+          g.beginPath(); g.moveTo(x, cy - 10); g.lineTo(x + 14, cy); g.lineTo(x, cy + 10); g.closePath(); g.fill();
+        }
       }
     }
   }
@@ -338,6 +362,7 @@ class World {
 
   update() {
     if (this.shake > 0) this.shake--;
+    this.level.update();
     this.player.update(this);
     for (let i = 0; i < this.mobs.length; i++) this.mobs[i].update(this);
     for (let i = 0; i < this.projectiles.length; i++) this.projectiles[i].update(this);
