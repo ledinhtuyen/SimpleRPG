@@ -130,11 +130,14 @@ const Assets = {
     return c;
   },
 
+  /** Sheet nhân vật/quái 4x4: mỗi CỘT là một hướng (xuống, lên, trái, phải), mỗi HÀNG là một khung bước. */
+  column(sheet, d) { const o = []; for (let r = 0; r < 4; r++) o.push(this.crop(sheet, d * 16, r * 16, 16, 16, S)); return o; },
+
   playerWalk(skin) {
     return this.cached('walk' + skin, () => {
       const sheet = this.img('actors/player/' + SKINS[skin] + '/Walk.png');
       const out = [];
-      for (let d = 0; d < 4; d++) out.push(this.frames(sheet, 16, 16, d, 4, S));
+      for (let d = 0; d < 4; d++) out.push(this.column(sheet, d));
       return out;
     });
   },
@@ -148,7 +151,7 @@ const Assets = {
     return this.cached('mon' + name, () => {
       const sheet = this.img('actors/monster/' + name + '.png');
       const out = [];
-      for (let d = 0; d < 4; d++) out.push(this.frames(sheet, 16, 16, d, 4, S));
+      for (let d = 0; d < 4; d++) out.push(this.column(sheet, d));
       return out;
     });
   },

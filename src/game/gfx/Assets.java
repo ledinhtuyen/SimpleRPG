@@ -148,11 +148,19 @@ public final class Assets {
 	// ---------- nhân vật ----------
 
 	/** [hướng][4 khung] bước đi của ninja. */
+	/** Sheet 4x4: mỗi CỘT là một hướng (xuống, lên, trái, phải), mỗi HÀNG là một khung bước. */
+	private static BufferedImage[] column(BufferedImage sheet, int d) {
+		BufferedImage[] o = new BufferedImage[4];
+		for (int r = 0; r < 4; r++)
+			o[r] = scale(crop(sheet, d * 16, r * 16, 16, 16), S);
+		return o;
+	}
+
 	public static BufferedImage[][] playerWalk(int skin) {
 		BufferedImage sheet = img("actors/player/" + SKINS[skin] + "/Walk.png");
 		BufferedImage[][] out = new BufferedImage[4][];
 		for (int d = 0; d < 4; d++)
-			out[d] = frames(sheet, 16, 16, d, 4, S);
+			out[d] = column(sheet, d);
 		return out;
 	}
 
@@ -177,7 +185,7 @@ public final class Assets {
 			BufferedImage sheet = img("actors/monster/" + name + ".png");
 			m = new BufferedImage[4][];
 			for (int d = 0; d < 4; d++)
-				m[d] = frames(sheet, 16, 16, d, 4, S);
+				m[d] = column(sheet, d);
 			monsters.put(name, m);
 		}
 		return m;
