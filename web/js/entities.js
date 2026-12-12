@@ -245,7 +245,7 @@ class Enemy extends Mob {
     this.stateTimer = 30 + Math.floor(Math.random() * 40);
     this.tick = 0; this.animTick = 0; this.facing = DOWN; this.moving = false;
     this.faceHold = 0; this.walkDist = 0; this.los = true;
-    this.state = 0; this.dirX = 0; this.dirY = 0; this.wanderTimer = 0; this.bounce = 0; this.leap = false;
+    this.state = 0; this.dirX = 0; this.dirY = 0; this.wanderTimer = 0; this.bounce = 0; this.leap = false; this.hunt = false;
     this.skill = type.skill; this.skillCd = 100 + Math.floor(Math.random() * 140);
     this.retaliateCd = 0; this.castPhase = -1; this.castTimer = 0; this.castTotal = 1; this.aimX = 0; this.aimY = 0;
   }
@@ -317,7 +317,7 @@ class Enemy extends Mob {
         break;
       case 'SUMMON':
         Audio_.play('boss_roar');
-        if (w.liveMobs() < 30) for (let s = -1; s <= 1; s += 2) {
+        if (w.liveMobs() < 60) for (let s = -1; s <= 1; s += 2) {
           const e = new Enemy(EnemyType.BAT, this.x + s * 26, this.y + 6);
           w.effect('SMOKE', e.x, e.y); w.mobs.push(e);
         }
@@ -372,7 +372,7 @@ class Enemy extends Mob {
 
     switch (type.ai) {
       case AI.CHASER:
-        if (p.alive && (dist < 260 || (fd >= 0 && fd <= 30))) { vx = mx * type.speed * 0.6; vy = my * type.speed * 0.6; }   // tiến chậm, không lao vào
+        if (p.alive && (this.hunt || dist < 260 || (fd >= 0 && fd <= 30))) { const k = this.hunt ? 0.85 : 0.6; vx = mx * type.speed * k; vy = my * type.speed * k; }   // tiến chậm, không lao vào
         else { this.wander(w); vx = this.dirX * type.speed * 0.5; vy = this.dirY * type.speed * 0.5; }
         break;
       case AI.FLYER: {
@@ -423,7 +423,7 @@ class Enemy extends Mob {
       case AI.CHARGER:
         this.stateTimer--;
         if (this.state === REST) {
-          if (p.alive && (dist < 330 || (fd >= 0 && fd <= 30))) { vx = mx * type.speed * 0.8; vy = my * type.speed * 0.8; }
+          if (p.alive && (this.hunt || dist < 330 || (fd >= 0 && fd <= 30))) { vx = mx * type.speed * 0.8; vy = my * type.speed * 0.8; }
           if (dist < 250 && this.stateTimer <= 0 && p.alive && this.los) { this.state = WINDUP; this.stateTimer = 38; Audio_.play('alert'); }
         } else if (this.state === WINDUP) {
           this.dirX = ux; this.dirY = uy;
@@ -744,7 +744,7 @@ class Player extends Entity {
         else { aimX = FACE_DIRS[this.facing][0]; aimY = FACE_DIRS[this.facing][1]; }
       }
     } else if (inp.mouseDown) {
-      firing = true; aimX = inp.mouseX - this.x; aimY = inp.mouseY - HUD_H - this.y;
+      firing = true; aimX = inp.mouseX + w.camX - this.x; aimY = inp.mouseY - HUD_H + w.camY - this.y;
     }
 
     // Hướng nhìn đi theo bước chân: đang đi thì quay theo hướng đi (lên/xuống/trái/phải),

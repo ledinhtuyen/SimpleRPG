@@ -422,25 +422,42 @@ class PlayScreen {
     const world = this.world, def = this.def;
     this.wave = i; this.state = 'FIGHT'; this.stateTicks = 0;
     const last = i === def.waves.length - 1;
-    const count = def.waves[i];
+    const count = Math.round(def.waves[i] * 1.5);
     Audio_.play('alert');
     this.showBanner('Đợt ' + (i + 1) + '/' + def.waves.length, '', 90);
 
-    const cells = LevelGenerator.openCells(world.level, 8);
-    shuffle(cells, world.rnd);
-    const placed = [];
-    for (const c of cells) {
-      if (placed.length >= count) break;
-      const px = c[0] * T + T / 2, py = c[1] * T + T / 2;
-      if (Math.hypot(px - world.player.x, py - world.player.y) < 280) continue;
-      if (placed.some(o => Math.hypot(o[0] - px, o[1] - py) < 70)) continue;
-      placed.push([px, py]);
-      const t = def.roster[world.rnd.nextInt(def.roster.length)];
-      world.mobs.push(new Enemy(t, px, py));
-      world.effect('SMOKE', px, py);
+    // Bầy quái kéo ra từ bóng tối: chia thành nhiều đàn, mỗi đàn gồm phần lớn cùng một loại,
+    // xuất hiện ngoài vùng sáng quanh người chơi rồi đồng loạt dồn tới.
+    const px0 = world.player.x, py0 = world.player.y;
+    const all = LevelGenerator.openCells(world.level, 1).map(c => [c[0] * T + T / 2, c[1] * T + T / 2]);
+    let ring = all.filter(c => { const d = Math.hypot(c[0] - px0, c[1] - py0); return d >= 400 && d <= 700; });
+    if (ring.length < 60) ring = all.filter(c => Math.hypot(c[0] - px0, c[1] - py0) >= 300);
+    shuffle(ring, world.rnd);
+    const size = 9, nPacks = Math.max(1, Math.ceil(count / size));
+    const centers = [];
+    for (const c of ring) {
+      if (centers.length >= nPacks) break;
+      if (centers.every(o => Math.hypot(o[0] - c[0], o[1] - c[1]) > 220)) centers.push(c);
     }
+    for (const c of ring) if (centers.length < nPacks) centers.push(c);   // map chật: cho phép đàn gần nhau
+    let left = count;
+    centers.forEach((ctr, i) => {
+      const packType = def.roster[world.rnd.nextInt(def.roster.length)];
+      const near = all.filter(c => Math.hypot(c[0] - ctr[0], c[1] - ctr[1]) < 90);
+      shuffle(near, world.rnd);
+      const placed = [];
+      for (const c of near) {
+        if (left <= 0 || placed.length >= Math.ceil(count / nPacks)) break;
+        if (placed.some(o => Math.hypot(o[0] - c[0], o[1] - c[1]) < 26)) continue;
+        placed.push(c); left--;
+        const t = world.rnd.nextDouble() < 0.75 ? packType : def.roster[world.rnd.nextInt(def.roster.length)];
+        const e = new Enemy(t, c[0], c[1]);
+        e.hunt = true;
+        world.mobs.push(e);
+      }
+    });
     if (last && def.boss !== 'NONE') {
-      const bx = 27 * T, by = 10 * T;
+      const bx = world.level.arenaC * T, by = world.level.arenaR * T;
       const boss = def.boss === 'GIANT_SLIME' ? new GiantSlime(bx, by) : new RedSamurai(bx, by);
       world.mobs.push(boss);
       world.effect('SMOKE', bx, by);
@@ -463,7 +480,7 @@ class PlayScreen {
     const seconds = Math.floor(this.stageTicks / 60);
     const bonus = 150 + Math.max(0, 150 - seconds) * 3;
     this.run.score += bonus;
-    this.showBanner('Cổng đã mở!', 'Thưởng ải +' + bonus + '  -  chạy sang phải  >>', 210);
+    this.showBanner('Cổng đã mở!', 'Thưởng ải +' + bonus + '  -  tự tìm đường ra trong bóng tối!', 210);
   }
 
   nextStage() {
@@ -479,8 +496,6 @@ class PlayScreen {
     this.renderHud(g);
     this.renderBossBar(g);
     this.renderBanner(g);
-    if (this.state === 'CLEARED' && Math.floor(this.stateTicks / 25) % 2 === 0)
-      Ui.shadowText(g, '>>', W - 70, HUD_H + 10 * T + 8, Ui.pixel(40), GOLD);
     if (this.fade > 0) { g.fillStyle = 'rgba(0,0,0,' + Math.min(1, this.fade / 60).toFixed(3) + ')'; g.fillRect(0, 0, W, H); }
 
     if (this.codex) { this.codex.render(g); return; }

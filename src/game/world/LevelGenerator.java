@@ -15,6 +15,10 @@ public class LevelGenerator {
 		Level lv = new Level();
 		Random rnd = new Random(seed);
 		int C = lv.cols, R = lv.rows;
+		// cổng vào / cổng ra ở hàng ngẫu nhiên: người chơi phải tự mò tìm lối ra trong bóng tối
+		lv.startR = 6 + rnd.nextInt(R - 12);
+		lv.exitR0 = 6 + rnd.nextInt(R - 14);
+		lv.exitR1 = lv.exitR0 + 3;
 
 		// 1. Rải ngẫu nhiên, làm mịn bằng automata
 		boolean[][] solid = new boolean[C][R];
@@ -40,11 +44,14 @@ public class LevelGenerator {
 		clear(solid, 1, lv.startR - 3, 6, lv.startR + 3);
 		clear(solid, C - 7, lv.exitR0 - 2, C - 2, lv.exitR1 + 2);
 		if (arena)
-			clear(solid, 11, 4, 28, 15);
+			clear(solid, 28, 12, 52, 31);
 
 		// 3. Đào đường nối xuất phát -> cổng nếu bị chặn
 		if (!reachable(solid, lv.startC, lv.startR, C - 3, lv.exitR0 + 1))
 			carve(solid, rnd, lv.startC, lv.startR, C - 3, lv.exitR0 + 1);
+
+		if (arena && !reachable(solid, lv.startC, lv.startR, lv.arenaC, lv.arenaR))
+			carve(solid, rnd, lv.startC, lv.startR, lv.arenaC, lv.arenaR);
 
 		// 4. Lấp các ô trống không với tới được
 		boolean[][] seen = flood(solid, lv.startC, lv.startR);
@@ -93,7 +100,7 @@ public class LevelGenerator {
 			for (int r = 1; r < R - 1; r++) {
 				if (lv.type[c][r] != Level.GROUND)
 					continue;
-				boolean safe = c <= 6 || c >= C - 7 || (arena && c >= 11 && c <= 28 && r >= 4 && r <= 15);
+				boolean safe = c <= 6 || c >= C - 7 || (arena && c >= 28 && c <= 52 && r >= 12 && r <= 31);
 				if (!safe && th.hazard != null && rnd.nextDouble() < th.hazardDensity) {
 					lv.type[c][r] = Level.HAZARD;
 					g.drawImage(th.hazard, c * Level.T, r * Level.T, null);

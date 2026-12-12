@@ -130,7 +130,7 @@ public class Player extends Entity {
 
 		// Ném phi tiêu về phía con trỏ
 		boolean firing = in.mouseDown;
-		double aimX = in.mouseX - x, aimY = in.mouseY - Config.HUD_H - y;
+		double aimX = in.mouseX + w.camX - x, aimY = in.mouseY - Config.HUD_H + w.camY - y;
 
 		// Hướng nhìn đi theo bước chân: đang đi thì quay theo hướng đi (lên/xuống/trái/phải),
 		// chỉ quay theo hướng ngắm khi đứng yên.

@@ -29,6 +29,8 @@ public class Enemy extends Mob {
 	private int wanderTimer;
 	private double bounce;
 	private boolean leap;
+	/** Quái trong bầy: luôn lần theo đường tới người chơi dù ở rất xa (ngoài vùng sáng). */
+	public boolean hunt;
 
 	private static final int REST = 0, ACT = 1, WINDUP = 2, DIZZY = 3;
 
@@ -102,9 +104,10 @@ public class Enemy extends Mob {
 		switch (type.ai) {
 		case CHASER:
 			// lính bộ binh: chậm rãi tiến lại gần, không lao vào
-			if (p.alive && (dist < 260 || (fd >= 0 && fd <= 30))) {
-				vx = mx * type.speed * 0.6;
-				vy = my * type.speed * 0.6;
+			if (p.alive && (hunt || dist < 260 || (fd >= 0 && fd <= 30))) {
+				double k = hunt ? 0.85 : 0.6;
+				vx = mx * type.speed * k;
+				vy = my * type.speed * k;
 			} else {
 				wander(w);
 				vx = dirX * type.speed * 0.5;
@@ -188,7 +191,7 @@ public class Enemy extends Mob {
 		case CHARGER:
 			stateTimer--;
 			if (state == REST) {
-				if (p.alive && (dist < 330 || (fd >= 0 && fd <= 30))) {
+				if (p.alive && (hunt || dist < 330 || (fd >= 0 && fd <= 30))) {
 					vx = mx * type.speed * 0.8;
 					vy = my * type.speed * 0.8;
 				}
@@ -344,7 +347,7 @@ public class Enemy extends Mob {
 			break;
 		case SUMMON:
 			Audio.play("boss_roar");
-			if (w.liveMobs() < 30) {
+			if (w.liveMobs() < 60) {
 				for (int s = -1; s <= 1; s += 2) {
 					Enemy e = new Enemy(EnemyType.BAT, x + s * 26, y + 6);
 					w.effect(Effect.Kind.SMOKE, e.x, e.y);

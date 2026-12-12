@@ -9,8 +9,9 @@ class Level {
     this.type = [];
     for (let c = 0; c < COLS; c++) this.type.push(new Array(ROWS).fill(TYPE_GROUND));
     this.image = null;
-    this.startC = 3; this.startR = 10;
-    this.exitC = COLS - 1; this.exitR0 = 8; this.exitR1 = 11;
+    this.startC = 3; this.startR = 22;                 // startR / exitR0 do bộ sinh bản đồ chọn ngẫu nhiên
+    this.exitC = COLS - 1; this.exitR0 = 20; this.exitR1 = 23;
+    this.arenaC = COLS / 2; this.arenaR = ROWS / 2;    // tâm đấu trường (nơi trùm xuất hiện)
     this.exitOpen = false;
     this.openness = 0;       // 0 = cổng đóng kín, 1 = mở hẳn (hoạt ảnh)
     this.gateClosed = null;
@@ -47,14 +48,6 @@ class Level {
   }
   startX() { return this.startC * T + T / 2; }
   startY() { return this.startR * T + T / 2; }
-  tag(g, text, y, color) {
-    g.font = Ui.font(true, 15);
-    const w = g.measureText(text).width + 16;
-    Ui.rr(g, W - w - 40, y, w, 24, 8); g.fillStyle = 'rgba(10,8,20,0.85)'; g.fill();
-    g.strokeStyle = color; g.lineWidth = 1.5; g.stroke();
-    g.textAlign = 'left'; g.fillStyle = color; g.fillText(text, W - w - 32, y + 17);
-  }
-
   /** Hai cánh cổng sắt (lấy từ TilesetTemple): [cánh trên, cánh dưới], mỗi cánh 32x64. */
   static leaves() {
     return Assets.cached('gateLeaves', () => {
@@ -64,7 +57,7 @@ class Level {
   }
 
   render(g, offY) {
-    g.drawImage(this.image, 0, offY);
+    g.drawImage(this.image, 0, offY);   // (camera đã dịch sẵn; chỉ phần trong màn hình mới thật sự được vẽ)
     const t = performance.now() / 1000;
     const gx = this.exitC * T, gy = offY + this.exitR0 * T, gh = (this.exitR1 - this.exitR0 + 1) * T;
     const VOID = 'rgb(17,34,34)';
@@ -93,19 +86,6 @@ class Level {
     }
     g.strokeStyle = this.exitOpen ? 'rgb(140,255,170)' : 'rgb(255,110,110)'; g.lineWidth = 2;
     g.strokeRect(gx + 1, gy + 1, T - 2, gh - 2);
-    if (!this.exitOpen) {
-      this.tag(g, 'CỔNG RA (khóa)', gy - 22, 'rgb(255,170,170)');
-    } else {
-      this.tag(g, 'CỔNG RA - đi vào đây!', gy - 22, 'rgb(170,255,190)');
-      if (p > 0.8) {
-        const cy = gy + gh / 2;
-        for (let i = 0; i < 4; i++) {
-          const x = gx - 28 - i * 30 + ((t * 40) % 30);
-          g.fillStyle = 'rgba(120,255,160,' + (0.9 - i * 0.2).toFixed(2) + ')';
-          g.beginPath(); g.moveTo(x, cy - 10); g.lineTo(x + 14, cy); g.lineTo(x, cy + 10); g.closePath(); g.fill();
-        }
-      }
-    }
   }
 }
 
@@ -115,6 +95,9 @@ const LevelGenerator = {
     const lv = new Level();
     const rnd = new Rand(seed);
     const C = lv.cols, R = lv.rows;
+    // cổng vào / cổng ra ở hàng ngẫu nhiên: người chơi phải tự mò tìm lối ra trong bóng tối
+    lv.startR = 6 + rnd.nextInt(R - 12);
+    lv.exitR0 = 6 + rnd.nextInt(R - 14); lv.exitR1 = lv.exitR0 + 3;
     const grid = () => { const a = []; for (let c = 0; c < C; c++) a.push(new Array(R).fill(false)); return a; };
 
     let solid = grid();
@@ -133,10 +116,13 @@ const LevelGenerator = {
 
     this.clear(solid, 1, lv.startR - 3, 6, lv.startR + 3);
     this.clear(solid, C - 7, lv.exitR0 - 2, C - 2, lv.exitR1 + 2);
-    if (arena) this.clear(solid, 11, 4, 28, 15);
+    if (arena) this.clear(solid, 28, 12, 52, 31);
 
     if (!this.flood(solid, lv.startC, lv.startR)[C - 3][lv.exitR0 + 1])
       this.carve(solid, rnd, lv.startC, lv.startR, C - 3, lv.exitR0 + 1);
+
+    if (arena && !this.flood(solid, lv.startC, lv.startR)[lv.arenaC][lv.arenaR])
+      this.carve(solid, rnd, lv.startC, lv.startR, lv.arenaC, lv.arenaR);
 
     const seen = this.flood(solid, lv.startC, lv.startR);
     for (let c = 1; c < C - 1; c++) for (let r = 1; r < R - 1; r++)
@@ -167,7 +153,7 @@ const LevelGenerator = {
 
     for (let c = 1; c < C - 1; c++) for (let r = 1; r < R - 1; r++) {
       if (lv.type[c][r] !== TYPE_GROUND) continue;
-      const safe = c <= 6 || c >= C - 7 || (arena && c >= 11 && c <= 28 && r >= 4 && r <= 15);
+      const safe = c <= 6 || c >= C - 7 || (arena && c >= 28 && c <= 52 && r >= 12 && r <= 31);
       if (!safe && th.hazard && rnd.nextDouble() < th.hazardDensity) {
         lv.type[c][r] = TYPE_HAZARD;
         g.drawImage(th.hazard, c * T, r * T);
@@ -352,6 +338,7 @@ class World {
     this.player = null;
     this.mobs = []; this.projectiles = []; this.pickups = []; this.fx = [];
     this.shake = 0;
+    this.camX = 0; this.camY = 0;
     this.stats = Build.stats(run);
     this.xpVacuum = false;            // hút hết ngọc về người chơi (khi dọn xong ải)
     this.flow = new Int16Array(COLS * ROWS).fill(-1);
@@ -481,13 +468,38 @@ class World {
     }
   }
 
+  /**
+   * Camera bám nhân vật (luôn ở giữa khung hình, như Vampire Survivors).
+   * Chỉ thấy vùng sáng quanh nhân vật, phần còn lại đen kịt.
+   */
   render(g, offY) {
+    const vw = W, vh = H - offY, p = this.player;
+    this.camX = Math.round(p.x) - vw / 2; this.camY = Math.round(p.y) - vh / 2;
     let sx = 0, sy = 0;
-    if (this.shake > 0) { sx = this.rnd.nextInt(5) - 2; sy = this.rnd.nextInt(5) - 2; g.translate(sx, sy); }
-    this.level.render(g, offY);
+    if (this.shake > 0) { sx = this.rnd.nextInt(5) - 2; sy = this.rnd.nextInt(5) - 2; }
+    g.save();
+    g.beginPath(); g.rect(0, offY, vw, vh); g.clip();
+    g.fillStyle = '#000'; g.fillRect(0, offY, vw, vh);
+    g.translate(-this.camX + sx, -this.camY + offY + sy);
+    this.level.render(g, 0);
     const list = [this.player].concat(this.mobs, this.projectiles, this.pickups, this.fx);
     list.sort((a, b) => a.depth() - b.depth());
-    for (const e of list) e.render(g, offY);
-    if (this.shake > 0) g.translate(-sx, -sy);
+    for (const e of list) e.render(g, 0);
+    g.restore();
+    g.drawImage(World.fog(vw, vh), 0, offY);
+  }
+
+  /** Lớp sương đen với một vòng sáng ở giữa (dựng một lần). */
+  static fog(vw, vh) {
+    return Assets.cached('fog', () => {
+      const c = Assets.canvas(vw, vh), g = c.getContext('2d');
+      const gr = g.createRadialGradient(vw / 2, vh / 2, 0, vw / 2, vh / 2, FOG_R);
+      gr.addColorStop(0, 'rgba(0,0,0,0)');
+      gr.addColorStop(0.42, 'rgba(0,0,0,0)');
+      gr.addColorStop(0.72, 'rgba(4,2,14,0.72)');
+      gr.addColorStop(1, 'rgba(0,0,0,1)');
+      g.fillStyle = gr; g.fillRect(0, 0, vw, vh);
+      return c;
+    });
   }
 }

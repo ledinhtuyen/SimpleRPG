@@ -325,34 +325,73 @@ public class PlayScreen extends Screen {
 		state = State.FIGHT;
 		stateTicks = 0;
 		boolean last = i == def.waves.length - 1;
-		int count = def.waves[i];
+		int count = (int) Math.round(def.waves[i] * 1.5);
 		Audio.play("alert");
 		showBanner("Đợt " + (i + 1) + "/" + def.waves.length, "", 90);
 
-		List<int[]> cells = LevelGenerator.openCells(world.level, 8);
-		Collections.shuffle(cells, world.rnd);
-		List<double[]> placed = new ArrayList<double[]>();
-		for (int[] c : cells) {
-			if (placed.size() >= count)
+		// Bầy quái kéo ra từ bóng tối: chia nhiều đàn, mỗi đàn phần lớn cùng một loại,
+		// xuất hiện ngoài vùng sáng quanh người chơi rồi đồng loạt dồn tới.
+		double px0 = world.player.x, py0 = world.player.y;
+		List<double[]> all = new ArrayList<double[]>();
+		for (int[] c : LevelGenerator.openCells(world.level, 1))
+			all.add(new double[] { c[0] * Level.T + Level.T / 2.0, c[1] * Level.T + Level.T / 2.0 });
+		List<double[]> ring = new ArrayList<double[]>();
+		for (double[] c : all) {
+			double d = Math.hypot(c[0] - px0, c[1] - py0);
+			if (d >= 400 && d <= 700)
+				ring.add(c);
+		}
+		if (ring.size() < 60) {
+			ring.clear();
+			for (double[] c : all)
+				if (Math.hypot(c[0] - px0, c[1] - py0) >= 300)
+					ring.add(c);
+		}
+		Collections.shuffle(ring, world.rnd);
+		int size = 9, nPacks = Math.max(1, (int) Math.ceil(count / (double) size));
+		List<double[]> centers = new ArrayList<double[]>();
+		for (double[] c : ring) {
+			if (centers.size() >= nPacks)
 				break;
-			double px = c[0] * Level.T + Level.T / 2.0, py = c[1] * Level.T + Level.T / 2.0;
-			if (Math.hypot(px - world.player.x, py - world.player.y) < 280)
-				continue;
-			boolean close = false;
-			for (double[] o : placed)
-				if (Math.hypot(o[0] - px, o[1] - py) < 70)
-					close = true;
-			if (close)
-				continue;
-			placed.add(new double[] { px, py });
-			EnemyType t = def.roster[world.rnd.nextInt(def.roster.length)];
-			Enemy e = new Enemy(t, px, py);
-			world.mobs.add(e);
-			world.effect(Effect.Kind.SMOKE, px, py);
+			boolean far = true;
+			for (double[] o : centers)
+				if (Math.hypot(o[0] - c[0], o[1] - c[1]) <= 220)
+					far = false;
+			if (far)
+				centers.add(c);
+		}
+		for (double[] c : ring)
+			if (centers.size() < nPacks)
+				centers.add(c); // map chật: cho phép đàn gần nhau
+		int left = count;
+		for (double[] ctr : centers) {
+			EnemyType packType = def.roster[world.rnd.nextInt(def.roster.length)];
+			List<double[]> near = new ArrayList<double[]>();
+			for (double[] c : all)
+				if (Math.hypot(c[0] - ctr[0], c[1] - ctr[1]) < 90)
+					near.add(c);
+			Collections.shuffle(near, world.rnd);
+			List<double[]> placed = new ArrayList<double[]>();
+			for (double[] c : near) {
+				if (left <= 0 || placed.size() >= (int) Math.ceil(count / (double) nPacks))
+					break;
+				boolean close = false;
+				for (double[] o : placed)
+					if (Math.hypot(o[0] - c[0], o[1] - c[1]) < 26)
+						close = true;
+				if (close)
+					continue;
+				placed.add(c);
+				left--;
+				EnemyType t = world.rnd.nextDouble() < 0.75 ? packType : def.roster[world.rnd.nextInt(def.roster.length)];
+				Enemy e = new Enemy(t, c[0], c[1]);
+				e.hunt = true;
+				world.mobs.add(e);
+			}
 		}
 
 		if (last && def.boss != Stages.Boss.NONE) {
-			double bx = 27 * Level.T, by = 10 * Level.T;
+			double bx = world.level.arenaC * Level.T, by = world.level.arenaR * Level.T;
 			Mob boss = def.boss == Stages.Boss.GIANT_SLIME ? new GiantSlime(bx, by) : new RedSamurai(bx, by);
 			world.mobs.add(boss);
 			world.effect(Effect.Kind.SMOKE, bx, by);
@@ -379,7 +418,7 @@ public class PlayScreen extends Screen {
 		int seconds = stageTicks / 60;
 		int bonus = 150 + Math.max(0, 150 - seconds) * 3;
 		run.score += bonus;
-		showBanner("Cổng đã mở!", "Thưởng ải +" + bonus + "  -  chạy sang phải  >>", 210);
+		showBanner("Cổng đã mở!", "Thưởng ải +" + bonus + "  -  tự tìm đường ra trong bóng tối!", 210);
 	}
 
 	private void nextStage() {
@@ -399,9 +438,6 @@ public class PlayScreen extends Screen {
 		renderBossBar(g);
 		renderBanner(g);
 
-		if (state == State.CLEARED && (stateTicks / 25) % 2 == 0) {
-			Ui.shadowText(g, ">>", Config.W - 70, Config.HUD_H + 10 * Level.T + 8, Assets.pixel(40), Ui.GOLD);
-		}
 		if (fade > 0) {
 			g.setColor(new Color(0, 0, 0, Math.min(255, fade * 255 / 60)));
 			g.fillRect(0, 0, Config.W, Config.H);

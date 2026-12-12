@@ -10,7 +10,7 @@ import java.awt.image.BufferedImage;
 import game.core.Config;
 import game.gfx.Assets;
 
-/** Lưới 40x20 ô 32px: dữ liệu va chạm + ảnh nền đã dựng sẵn. */
+/** Lưới 80x44 ô 32px: dữ liệu va chạm + ảnh nền đã dựng sẵn. */
 public class Level {
 	public static final int GROUND = 0, OBSTACLE = 1, WALL = 2, HAZARD = 3;
 	public static final int T = Config.TILE;
@@ -19,9 +19,14 @@ public class Level {
 	public final int[][] type = new int[Config.COLS][Config.ROWS];
 	public BufferedImage image;
 
-	public final int startC = 3, startR = 10;
+	/** startR, exitR0, exitR1 do bộ sinh bản đồ chọn ngẫu nhiên: phải tự mò tìm lối ra. */
+	public final int startC = 3;
+	public int startR = 22;
 	/** Cổng ra: cột cuối, các hàng exitR0..exitR1. */
-	public final int exitC = Config.COLS - 1, exitR0 = 8, exitR1 = 11;
+	public final int exitC = Config.COLS - 1;
+	public int exitR0 = 20, exitR1 = 23;
+	/** Tâm đấu trường (nơi trùm xuất hiện). */
+	public final int arenaC = Config.COLS / 2, arenaR = Config.ROWS / 2;
 	public boolean exitOpen = false;
 	/** 0 = cổng đóng kín, 1 = mở hẳn (hoạt ảnh). */
 	public double openness = 0;
@@ -138,19 +143,6 @@ public class Level {
 		g.setColor(exitOpen ? new Color(140, 255, 170) : new Color(255, 110, 110));
 		g.setStroke(new BasicStroke(2));
 		g.drawRect(gx + 1, gy + 1, T - 2, gh - 2);
-		if (!exitOpen) {
-			tag(g, "CỔNG RA (khóa)", gy - 22, new Color(255, 170, 170));
-		} else {
-			tag(g, "CỔNG RA - đi vào đây!", gy - 22, new Color(170, 255, 190));
-			if (p > 0.8) {
-				int cy = gy + gh / 2;
-				for (int i = 0; i < 4; i++) {
-					int x = (int) (gx - 28 - i * 30 + ((t * 40) % 30));
-					g.setColor(new Color(120, 255, 160, Math.max(0, 230 - i * 50)));
-					g.fillPolygon(new int[] { x, x + 14, x }, new int[] { cy - 10, cy, cy + 10 }, 3);
-				}
-			}
-		}
 		g.setStroke(new BasicStroke(1));
 	}
 
@@ -160,16 +152,5 @@ public class Level {
 		g.drawString(s, x + 1, y + 1);
 		g.setColor(c);
 		g.drawString(s, x, y);
-	}
-
-	private static void tag(Graphics2D g, String s, int y, Color c) {
-		g.setFont(new Font("Dialog", Font.BOLD, 15));
-		int w = g.getFontMetrics().stringWidth(s) + 16;
-		int x = Config.W - w - 40;
-		g.setColor(new Color(10, 8, 20, 217));
-		g.fillRoundRect(x, y, w, 24, 8, 8);
-		g.setColor(c);
-		g.drawRoundRect(x, y, w, 24, 8, 8);
-		g.drawString(s, x + 8, y + 17);
 	}
 }

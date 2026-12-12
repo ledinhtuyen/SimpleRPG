@@ -1,7 +1,7 @@
 'use strict';
 /* Ninja Adventure - bản web (HTML5 Canvas). Đồ họa & âm thanh: Ninja Adventure Asset Pack (CC0, pixel-boy). */
 
-const W = 1280, H = 720, HUD_H = 80, T = 32, COLS = 40, ROWS = 20, S = 2;
+const W = 1280, H = 720, HUD_H = 80, T = 32, FOG_R = 340, COLS = 80, ROWS = 44, S = 2;
 const DOWN = 0, UP = 1, LEFT = 2, RIGHT = 3;
 const MAX_HP = 100;
 const SKINS = ['NinjaGreen', 'NinjaBlue', 'NinjaDark', 'NinjaFire', 'NinjaLeaf'];
