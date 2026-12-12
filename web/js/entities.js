@@ -29,7 +29,7 @@ class Effect extends Entity {
     this.x = x; this.y = y;
     let f, speed;
     if (kind === 'EXPLOSION') { f = Assets.cached('fxExp', () => Assets.frames(Assets.img('fx/Explosion.png'), 40, 40, 0, 9, S)); speed = 3; }
-    else if (kind === 'THUNDER') { f = Assets.cached('fxThunder', () => Assets.frames(Assets.img('fx/Thunder.png'), 20, 28, 0, 8, S)); speed = 3; }
+    else if (kind === 'THUNDER') { f = Assets.cached('fxThunder', () => Assets.frames(Assets.img('fx/Thunder.png'), 20, 28, 0, 8, S * 2)); speed = 3; }
     else if (kind === 'CUT') { f = Assets.cached('fxCut', () => Assets.frames(Assets.img('fx/Cut.png'), 32, 32, 0, 4, S)); speed = 3; }
     else { f = Assets.cached('fxSmoke', () => Assets.frames(Assets.img('fx/Smoke.png'), 32, 32, 0, 6, S)); speed = 5; }
     this.anim = new Anim(f, speed, false);
@@ -40,6 +40,39 @@ class Effect extends Entity {
     g.drawImage(f, (this.x | 0) - f.width / 2, offY + (this.y | 0) - f.height / 2);
   }
   depth() { return this.y + 1000; }
+}
+
+// ---------- Bolt: tia sét giáng từ trên trời xuống ----------
+class Bolt extends Entity {
+  constructor(x, y, rnd) {
+    super();
+    this.x = x; this.y = y; this.life = 18; this.pts = [];
+    let px = x + (rnd.nextDouble() - 0.5) * 60, py = y - 420;
+    this.pts.push([px, py]);
+    const n = 14;
+    for (let i = 1; i <= n; i++) {
+      const t = i / n;
+      px = i === n ? x : x + (px - x) * (1 - t * 0.5) + (rnd.nextDouble() - 0.5) * 46 * (1 - t * 0.6);
+      this.pts.push([px, py + (y - py) * t]);
+    }
+  }
+  update() { if (--this.life <= 0) this.alive = false; }
+  render(g, offY) {
+    const a = Math.min(1, this.life / 10);
+    g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+    g.globalAlpha = a * 0.5; g.fillStyle = 'rgb(255,240,150)';
+    g.beginPath(); g.ellipse(this.x, offY + this.y + 4, Math.max(1, 40 - this.life), Math.max(1, 16 - this.life / 3), 0, 0, Math.PI * 2); g.fill();
+    if (this.life % 4 !== 3) {
+      for (const [wd, col, al] of [[16, 'rgb(255,220,90)', 0.25], [7, 'rgb(255,245,170)', 0.6], [3, '#fff', 1]]) {
+        g.globalAlpha = a * al; g.strokeStyle = col; g.lineWidth = wd;
+        g.beginPath();
+        this.pts.forEach((q, i) => i ? g.lineTo(q[0], offY + q[1]) : g.moveTo(q[0], offY + q[1]));
+        g.stroke();
+      }
+    }
+    g.restore();
+  }
+  depth() { return this.y + 1500; }
 }
 
 // ---------- FloatText ----------
@@ -802,7 +835,8 @@ class Player extends Entity {
       if (ts.length) {
         this.thunderCd = Math.round(T.cd[tl] * st.cd);
         shuffle(ts, w.rnd);
-        for (const t of ts.slice(0, cnt)) { w.effect('THUNDER', t.x, t.y - 24); t.damage(w, dm, 0, 1, false); }
+        for (const t of ts.slice(0, cnt)) { w.fx.push(new Bolt(t.x, t.y, w.rnd)); w.effect('THUNDER', t.x, t.y - 26); t.damage(w, dm, 0, 1, false); }
+        w.shake = Math.max(w.shake, 5);
         Audio_.play('magic');
       } else this.thunderCd = 15;
     }

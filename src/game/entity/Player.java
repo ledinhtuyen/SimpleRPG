@@ -269,9 +269,11 @@ public class Player extends Entity {
 				Collections.shuffle(ts, w.rnd);
 				for (int i = 0; i < Math.min(cnt, ts.size()); i++) {
 					Mob t = ts.get(i);
-					w.effect(Effect.Kind.THUNDER, t.x, t.y - 24);
+					w.fx.add(new Bolt(t.x, t.y, w.rnd));
+					w.effect(Effect.Kind.THUNDER, t.x, t.y - 26);
 					t.damage(w, dm, 0, 1, false);
 				}
+				w.shake = Math.max(w.shake, 5);
 				Audio.play("magic");
 			} else
 				thunderCd = 15;

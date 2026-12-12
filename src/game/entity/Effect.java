@@ -29,7 +29,7 @@ public class Effect extends Entity {
 			break;
 		case THUNDER:
 			if (thunder == null)
-				thunder = Assets.frames(Assets.img("fx/Thunder.png"), 20, 28, 0, 8, Assets.S);
+				thunder = Assets.frames(Assets.img("fx/Thunder.png"), 20, 28, 0, 8, Assets.S * 2);
 			f = thunder;
 			speed = 3;
 			break;
