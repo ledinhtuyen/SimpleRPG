@@ -2,7 +2,7 @@ package game.world;
 
 import game.core.Config;
 
-/** Một cổng sắt rộng 3 ô trên viền bản đồ, có hoạt ảnh mở/đóng. */
+/** Một cổng sắt nhỏ rộng 2 ô trên viền bản đồ, có hoạt ảnh mở/đóng. */
 public class Gate {
 	/** Cổng nằm trên một trong 4 bức tường. */
 	public static final int LEFT = 0, RIGHT = 1, TOP = 2, BOTTOM = 3;
@@ -24,19 +24,19 @@ public class Gate {
 		if (side == LEFT) {
 			c0 = c1 = 0;
 			r0 = a;
-			r1 = a + 2;
+			r1 = a + 1;
 		} else if (side == RIGHT) {
 			c0 = c1 = Config.COLS - 1;
 			r0 = a;
-			r1 = a + 2;
+			r1 = a + 1;
 		} else if (side == TOP) {
 			r0 = r1 = 0;
 			c0 = a;
-			c1 = a + 2;
+			c1 = a + 1;
 		} else {
 			r0 = r1 = Config.ROWS - 1;
 			c0 = a;
-			c1 = a + 2;
+			c1 = a + 1;
 		}
 	}
 
@@ -60,7 +60,7 @@ public class Gate {
 	/** Ô trống đầu tiên ngay phía trong cổng. */
 	public int[] innerCell() {
 		int[] d = DIR[side];
-		return vertical() ? new int[] { c0 + d[0], a + 1 } : new int[] { a + 1, r0 + d[1] };
+		return vertical() ? new int[] { c0 + d[0], a } : new int[] { a, r0 + d[1] };
 	}
 
 	/** Điểm cách tâm cổng k ô về phía trong bản đồ. */

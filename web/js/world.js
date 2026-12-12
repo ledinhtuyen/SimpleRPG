@@ -8,14 +8,14 @@ const SIDE_LEFT = 0, SIDE_RIGHT = 1, SIDE_TOP = 2, SIDE_BOTTOM = 3;
 const SIDE_DIR = [[1, 0], [-1, 0], [0, 1], [0, -1]];      // hướng đi VÀO trong bản đồ từ cổng đó
 const SIDE_OPP = [1, 0, 3, 2];
 
-/** Một cổng rộng 3 ô trên viền bản đồ, có hoạt ảnh mở/đóng. */
+/** Một cổng nhỏ rộng 2 ô trên viền bản đồ, có hoạt ảnh mở/đóng. */
 class Gate {
   constructor(side, a) {
     this.side = side; this.a = a;                       // a: ô đầu tiên của cổng dọc theo tường
-    if (side === SIDE_LEFT) { this.c0 = this.c1 = 0; this.r0 = a; this.r1 = a + 2; }
-    else if (side === SIDE_RIGHT) { this.c0 = this.c1 = COLS - 1; this.r0 = a; this.r1 = a + 2; }
-    else if (side === SIDE_TOP) { this.r0 = this.r1 = 0; this.c0 = a; this.c1 = a + 2; }
-    else { this.r0 = this.r1 = ROWS - 1; this.c0 = a; this.c1 = a + 2; }
+    if (side === SIDE_LEFT) { this.c0 = this.c1 = 0; this.r0 = a; this.r1 = a + 1; }
+    else if (side === SIDE_RIGHT) { this.c0 = this.c1 = COLS - 1; this.r0 = a; this.r1 = a + 1; }
+    else if (side === SIDE_TOP) { this.r0 = this.r1 = 0; this.c0 = a; this.c1 = a + 1; }
+    else { this.r0 = this.r1 = ROWS - 1; this.c0 = a; this.c1 = a + 1; }
     this.open = true; this.openness = 1;
   }
   contains(c, r) { return c >= this.c0 && c <= this.c1 && r >= this.r0 && r <= this.r1; }
@@ -25,7 +25,7 @@ class Gate {
   /** Ô trống đầu tiên ngay phía trong cổng. */
   innerCell() {
     const d = SIDE_DIR[this.side];
-    return this.vertical ? [this.c0 + d[0], this.a + 1] : [this.a + 1, this.r0 + d[1]];
+    return this.vertical ? [this.c0 + d[0], this.a] : [this.a, this.r0 + d[1]];
   }
   /** Điểm cách tâm cổng k ô về phía trong bản đồ. */
   inner(k) { const d = SIDE_DIR[this.side]; return [this.cx + d[0] * k * T, this.cy + d[1] * k * T]; }
@@ -94,8 +94,15 @@ class Level {
     });
   }
 
-  /** Vòm đá cổng của TilesetTemple (3x3 ô) phóng 4 lần: lối đi tối rộng 96px = đúng 3 ô cổng. */
-  static arch() { return Assets.cached('gateArch', () => Assets.crop(Assets.img('tiles/Temple.png'), 128, 96, 48, 48, 4)); }
+  /** Ô vòm nhỏ (lối đi tối) của TilesetTemple: một ô 32x32, lối đi tối nằm ở (2,4) kích thước 28x22. */
+  static arch() { return Assets.tile('Temple', 9, 9); }
+  /** Hai tấm lưới sắt nhỏ (cắt từ GateBars) vừa khít lối đi 28x22. */
+  static grates() {
+    return Assets.cached('gateGrates', () => {
+      const sheet = Assets.img('tiles/GateBars.png');
+      return [Assets.crop(sheet, 6, 5, 14, 11, S), Assets.crop(sheet, 33, 5, 14, 11, S)];
+    });
+  }
 
   render(g, offY) {
     g.drawImage(this.image, 0, offY);
@@ -104,31 +111,22 @@ class Level {
     this.renderGate(g, this.exit, offY, t);
   }
 
-  /**
-   * Cổng: vòm đá dựng ngay ngoài viền bản đồ (xoay theo tường), lối đi tối bên trong,
-   * và một tấm lưới sắt kéo lên/hạ xuống để đóng/mở.
-   */
+  /** Cổng nhỏ: mỗi ô là một vòm đá nhỏ, bên trong có lưới sắt kéo lên (mở) / hạ xuống (đóng). */
   renderGate(g, gate, offY, t) {
-    const AX = [T, (COLS - 1) * T, gate.cx, gate.cx], AY = [gate.cy, gate.cy, T, (ROWS - 1) * T];
-    const ROT = [-Math.PI / 2, Math.PI / 2, 0, Math.PI];
-    const p = gate.openness, e = p * p * (3 - 2 * p);
-    g.save();
-    g.translate(AX[gate.side], offY + AY[gate.side]); g.rotate(ROT[gate.side]);
-    // toạ độ cục bộ: gốc ở giữa mép TRONG của hàng tường viền, trục -y hướng ra ngoài bản đồ
-    g.drawImage(Level.arch(), -96, -168);
-    g.save();
-    g.beginPath(); g.rect(-48, -136, 96, 136); g.clip();
-    if (p > 0) {
-      g.fillStyle = 'rgba(90,255,140,' + (0.10 * Math.min(1, p * 2) + 0.05 * Math.sin(t * 5)).toFixed(3) + ')';
-      g.fillRect(-48, -136, 96, 136);
+    const p = gate.openness, e = p * p * (3 - 2 * p), tile = Level.arch(), gr = Level.grates();
+    let i = 0;
+    for (let c = gate.c0; c <= gate.c1; c++) for (let r = gate.r0; r <= gate.r1; r++, i++) {
+      const x = c * T, y = offY + r * T;
+      g.drawImage(tile, x, y);
+      g.save();
+      g.beginPath(); g.rect(x + 2, y + 4, 28, 22); g.clip();
+      if (p > 0) {
+        g.fillStyle = 'rgba(90,255,140,' + (0.14 * Math.min(1, p * 2) + 0.06 * Math.sin(t * 5)).toFixed(3) + ')';
+        g.fillRect(x + 2, y + 4, 28, 22);
+      }
+      if (p < 1) g.drawImage(gr[i % 2], x + 2, y + 4 - e * 22);
+      g.restore();
     }
-    if (p < 1) {
-      const lv = Level.leaves(), dy = -e * 136;
-      g.drawImage(lv[0], -48, -136 + dy, 64, 136);
-      g.drawImage(lv[1], -16, -136 + dy, 64, 136);
-    }
-    g.restore();
-    g.restore();
   }
 }
 
@@ -232,10 +230,10 @@ const LevelGenerator = {
   /** Chừa một vùng trống 6 ô trước cổng. */
   clearGate(s, gt) {
     const a = gt.a, C = s.length, R = s[0].length;
-    if (gt.side === SIDE_LEFT) this.clear(s, 1, a - 2, 6, a + 5);
-    else if (gt.side === SIDE_RIGHT) this.clear(s, C - 7, a - 2, C - 2, a + 5);
-    else if (gt.side === SIDE_TOP) this.clear(s, a - 2, 1, a + 5, 6);
-    else this.clear(s, a - 2, R - 7, a + 5, R - 2);
+    if (gt.side === SIDE_LEFT) this.clear(s, 1, a - 2, 6, a + 3);
+    else if (gt.side === SIDE_RIGHT) this.clear(s, C - 7, a - 2, C - 2, a + 3);
+    else if (gt.side === SIDE_TOP) this.clear(s, a - 2, 1, a + 3, 6);
+    else this.clear(s, a - 2, R - 7, a + 3, R - 2);
   },
 
   clear(s, c0, r0, c1, r1) {

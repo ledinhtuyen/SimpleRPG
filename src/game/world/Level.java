@@ -3,7 +3,6 @@ package game.world;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Shape;
-import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 
 import game.core.Config;
@@ -111,43 +110,43 @@ public class Level {
 	}
 
 	private static BufferedImage arch;
+	private static BufferedImage[] grates;
 
-	/** Vòm đá cổng của TilesetTemple (3x3 ô) phóng 4 lần: lối đi tối rộng 96px = đúng 3 ô cổng. */
+	/** Ô vòm nhỏ (lối đi tối) của TilesetTemple: một ô 32x32, lối đi tối nằm ở (2,4) kích thước 28x22. */
 	private static BufferedImage arch() {
 		if (arch == null)
-			arch = Assets.scale(Assets.crop(Assets.img("tiles/Temple.png"), 128, 96, 48, 48), 4);
+			arch = Assets.tile("Temple", 9, 9);
 		return arch;
 	}
 
-	/**
-	 * Cổng: vòm đá dựng ngay ngoài viền bản đồ (xoay theo tường), lối đi tối bên trong,
-	 * và một tấm lưới sắt kéo lên/hạ xuống để đóng/mở.
-	 */
+	/** Hai tấm lưới sắt nhỏ (cắt từ GateBars) vừa khít lối đi 28x22. */
+	private static BufferedImage[] grates() {
+		if (grates == null) {
+			BufferedImage sheet = Assets.img("tiles/GateBars.png");
+			grates = new BufferedImage[] { Assets.scale(Assets.crop(sheet, 6, 5, 14, 11), Assets.S),
+					Assets.scale(Assets.crop(sheet, 33, 5, 14, 11), Assets.S) };
+		}
+		return grates;
+	}
+
+	/** Cổng nhỏ: mỗi ô là một vòm đá nhỏ, bên trong có lưới sắt kéo lên (mở) / hạ xuống (đóng). */
 	private void renderGate(Graphics2D g, Gate gate, int offY, double t) {
-		double[] ax = { T, (cols - 1) * T, gate.cx(), gate.cx() };
-		double[] ay = { gate.cy(), gate.cy(), T, (rows - 1) * T };
-		double[] rot = { -Math.PI / 2, Math.PI / 2, 0, Math.PI };
 		double p = gate.openness, e = p * p * (3 - 2 * p);
-		AffineTransform old = g.getTransform();
 		Shape oldClip = g.getClip();
-		g.translate(ax[gate.side], offY + ay[gate.side]);
-		g.rotate(rot[gate.side]);
-		// toạ độ cục bộ: gốc ở giữa mép TRONG của hàng tường viền, trục -y hướng ra ngoài bản đồ
-		g.drawImage(arch(), -96, -168, null);
-		g.clipRect(-48, -136, 96, 136);
-		if (p > 0) {
-			int a = (int) (255 * (0.10 * Math.min(1, p * 2) + 0.05 * Math.sin(t * 5)));
-			g.setColor(new Color(90, 255, 140, Math.max(0, Math.min(255, a))));
-			g.fillRect(-48, -136, 96, 136);
-		}
-		if (p < 1) {
-			int dy = (int) Math.round(-e * 136);
-			g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
-					java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-			g.drawImage(leaves()[0], -48, -136 + dy, 64, 136, null);
-			g.drawImage(leaves()[1], -16, -136 + dy, 64, 136, null);
-		}
-		g.setTransform(old); // trả transform TRƯỚC, rồi mới trả clip (clip được hiểu theo hệ toạ độ hiện tại)
-		g.setClip(oldClip);
+		int i = 0;
+		for (int c = gate.c0; c <= gate.c1; c++)
+			for (int r = gate.r0; r <= gate.r1; r++, i++) {
+				int x = c * T, y = offY + r * T;
+				g.drawImage(arch(), x, y, null);
+				g.clipRect(x + 2, y + 4, 28, 22);
+				if (p > 0) {
+					int a = (int) (255 * (0.14 * Math.min(1, p * 2) + 0.06 * Math.sin(t * 5)));
+					g.setColor(new Color(90, 255, 140, Math.max(0, Math.min(255, a))));
+					g.fillRect(x + 2, y + 4, 28, 22);
+				}
+				if (p < 1)
+					g.drawImage(grates()[i % 2], x + 2, (int) Math.round(y + 4 - e * 22), null);
+				g.setClip(oldClip);
+			}
 	}
 }

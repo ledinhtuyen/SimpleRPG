@@ -156,13 +156,13 @@ public class LevelGenerator {
 	private static void clearGate(boolean[][] s, Gate gt) {
 		int a = gt.a, C = s.length, R = s[0].length;
 		if (gt.side == Gate.LEFT)
-			clear(s, 1, a - 2, 6, a + 5);
+			clear(s, 1, a - 2, 6, a + 3);
 		else if (gt.side == Gate.RIGHT)
-			clear(s, C - 7, a - 2, C - 2, a + 5);
+			clear(s, C - 7, a - 2, C - 2, a + 3);
 		else if (gt.side == Gate.TOP)
-			clear(s, a - 2, 1, a + 5, 6);
+			clear(s, a - 2, 1, a + 3, 6);
 		else
-			clear(s, a - 2, R - 7, a + 5, R - 2);
+			clear(s, a - 2, R - 7, a + 3, R - 2);
 	}
 
 	private static void clear(boolean[][] s, int c0, int r0, int c1, int r1) {

@@ -317,8 +317,8 @@ public class PlayScreen extends Screen {
 	private void gateFx(Gate... gates) {
 		for (Gate gt : gates) {
 			double[] q = gt.inner(0.35);
-			for (int k = 0; k < 4; k += 2) {
-				double ox = gt.vertical() ? 0 : (k - 1.5) * Level.T, oy = gt.vertical() ? (k - 1.5) * Level.T : 0;
+			for (int k = 0; k < 2; k++) {
+				double ox = gt.vertical() ? 0 : (k - 0.5) * Level.T, oy = gt.vertical() ? (k - 0.5) * Level.T : 0;
 				world.effect(Effect.Kind.SMOKE, q[0] + ox, q[1] + oy);
 			}
 		}

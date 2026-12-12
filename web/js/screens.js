@@ -421,8 +421,8 @@ class PlayScreen {
   gateFx(...gates) {
     for (const gt of gates) {
       const q = gt.inner(0.35);
-      for (let k = 0; k < 4; k += 2) {
-        const ox = gt.vertical ? 0 : (k - 1.5) * T, oy = gt.vertical ? (k - 1.5) * T : 0;
+      for (let k = 0; k < 2; k++) {
+        const ox = gt.vertical ? 0 : (k - 0.5) * T, oy = gt.vertical ? (k - 0.5) * T : 0;
         this.world.effect('SMOKE', q[0] + ox, q[1] + oy);
       }
     }
