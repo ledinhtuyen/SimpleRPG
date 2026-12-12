@@ -359,6 +359,7 @@ class World {
   }
   text(x, y, s, color) { this.fx.push(new FloatText(x, y, s, color)); }
   effect(kind, x, y) { this.fx.push(new Effect(kind, x, y)); }
+  vfx(name, x, y, scale, alpha) { this.fx.push(new VfxEffect(name, x, y, scale, alpha)); }
 
   dropLoot(x, y, boss) {
     if (boss) {

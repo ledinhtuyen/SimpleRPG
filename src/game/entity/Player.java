@@ -1,5 +1,6 @@
 package game.entity;
 
+import game.gfx.Vfx;
 import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Composite;
@@ -57,7 +58,6 @@ public class Player extends Entity {
 	private final List<double[]> orbs = new ArrayList<double[]>();
 	private final Map<Mob, Integer> orbitHit = new HashMap<Mob, Integer>();
 	private int auraR;
-	private static BufferedImage[] auraFrames, fireFrames;
 
 	public Player(int skin, int hp, double x, double y, Run run) {
 		this.x = x;
@@ -205,7 +205,7 @@ public class Player extends Entity {
 				kunaiCd = (int) Math.round(Upgrades.ws("kunai", "cd", kl) * st.cd);
 				for (int i = 0; i < cnt; i++) {
 					Mob t = ts.get(i % ts.size());
-					w.projectiles.add(Projectile.kunai(x, y, t.x - x, t.y - y, dm));
+					w.projectiles.add(Projectile.kunai(x, y, t.x - x, t.y - y, dm, kl >= Upgrades.EVO_LEVEL));
 				}
 				Audio.play("throw");
 			} else
@@ -232,6 +232,7 @@ public class Player extends Entity {
 				for (double[] o : orbs) {
 					if (Math.abs(m.x - o[0]) < m.hw + 10 && Math.abs(m.y - o[1]) < m.hh + 10) {
 						m.damage(w, dm, m.x - x, m.y - y, false);
+						w.vfx("fireball_hit", m.x, m.y, 0.8);
 						orbitHit.put(m, tick + 30);
 						break;
 					}
@@ -257,6 +258,8 @@ public class Player extends Entity {
 			}
 			if (al >= Upgrades.EVO_LEVEL && hit > 0 && hp < maxHp)
 				hp++; // Thái Dương: hút sinh lực
+			boolean evo = al >= Upgrades.EVO_LEVEL;
+			w.vfx(evo ? "nova" : "ring", x, y + 6, auraR * 2 / (evo ? 118.0 : 110.0), evo ? 0.9f : 0.8f);
 		}
 		// --- Sấm sét ---
 		int tl = Math.min(Upgrades.EVO_LEVEL, Upgrades.lv(run, "thunder"));
@@ -269,8 +272,7 @@ public class Player extends Entity {
 				Collections.shuffle(ts, w.rnd);
 				for (int i = 0; i < Math.min(cnt, ts.size()); i++) {
 					Mob t = ts.get(i);
-					w.fx.add(new Bolt(t.x, t.y, w.rnd));
-					w.effect(Effect.Kind.THUNDER, t.x, t.y - 26);
+					w.vfx("strike", t.x, t.y + 10, 1.25);
 					t.damage(w, dm, 0, 1, false);
 				}
 				w.shake = Math.max(w.shake, 5);
@@ -365,15 +367,9 @@ public class Player extends Entity {
 	public void render(Graphics2D g, int offY) {
 		// vòng hào quang dưới chân
 		if (auraR > 0 && !dead) {
-			if (auraFrames == null)
-				auraFrames = Assets.frames(Assets.img("fx/AuraCircle.png"), 32, 32, 0, 4, 1);
 			Composite oc = g.getComposite();
-			float a = (float) (0.16 + 0.05 * Math.sin(tick * 0.15));
-			g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, a));
-			g.setColor(new Color(180, 230, 255));
-			g.fillOval((int) x - auraR, offY + (int) y - auraR, auraR * 2, auraR * 2);
-			g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.35f));
-			g.drawImage(auraFrames[(tick / 6) % 4], (int) x - auraR, offY + (int) y - auraR, auraR * 2, auraR * 2, null);
+			g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.8f));
+			Vfx.draw(g, "sanctuary", Vfx.frameAt("sanctuary", tick), x, offY + y + 8, auraR * 2.1 / 124.0, 0);
 			g.setComposite(oc);
 		}
 		int dx = (int) x - 16, dy = offY + (int) y - 22;
@@ -392,17 +388,7 @@ public class Player extends Entity {
 			g.drawImage(img, dx, dy, null);
 		}
 		// hỏa cầu xoay quanh
-		if (!orbs.isEmpty()) {
-			if (fireFrames == null)
-				fireFrames = Assets.frames(Assets.img("fx/Fireball.png"), 16, 16, 0, 4, Assets.S);
-			BufferedImage im = fireFrames[(tick / 5) % fireFrames.length];
-			for (double[] o : orbs) {
-				AffineTransform old = g.getTransform();
-				g.translate(o[0], offY + o[1]);
-				g.rotate(o[2] + Math.PI / 2);
-				g.drawImage(im, -im.getWidth() / 2, -im.getHeight() / 2, null);
-				g.setTransform(old);
-			}
-		}
+		for (double[] o : orbs)
+			Vfx.draw(g, "fireball", Vfx.frameAt("fireball", tick), o[0], offY + o[1], 0.8, o[2] + Math.PI / 2);
 	}
 }

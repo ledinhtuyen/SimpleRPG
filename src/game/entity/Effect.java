@@ -8,11 +8,11 @@ import game.gfx.Assets;
 
 /** Hiệu ứng hình ảnh chạy một lần (nổ, khói, vết chém). */
 public class Effect extends Entity {
-	private static BufferedImage[] explosion, smoke, cut, thunder;
+	private static BufferedImage[] explosion, smoke, cut;
 	private final Anim anim;
 
 	public enum Kind {
-		EXPLOSION, SMOKE, CUT, THUNDER
+		EXPLOSION, SMOKE, CUT
 	}
 
 	public Effect(Kind k, double x, double y) {
@@ -25,12 +25,6 @@ public class Effect extends Entity {
 			if (explosion == null)
 				explosion = Assets.frames(Assets.img("fx/Explosion.png"), 40, 40, 0, 9, Assets.S);
 			f = explosion;
-			speed = 3;
-			break;
-		case THUNDER:
-			if (thunder == null)
-				thunder = Assets.frames(Assets.img("fx/Thunder.png"), 20, 28, 0, 8, Assets.S * 2);
-			f = thunder;
 			speed = 3;
 			break;
 		case CUT:

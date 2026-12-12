@@ -23,6 +23,9 @@ public class Projectile extends Entity {
 	private final double angle;
 	/** Số quái còn xuyên qua được. */
 	public int pierce;
+	// vẽ bằng hiệu ứng PVFX (nếu có) và hiệu ứng khi trúng quái
+	private String vfx, hitFx;
+	private double vscale = 1, hitScale = 1;
 	private HashSet<Mob> hitSet;
 	private static final Map<String, BufferedImage[]> cache = new HashMap<String, BufferedImage[]>();
 
@@ -48,11 +51,26 @@ public class Projectile extends Entity {
 	}
 
 	public static Projectile shuriken(double x, double y, double dx, double dy, int damage) {
-		return new Projectile(true, x, y, dx, dy, 9.0, damage, "Shuriken.png", 16, 16, 2, true, 70);
+		Projectile p = new Projectile(true, x, y, dx, dy, 9.0, damage, "Shuriken.png", 16, 16, 2, true, 70);
+		p.vfx = "shuriken";
+		p.vscale = 1.15;
+		p.hitFx = "shuriken_hit";
+		p.hitScale = 1.1;
+		return p;
 	}
 
-	public static Projectile kunai(double x, double y, double dx, double dy, int damage) {
-		return new Projectile(true, x, y, dx, dy, 8.5, damage, "Kunai.png", 14, 5, 1, false, 80);
+	public static Projectile kunai(double x, double y, double dx, double dy, int damage, boolean evo) {
+		Projectile p = new Projectile(true, x, y, dx, dy, evo ? 9.5 : 8.5, damage, "Kunai.png", 14, 5, 1, false, 80);
+		if (evo) {
+			p.vfx = "ice_shard";
+			p.vscale = 0.8;
+			p.hitFx = "ice_hit";
+			p.hitScale = 0.9;
+		} else {
+			p.hitFx = "hit_spark";
+			p.hitScale = 0.6;
+		}
+		return p;
 	}
 
 	public static Projectile enemyShot(ShotKind k, double x, double y, double dx, double dy) {
@@ -79,6 +97,8 @@ public class Projectile extends Entity {
 			for (Mob m : w.mobs) {
 				if (m.targetable() && overlaps(m) && !(hitSet != null && hitSet.contains(m))) {
 					m.damage(w, damage, vx, vy);
+					if (hitFx != null)
+						w.vfx(hitFx, x, y, hitScale);
 					if (pierce > 0) {
 						pierce--;
 						if (hitSet == null)
@@ -101,6 +121,10 @@ public class Projectile extends Entity {
 
 	@Override
 	public void render(Graphics2D g, int offY) {
+		if (vfx != null) {
+			game.gfx.Vfx.draw(g, vfx, game.gfx.Vfx.frameAt(vfx, tick), x, offY + y, vscale, angle);
+			return;
+		}
 		BufferedImage f = anim.frame();
 		AffineTransform old = g.getTransform();
 		g.translate(x, offY + y);

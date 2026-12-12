@@ -148,6 +148,15 @@ public class World {
 		fx.add(new Effect(k, x, y));
 	}
 
+	/** Hiệu ứng PVFX chạy một lần tại (x, y). */
+	public void vfx(String name, double x, double y, double scale, float alpha) {
+		fx.add(new VfxEffect(name, x, y, scale, alpha));
+	}
+
+	public void vfx(String name, double x, double y, double scale) {
+		vfx(name, x, y, scale, 1f);
+	}
+
 	public void dropLoot(double x, double y, boolean boss) {
 		if (boss) {
 			for (int i = 0; i < 8; i++)

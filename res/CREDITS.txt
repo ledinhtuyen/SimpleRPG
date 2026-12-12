@@ -6,3 +6,6 @@ tiles/GateBars.png: cánh cổng sắt cắt từ Backgrounds/Tilesets/TilesetTe
 fx/Thunder.png, fx/AuraCircle.png, fx/Kunai.png, items/Gem{Green,Purple,Red}.png và các biểu tượng nâng cấp trong
 items/up/ (Shuriken, Kunai, BookFire, Sun, ScrollThunder, Meat, BootsWinged, Heart, ArmorNinja, Hourglass,
 PendantBlue, Medipack, MoneyBag): lấy từ Ninja Adventure Asset Pack (CC0).
+
+PVFX Foundry by nerijs (CC0) - https://nerijs.itch.io/pvfx-foundry
+  Skill effects in res/fx/vfx/ and web/res/fx/vfx/ (imported with tools/pvfx_import.py)

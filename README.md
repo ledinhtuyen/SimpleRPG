@@ -113,3 +113,6 @@ Mở bằng mục **Sổ tay nâng cấp** ở menu, nút **Sổ tay (H)** khi t
 ## Hoạt ảnh bước chân
 
 Ninja và quái chỉ quay theo 4 hướng lên / xuống / trái / phải theo **hướng thực sự bước đi**. Khung hình đổi theo quãng đường đi được nên đứng yên thì không "chạy tại chỗ". Có độ trễ khi đổi hướng (chỉ đổi trục khi trục kia trội hẳn, và giữ hướng tối thiểu vài khung hình), nên sprite không còn bị nháy hướng liên tục như đang xoay tròn. Khi đứng yên và ném phi tiêu thì ninja quay theo hướng ngắm.
+
+## Hiệu ứng kỹ năng
+Hiệu ứng sấm sét, phi tiêu, hỏa cầu, vòng hào quang... dùng pack CC0 [PVFX Foundry](https://nerijs.itch.io/pvfx-foundry) (nerijs). Cắt sprite sheet bằng `python3 tools/pvfx_import.py <thư-mục-pack>`.

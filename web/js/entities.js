@@ -29,7 +29,6 @@ class Effect extends Entity {
     this.x = x; this.y = y;
     let f, speed;
     if (kind === 'EXPLOSION') { f = Assets.cached('fxExp', () => Assets.frames(Assets.img('fx/Explosion.png'), 40, 40, 0, 9, S)); speed = 3; }
-    else if (kind === 'THUNDER') { f = Assets.cached('fxThunder', () => Assets.frames(Assets.img('fx/Thunder.png'), 20, 28, 0, 8, S * 2)); speed = 3; }
     else if (kind === 'CUT') { f = Assets.cached('fxCut', () => Assets.frames(Assets.img('fx/Cut.png'), 32, 32, 0, 4, S)); speed = 3; }
     else { f = Assets.cached('fxSmoke', () => Assets.frames(Assets.img('fx/Smoke.png'), 32, 32, 0, 6, S)); speed = 5; }
     this.anim = new Anim(f, speed, false);
@@ -42,37 +41,28 @@ class Effect extends Entity {
   depth() { return this.y + 1000; }
 }
 
-// ---------- Bolt: tia sét giáng từ trên trời xuống ----------
-class Bolt extends Entity {
-  constructor(x, y, rnd) {
-    super();
-    this.x = x; this.y = y; this.life = 18; this.pts = [];
-    let px = x + (rnd.nextDouble() - 0.5) * 60, py = y - 420;
-    this.pts.push([px, py]);
-    const n = 14;
-    for (let i = 1; i <= n; i++) {
-      const t = i / n;
-      px = i === n ? x : x + (px - x) * (1 - t * 0.5) + (rnd.nextDouble() - 0.5) * 46 * (1 - t * 0.6);
-      this.pts.push([px, py + (y - py) * t]);
-    }
-  }
-  update() { if (--this.life <= 0) this.alive = false; }
+// ---------- Hiệu ứng PVFX (gói PVFX Foundry của nerijs, CC0) ----------
+function vfxFrames(name) {
+  return Assets.cached('vfx_' + name, () => Assets.frames(Assets.img('fx/vfx/' + name + '.png'), VFX[name].w, VFX[name].h, 0, VFX[name].n, 1));
+}
+/** Vẽ khung `frame` của hiệu ứng `name`, neo tại (x,y), có thể phóng to và xoay. */
+function drawVfx(g, name, frame, x, y, scale, angle) {
+  const v = VFX[name], fr = vfxFrames(name)[Math.min(v.n - 1, frame)];
+  g.save(); g.translate(x, y);
+  if (angle) g.rotate(angle);
+  g.drawImage(fr, -v.px * scale, -v.py * scale, v.w * scale, v.h * scale);
+  g.restore();
+}
+/** Hiệu ứng chạy một lần (sét, nổ, vòng sóng...). */
+class VfxEffect extends Entity {
+  constructor(name, x, y, scale, alpha) { super(); this.name = name; this.x = x; this.y = y; this.scale = scale || 1; this.alpha = alpha == null ? 1 : alpha; this.t = 0; }
+  update() { this.t++; if (this.t * 16.667 >= VFX[this.name].ms * VFX[this.name].n) this.alive = false; }
   render(g, offY) {
-    const a = Math.min(1, this.life / 10);
-    g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
-    g.globalAlpha = a * 0.5; g.fillStyle = 'rgb(255,240,150)';
-    g.beginPath(); g.ellipse(this.x, offY + this.y + 4, Math.max(1, 40 - this.life), Math.max(1, 16 - this.life / 3), 0, 0, Math.PI * 2); g.fill();
-    if (this.life % 4 !== 3) {
-      for (const [wd, col, al] of [[16, 'rgb(255,220,90)', 0.25], [7, 'rgb(255,245,170)', 0.6], [3, '#fff', 1]]) {
-        g.globalAlpha = a * al; g.strokeStyle = col; g.lineWidth = wd;
-        g.beginPath();
-        this.pts.forEach((q, i) => i ? g.lineTo(q[0], offY + q[1]) : g.moveTo(q[0], offY + q[1]));
-        g.stroke();
-      }
-    }
+    g.save(); g.globalAlpha = this.alpha;
+    drawVfx(g, this.name, Math.floor(this.t * 16.667 / VFX[this.name].ms), this.x, offY + this.y, this.scale, 0);
     g.restore();
   }
-  depth() { return this.y + 1500; }
+  depth() { return this.y + 1000; }
 }
 
 // ---------- FloatText ----------
@@ -102,12 +92,21 @@ class Projectile extends Entity {
     this.vx = dirX / len * speed; this.vy = dirY / len * speed;
     this.damage = damage; this.spin = spin; this.life = life;
     this.angle = Math.atan2(this.vy, this.vx);
-    this.tick = 0; this.pierce = 0; this.hitSet = null;
+    this.tick = 0; this.pierce = 0; this.hitSet = null; this.vfx = null; this.vscale = 1; this.hitFx = null; this.hitScale = 1;
     const f = Assets.cached('proj' + sprite, () => Assets.frames(Assets.img('fx/' + sprite), fw, fh, 0, count, S));
     this.anim = new Anim(f, 6, true);
   }
-  static shuriken(x, y, dx, dy, damage) { return new Projectile(true, x, y, dx, dy, 9.0, damage, 'Shuriken.png', 2, true, 70); }
-  static kunai(x, y, dx, dy, damage) { return new Projectile(true, x, y, dx, dy, 8.5, damage, 'Kunai.png', 1, false, 80, 14, 5); }
+  static shuriken(x, y, dx, dy, damage) {
+    const p = new Projectile(true, x, y, dx, dy, 9.0, damage, 'Shuriken.png', 2, true, 70);
+    p.vfx = 'shuriken'; p.vscale = 1.15; p.hitFx = 'shuriken_hit'; p.hitScale = 1.1;
+    return p;
+  }
+  static kunai(x, y, dx, dy, damage, evo) {
+    const p = new Projectile(true, x, y, dx, dy, evo ? 9.5 : 8.5, damage, 'Kunai.png', 1, false, 80, 14, 5);
+    if (evo) { p.vfx = 'ice_shard'; p.vscale = 0.8; p.hitFx = 'ice_hit'; p.hitScale = 0.9; }
+    else { p.hitFx = 'hit_spark'; p.hitScale = 0.6; }
+    return p;
+  }
   static enemyShot(k, x, y, dx, dy) { return new Projectile(false, x, y, dx, dy, k.speed, k.damage, k.sprite, 4, false, 240); }
   static bossShot(x, y, dx, dy, damage) { return new Projectile(false, x, y, dx, dy, 3.4, damage, 'EnergyBall.png', 4, false, 260); }
 
@@ -123,6 +122,7 @@ class Projectile extends Entity {
       for (const m of w.mobs) {
         if (m.targetable() && this.overlaps(m) && !(this.hitSet && this.hitSet.has(m))) {
           m.damage(w, this.damage, this.vx, this.vy);
+          if (this.hitFx) w.vfx(this.hitFx, this.x, this.y, this.hitScale);
           if (this.pierce > 0) { this.pierce--; (this.hitSet || (this.hitSet = new Set())).add(m); }
           else { this.alive = false; return; }
         }
@@ -133,6 +133,7 @@ class Projectile extends Entity {
     }
   }
   render(g, offY) {
+    if (this.vfx) { drawVfx(g, this.vfx, Math.floor(this.tick * 16.667 / VFX[this.vfx].ms) % VFX[this.vfx].n, this.x, offY + this.y, this.vscale, this.angle); return; }
     const f = this.anim.frame();
     g.save();
     g.translate(this.x, offY + this.y);
@@ -787,7 +788,7 @@ class Player extends Entity {
         this.kunaiCd = Math.round(T.cd[kl] * st.cd);
         for (let i = 0; i < cnt; i++) {
           const t = ts[i % ts.length];
-          w.projectiles.push(Projectile.kunai(this.x, this.y, t.x - this.x, t.y - this.y, dm));
+          w.projectiles.push(Projectile.kunai(this.x, this.y, t.x - this.x, t.y - this.y, dm, kl >= EVO_LEVEL));
         }
         Audio_.play('throw');
       } else this.kunaiCd = 10;
@@ -809,6 +810,7 @@ class Player extends Entity {
         for (const o of this.orbs) {
           if (Math.abs(m.x - o.x) < m.hw + 10 && Math.abs(m.y - o.y) < m.hh + 10) {
             m.damage(w, dm, m.x - this.x, m.y - this.y, false);
+            w.vfx('fireball_hit', m.x, m.y, 0.8);
             this.orbitHit.set(m, this.tick + 30);
             break;
           }
@@ -826,6 +828,8 @@ class Player extends Entity {
       for (const m of w.mobs)
         if (m.targetable() && Math.hypot(m.x - this.x, m.y - this.y) < this.auraR + m.hw) { m.damage(w, dm, m.x - this.x, m.y - this.y, false); hit++; }
       if (al >= EVO_LEVEL && hit && this.hp < this.maxHp) this.hp++;   // Thái Dương: hút sinh lực
+      const evo = al >= EVO_LEVEL;
+      w.vfx(evo ? 'nova' : 'ring', this.x, this.y + 6, this.auraR * 2 / (evo ? 118 : 110), evo ? 0.9 : 0.8);
     }
     // --- Sấm sét ---
     const tl = L('thunder');
@@ -835,7 +839,7 @@ class Player extends Entity {
       if (ts.length) {
         this.thunderCd = Math.round(T.cd[tl] * st.cd);
         shuffle(ts, w.rnd);
-        for (const t of ts.slice(0, cnt)) { w.fx.push(new Bolt(t.x, t.y, w.rnd)); w.effect('THUNDER', t.x, t.y - 26); t.damage(w, dm, 0, 1, false); }
+        for (const t of ts.slice(0, cnt)) { w.vfx('strike', t.x, t.y + 10, 1.25); t.damage(w, dm, 0, 1, false); }
         w.shake = Math.max(w.shake, 5);
         Audio_.play('magic');
       } else this.thunderCd = 15;
@@ -896,16 +900,10 @@ class Player extends Entity {
   dashCooldownFraction() { return this.dashCd <= 0 ? 1 : 1 - this.dashCd / 55; }
 
   render(g, offY) {
-    // vòng hào quang dưới chân
+    // vòng hào quang dưới chân (Thánh Địa lặp, to bằng tầm đánh)
     if (this.auraR > 0 && !this.dead) {
-      const fr = Assets.cached('auraF', () => Assets.frames(Assets.img('fx/AuraCircle.png'), 32, 32, 0, 4, 1));
-      const R = this.auraR, im = fr[Math.floor(this.tick / 6) % 4];
-      g.save();
-      g.globalAlpha = 0.16 + 0.05 * Math.sin(this.tick * 0.15);
-      g.fillStyle = 'rgb(180,230,255)';
-      g.beginPath(); g.arc(this.x, offY + this.y, R, 0, Math.PI * 2); g.fill();
-      g.globalAlpha = 0.35;
-      g.drawImage(im, this.x - R, offY + this.y - R, R * 2, R * 2);
+      g.save(); g.globalAlpha = 0.8;
+      drawVfx(g, 'sanctuary', Math.floor(this.tick * 16.667 / VFX.sanctuary.ms) % VFX.sanctuary.n, this.x, offY + this.y + 8, this.auraR * 2.1 / 124, 0);
       g.restore();
     }
     const dx = (this.x | 0) - 16, dy = offY + (this.y | 0) - 22;
@@ -919,15 +917,7 @@ class Player extends Entity {
       if (this.dashTicks > 0) img = Assets.tint(img, 0.8, 0.9, 1.4);
       g.drawImage(img, dx, dy);
     }
-    // hỏa cầu xoay quanh
-    if (this.orbs.length) {
-      const fr = Assets.cached('projFireball.png', () => Assets.frames(Assets.img('fx/Fireball.png'), 16, 16, 0, 4, S));
-      const im = fr[Math.floor(this.tick / 5) % fr.length];
-      for (const o of this.orbs) {
-        g.save(); g.translate(o.x, offY + o.y); g.rotate(o.a + Math.PI / 2);
-        g.drawImage(im, -im.width / 2, -im.height / 2);
-        g.restore();
-      }
-    }
+    // hỏa cầu xoay quanh (đuôi lửa hướng theo chiều quay)
+    for (const o of this.orbs) drawVfx(g, 'fireball', Math.floor(this.tick * 16.667 / VFX.fireball.ms) % VFX.fireball.n, o.x, offY + o.y, 0.8, o.a + Math.PI / 2);
   }
 }
