@@ -90,6 +90,25 @@ Quái đi bộ không còn lao thẳng vào tường nữa. Mỗi khi ninja sang
 - **Vũ khí** (tối đa 4, mỗi món 5 cấp): Phi Tiêu (thêm tiêu, xuyên quái), Kunai Tự Dẫn, Hỏa Cầu Hộ Thể, Hào Quang, Sấm Sét.
 - **Nội tại** (tối đa 4, mỗi món 5 cấp): Sức Mạnh (+sát thương), Giày Gió (+tốc độ), Tim Bền (+máu tối đa), Giáp Ninja (giảm sát thương), Đồng Hồ Cát (giảm hồi chiêu), Bùa Hút (+tầm hút), Hồi Phục (tự hồi máu).
 - Khi mọi thứ đã tối đa thì thẻ thưởng là Túi Vàng hoặc Cơm Nắm. Cấp và trang bị giữ nguyên qua các ải.
+- Mỗi thẻ hiện **chỉ số hiện tại → sau khi nâng** (sát thương, số lượng, thời gian hồi, bán kính...) và gợi ý nội tại ghép để tiến hoá.
+
+### Tiến hoá
+
+Vũ khí đạt **cấp 5** + có **nội tại ghép** (cấp nào cũng được) thì lần lên cấp sau sẽ có thẻ **TIẾN HOÁ** (luôn hiện đầu tiên, hồi thêm 30 máu):
+
+| Vũ khí (cấp 5) | + Nội tại | = Tiến hoá |
+|---|---|---|
+| Phi Tiêu | Sức Mạnh | Bão Phi Tiêu - 5 tiêu xuyên 3 quái |
+| Kunai Tự Dẫn | Đồng Hồ Cát | Kunai Vô Ảnh - 5 kunai, phóng gần như liên tục |
+| Hỏa Cầu Hộ Thể | Giáp Ninja | Hỏa Long Hộ Giáp - 6 cầu lửa, vòng rộng |
+| Hào Quang | Tim Bền | Thái Dương - vòng khổng lồ, hồi 1 máu mỗi nhịp |
+| Sấm Sét | Giày Gió | Thiên Lôi - 6 tia sét, đánh gần như liên tục |
+
+Vũ khí cấp 4+ chưa có nội tại ghép sẽ hay được gợi ý nội tại đó trong thẻ.
+
+### Sổ tay nâng cấp
+
+Mở bằng mục **Sổ tay nâng cấp** ở menu, nút **Sổ tay (H)** khi tạm dừng hoặc khi đang chọn thẻ lên cấp. Có 7 trang: bảng công thức tiến hoá, bảng chỉ số từng cấp (1-5 và dạng tiến hoá) của 5 vũ khí, và bảng nội tại. Trong game, dòng "đang có" và số đã tính nội tại của bạn.
 
 ## Hoạt ảnh bước chân
 

@@ -2,6 +2,7 @@ package game.entity;
 
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -18,7 +19,7 @@ import game.gfx.Assets;
  */
 public final class Upgrades {
 	public enum Kind {
-		WEAPON, PASSIVE, EXTRA
+		WEAPON, PASSIVE, EXTRA, EVO
 	}
 
 	public static final class Upg {
@@ -77,6 +78,150 @@ public final class Upgrades {
 		add(new Upg("food", Kind.EXTRA, "Cơm Nắm", "items/Onigiri.png", 99, "Hồi 50 máu."));
 	}
 
+	/** Cấp "tiến hoá" của vũ khí (cấp thường là 1..5). */
+	public static final int EVO_LEVEL = 6;
+
+	/** Chỉ số từng cấp của vũ khí: [1..5] cấp thường, [6] dạng tiến hoá. */
+	private static final Map<String, Map<String, int[]>> WSTAT = new HashMap<String, Map<String, int[]>>();
+	/** Các cột hiển thị: {khoá, nhãn, kiểu}. Kiểu: d = sát thương (nhân Sức Mạnh), s = giây (nhân hồi chiêu), n = số. */
+	public static final Map<String, String[][]> WCOLS = new HashMap<String, String[][]>();
+
+	private static void stat(String w, String name, int... v) {
+		Map<String, int[]> m = WSTAT.get(w);
+		if (m == null)
+			WSTAT.put(w, m = new HashMap<String, int[]>());
+		m.put(name, v);
+	}
+
+	/** Tra chỉ số của vũ khí w ở cấp l (tự giới hạn trong 0..EVO_LEVEL). */
+	public static int ws(String w, String name, int l) {
+		return WSTAT.get(w).get(name)[Math.max(0, Math.min(EVO_LEVEL, l))];
+	}
+
+	public static final class Evo {
+		public final String passive, name, desc;
+
+		Evo(String passive, String name, String desc) {
+			this.passive = passive;
+			this.name = name;
+			this.desc = desc;
+		}
+	}
+
+	/** Tiến hoá: vũ khí đạt cấp 5 + có nội tại ghép (cấp bất kỳ) -> thẻ TIẾN HOÁ khi lên cấp. */
+	public static final Map<String, Evo> EVOS = new LinkedHashMap<String, Evo>();
+	/** Nội tại -> vũ khí ghép. */
+	public static final Map<String, String> PARTNER = new HashMap<String, String>();
+
+	static {
+		stat("shuriken", "dmg", 0, 14, 18, 18, 18, 22, 30);
+		stat("shuriken", "cnt", 0, 1, 1, 2, 2, 3, 5);
+		stat("shuriken", "pierce", 0, 0, 0, 0, 1, 1, 3);
+		stat("shuriken", "cd", 0, 14, 14, 14, 14, 11, 8);
+		stat("kunai", "dmg", 0, 12, 15, 15, 20, 20, 28);
+		stat("kunai", "cnt", 0, 1, 1, 2, 2, 3, 5);
+		stat("kunai", "cd", 0, 70, 58, 52, 44, 36, 22);
+		stat("orbit", "dmg", 0, 10, 10, 14, 14, 18, 26);
+		stat("orbit", "cnt", 0, 1, 2, 2, 3, 4, 6);
+		stat("orbit", "r", 0, 60, 60, 70, 70, 78, 96);
+		stat("aura", "dmg", 0, 5, 6, 7, 8, 10, 16);
+		stat("aura", "r", 0, 52, 60, 68, 76, 92, 130);
+		stat("aura", "cd", 0, 36, 36, 36, 36, 36, 30);
+		stat("thunder", "dmg", 0, 20, 26, 26, 32, 40, 60);
+		stat("thunder", "cnt", 0, 1, 1, 2, 2, 3, 6);
+		stat("thunder", "cd", 0, 110, 95, 85, 72, 60, 40);
+		WCOLS.put("shuriken", new String[][] { { "dmg", "Sát thương", "d" }, { "cnt", "Số tiêu", "n" },
+				{ "pierce", "Xuyên quái", "n" }, { "cd", "Hồi", "s" } });
+		WCOLS.put("kunai", new String[][] { { "dmg", "Sát thương", "d" }, { "cnt", "Số kunai", "n" }, { "cd", "Hồi", "s" } });
+		WCOLS.put("orbit", new String[][] { { "dmg", "Sát thương", "d" }, { "cnt", "Số cầu", "n" }, { "r", "Bán kính", "n" } });
+		WCOLS.put("aura", new String[][] { { "dmg", "Sát thương", "d" }, { "r", "Bán kính", "n" }, { "cd", "Nhịp đốt", "s" } });
+		WCOLS.put("thunder", new String[][] { { "dmg", "Sát thương", "d" }, { "cnt", "Số tia sét", "n" }, { "cd", "Hồi", "s" } });
+		EVOS.put("shuriken", new Evo("might", "Bão Phi Tiêu", "Tung 5 phi tiêu xuyên 3 quái, ném cực nhanh."));
+		EVOS.put("kunai", new Evo("tome", "Kunai Vô Ảnh", "Mưa 5 kunai tự dẫn, phóng gần như liên tục."));
+		EVOS.put("orbit", new Evo("armor", "Hỏa Long Hộ Giáp", "6 cầu lửa xoay trên vòng rộng, đốt rất đau."));
+		EVOS.put("aura", new Evo("heart", "Thái Dương", "Vòng sáng khổng lồ, đốt nhanh, hồi 1 máu mỗi nhịp."));
+		EVOS.put("thunder", new Evo("speed", "Thiên Lôi", "6 tia sét mỗi lượt, đánh gần như liên tục."));
+		for (Map.Entry<String, Evo> e : EVOS.entrySet()) {
+			Upg b = ALL.get(e.getKey());
+			add(new Upg("evo_" + e.getKey(), Kind.EVO, e.getValue().name, b.icon, 1, e.getValue().desc));
+			PARTNER.put(e.getValue().passive, e.getKey());
+		}
+	}
+
+	/** Giá trị ngắn của nội tại theo cấp l (dùng cho thẻ và sổ tay). */
+	public static String pfmt(String k, int l) {
+		switch (k) {
+		case "might":
+			return "+" + 10 * l + "% sát thương";
+		case "speed":
+			return "+" + 8 * l + "% tốc độ chạy";
+		case "heart":
+			return "+" + 20 * l + " máu tối đa";
+		case "armor":
+			return "-" + l + " sát thương nhận";
+		case "tome":
+			return "-" + 8 * l + "% hồi chiêu";
+		case "magnet":
+			return "+" + 35 * l + "% tầm hút";
+		default:
+			return "1 máu / " + String.format("%.1f", Math.max(40, 240 - 40 * l) / 60.0).replace('.', ',') + " giây";
+		}
+	}
+
+	/** Giá trị một ô trong bảng chỉ số của vũ khí k ở cấp l. */
+	public static String cell(String k, String[] col, int l, Stats st) {
+		int v = ws(k, col[0], l);
+		if (col[2].equals("d"))
+			return String.valueOf((int) Math.round(v * st.dmg));
+		if (col[2].equals("s"))
+			return String.format("%.2f", v * st.cd / 60.0).replace('.', ',') + "s";
+		return String.valueOf(v);
+	}
+
+	public static String lvText(int l) {
+		return l >= EVO_LEVEL ? "★" : String.valueOf(l);
+	}
+
+	/** Các dòng chỉ số "hiện tại → sau nâng" cho thẻ lên cấp. */
+	public static List<String> statLines(Run run, String k) {
+		Upg u = ALL.get(k);
+		int l = lv(run, k);
+		Stats st = stats(run);
+		List<String> out = new ArrayList<String>();
+		if (u.kind == Kind.WEAPON) {
+			for (String[] c : WCOLS.get(k)) {
+				String b = cell(k, c, l + 1, st);
+				if (l == 0)
+					out.add(c[1] + ": " + b);
+				else {
+					String a = cell(k, c, l, st);
+					out.add(c[1] + ": " + (a.equals(b) ? b : a + " → " + b));
+				}
+			}
+		} else if (u.kind == Kind.PASSIVE) {
+			out.add(l > 0 ? pfmt(k, l) + " → " + pfmt(k, l + 1) : pfmt(k, 1));
+		} else if (u.kind == Kind.EVO) {
+			String base = k.substring(4);
+			for (String[] c : WCOLS.get(base))
+				out.add(c[1] + ": " + cell(base, c, 5, st) + " → " + cell(base, c, EVO_LEVEL, st));
+		}
+		return out;
+	}
+
+	/** Gợi ý ghép tiến hoá hiển thị cuối thẻ. */
+	public static String evoHint(String k) {
+		Upg u = ALL.get(k);
+		if (u.kind == Kind.WEAPON && EVOS.containsKey(k))
+			return "Tiến hoá: cấp 5 + " + ALL.get(EVOS.get(k).passive).name;
+		if (u.kind == Kind.PASSIVE && PARTNER.containsKey(k))
+			return "Ghép " + ALL.get(PARTNER.get(k)).name + " cấp 5 → " + EVOS.get(PARTNER.get(k)).name;
+		if (u.kind == Kind.EVO) {
+			String b = k.substring(4);
+			return "Cần: " + ALL.get(b).name + " cấp 5 + " + ALL.get(EVOS.get(b).passive).name;
+		}
+		return "";
+	}
+
 	private Upgrades() {
 	}
 
@@ -113,17 +258,28 @@ public final class Upgrades {
 
 	public static List<String> choices(Run run, Random rnd) {
 		int w = count(run, Kind.WEAPON), p = count(run, Kind.PASSIVE);
-		List<String> pool = new ArrayList<String>();
+		List<String> pool = new ArrayList<String>(), evos = new ArrayList<String>(), boost = new ArrayList<String>();
 		for (Upg u : ALL.values()) {
 			int l = lv(run, u.key);
-			if (u.kind == Kind.EXTRA || l >= u.max)
+			if (u.kind == Kind.EXTRA || u.kind == Kind.EVO || l >= u.max)
 				continue;
 			if (l == 0 && (u.kind == Kind.WEAPON ? w >= MAX_WEAPONS : p >= MAX_PASSIVES))
 				continue;
 			pool.add(u.key);
 		}
+		for (Map.Entry<String, Evo> e : EVOS.entrySet()) {
+			int wl = lv(run, e.getKey()), pl = lv(run, e.getValue().passive);
+			if (wl == 5 && pl >= 1)
+				evos.add("evo_" + e.getKey());
+			else if (wl >= 4 && pl == 0 && pool.contains(e.getValue().passive))
+				boost.add(e.getValue().passive);
+		}
 		Collections.shuffle(pool, rnd);
-		List<String> out = new ArrayList<String>(pool.subList(0, Math.min(3, pool.size())));
+		List<String> out = new ArrayList<String>(evos.subList(0, Math.min(3, evos.size())));
+		out.addAll(pool.subList(0, Math.min(3 - out.size(), pool.size())));
+		// vũ khí gần tối đa: ưu tiên đưa nội tại ghép vào thẻ để người chơi biết đường tiến hoá
+		if (!boost.isEmpty() && !out.contains(boost.get(0)) && rnd.nextDouble() < 0.6 && !out.isEmpty())
+			out.set(out.size() - 1, boost.get(0));
 		if (out.isEmpty()) {
 			out.add("gold");
 			out.add("food");
@@ -139,6 +295,13 @@ public final class Upgrades {
 		}
 		if (k.equals("food")) {
 			player.heal(w, 50);
+			return;
+		}
+		if (ALL.get(k).kind == Kind.EVO) {
+			run.build.put(k.substring(4), EVO_LEVEL);
+			player.hp = Math.min(player.maxHp, player.hp + 30);
+			w.text(player.x, player.y - 34, "TIẾN HOÁ!", new java.awt.Color(255, 140, 255));
+			w.shake = 14;
 			return;
 		}
 		run.build.put(k, lv(run, k) + 1);

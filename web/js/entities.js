@@ -744,14 +744,14 @@ class Player extends Entity {
   }
 
   updateWeapons(w, st) {
-    const L = k => Build.lv(w.run, k);
+    const L = k => Math.min(EVO_LEVEL, Build.lv(w.run, k));
     // --- Kunai tự dẫn ---
     const kl = L('kunai');
     if (kl && --this.kunaiCd <= 0) {
-      const cds = [0, 70, 58, 52, 44, 36], cnt = [0, 1, 1, 2, 2, 3][kl], dm = Math.round([0, 12, 15, 15, 20, 20][kl] * st.dmg);
+      const T = WSTAT.kunai, cnt = T.cnt[kl], dm = Math.round(T.dmg[kl] * st.dmg);
       const ts = this.targets(w, 520).sort((a, b) => Math.hypot(a.x - this.x, a.y - this.y) - Math.hypot(b.x - this.x, b.y - this.y));
       if (ts.length) {
-        this.kunaiCd = Math.round(cds[kl] * st.cd);
+        this.kunaiCd = Math.round(T.cd[kl] * st.cd);
         for (let i = 0; i < cnt; i++) {
           const t = ts[i % ts.length];
           w.projectiles.push(Projectile.kunai(this.x, this.y, t.x - this.x, t.y - this.y, dm));
@@ -763,7 +763,7 @@ class Player extends Entity {
     const ol = L('orbit');
     this.orbs.length = 0;
     if (ol) {
-      const cnt = [0, 1, 2, 2, 3, 4][ol], dm = Math.round([0, 10, 10, 14, 14, 18][ol] * st.dmg), R = [0, 60, 60, 70, 70, 78][ol];
+      const T = WSTAT.orbit, cnt = T.cnt[ol], dm = Math.round(T.dmg[ol] * st.dmg), R = T.r[ol];
       this.orbitA += 0.075;
       for (let i = 0; i < cnt; i++) {
         const a = this.orbitA + i * Math.PI * 2 / cnt;
@@ -785,20 +785,22 @@ class Player extends Entity {
     }
     // --- Hào quang ---
     const al = L('aura');
-    this.auraR = al ? [0, 52, 60, 68, 76, 92][al] : 0;
+    this.auraR = al ? WSTAT.aura.r[al] : 0;
     if (al && --this.auraCd <= 0) {
-      this.auraCd = Math.round(36 * st.cd);
-      const dm = Math.round([0, 5, 6, 7, 8, 10][al] * st.dmg);
+      this.auraCd = Math.round(WSTAT.aura.cd[al] * st.cd);
+      const dm = Math.round(WSTAT.aura.dmg[al] * st.dmg);
+      let hit = 0;
       for (const m of w.mobs)
-        if (m.targetable() && Math.hypot(m.x - this.x, m.y - this.y) < this.auraR + m.hw) m.damage(w, dm, m.x - this.x, m.y - this.y, false);
+        if (m.targetable() && Math.hypot(m.x - this.x, m.y - this.y) < this.auraR + m.hw) { m.damage(w, dm, m.x - this.x, m.y - this.y, false); hit++; }
+      if (al >= EVO_LEVEL && hit && this.hp < this.maxHp) this.hp++;   // Thái Dương: hút sinh lực
     }
     // --- Sấm sét ---
     const tl = L('thunder');
     if (tl && --this.thunderCd <= 0) {
-      const cnt = [0, 1, 1, 2, 2, 3][tl], dm = Math.round([0, 20, 26, 26, 32, 40][tl] * st.dmg);
+      const T = WSTAT.thunder, cnt = T.cnt[tl], dm = Math.round(T.dmg[tl] * st.dmg);
       const ts = this.targets(w, 420);
       if (ts.length) {
-        this.thunderCd = Math.round([0, 110, 95, 85, 72, 60][tl] * st.cd);
+        this.thunderCd = Math.round(T.cd[tl] * st.cd);
         shuffle(ts, w.rnd);
         for (const t of ts.slice(0, cnt)) { w.effect('THUNDER', t.x, t.y - 24); t.damage(w, dm, 0, 1, false); }
         Audio_.play('magic');
@@ -822,10 +824,9 @@ class Player extends Entity {
   }
 
   throwShuriken(w, aimX, aimY, st) {
-    const L = Math.max(1, Build.lv(w.run, 'shuriken'));
-    const dmg = Math.round((14 + (L >= 2 ? 4 : 0) + (L >= 5 ? 4 : 0)) * st.dmg);
-    const n = 1 + (L >= 3 ? 1 : 0) + (L >= 5 ? 1 : 0), pierce = L >= 4 ? 1 : 0;
-    this.shootCd = Math.max(5, Math.round((L >= 5 ? 11 : 14) * st.cd));
+    const L = Math.min(EVO_LEVEL, Math.max(1, Build.lv(w.run, 'shuriken'))), T = WSTAT.shuriken;
+    const dmg = Math.round(T.dmg[L] * st.dmg), n = T.cnt[L], pierce = T.pierce[L];
+    this.shootCd = Math.max(5, Math.round(T.cd[L] * st.cd));
     const a = Math.atan2(aimY, aimX);
     const angles = [];
     for (let i = 0; i < n; i++) angles.push(a + (i - (n - 1) / 2) * 0.14);

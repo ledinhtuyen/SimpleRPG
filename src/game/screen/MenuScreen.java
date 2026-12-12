@@ -15,11 +15,12 @@ import game.world.LevelGenerator;
 import game.world.Stages;
 
 public class MenuScreen extends Screen {
-	private static final String[] ITEMS = { "Bắt đầu", "Cách chơi", "Thoát" };
+	private static final String[] ITEMS = { "Bắt đầu", "Sổ tay nâng cấp", "Cách chơi", "Thoát" };
 	private BufferedImage backdrop;
 	private BufferedImage[][] hero = new BufferedImage[Assets.SKINS.length][];
 	private int sel = 0;
 	private boolean howTo = false;
+	private Codex codex;
 	private int tick;
 
 	@Override
@@ -41,6 +42,11 @@ public class MenuScreen extends Screen {
 	public void update() {
 		tick++;
 		Input in = Game.get().input;
+		if (codex != null) {
+			if (codex.update(in))
+				codex = null;
+			return;
+		}
 		if (howTo) {
 			if (in.confirmPressed() || in.pausePressed() || in.mouseClicked) {
 				howTo = false;
@@ -86,6 +92,8 @@ public class MenuScreen extends Screen {
 		if (i == 0)
 			game.setScreen(new StoryScreen(game.skin));
 		else if (i == 1)
+			codex = new Codex(null);
+		else if (i == 2)
 			howTo = true;
 		else
 			game.quit();
@@ -115,22 +123,25 @@ public class MenuScreen extends Screen {
 				new Color(200, 200, 215));
 		if (howTo)
 			renderHowTo(g);
+		if (codex != null)
+			codex.render(g);
 	}
 
 	private void renderHowTo(Graphics2D g) {
-		int x = 240, y = 120, w = 800, h = 480;
+		int x = 240, y = 90, w = 800, h = 540;
 		Ui.panel(g, x, y, w, h);
 		Ui.centered(g, "CÁCH CHƠI", Config.W / 2, y + 56, Assets.ui(Font.BOLD, 34), Ui.GOLD);
 		String[] lines = { "W A S D / Phím mũi tên  -  Di chuyển", "Chuột trái (giữ)  -  Ném phi tiêu theo hướng con trỏ",
 				"Space hoặc Shift  -  Lướt né (bất tử trong chốc lát)", "P hoặc Esc  -  Tạm dừng      M  -  Tắt/bật âm thanh", "",
 				"Mỗi ải có 2 đợt đông yêu quái. Diệt khoảng 70% quái để mở cổng bên phải.",
 				"Quái biết đuổi theo bạn quanh vật cản, phản đòn và tung chiêu - hãy né!",
-				"Nhặt ngọc kinh nghiệm để LÊN CẤP và chọn 1 trong 3 vũ khí / nội tại mới!",
+				"Nhặt ngọc kinh nghiệm để LÊN CẤP, chọn 1 trong 3 vũ khí / nội tại.",
+				"Vũ khí cấp 5 + nội tại ghép = TIẾN HOÁ! Xem công thức ở mục Sổ tay.",
 				"Cẩn thận dung nham ở Núi Lửa và hai trùm ở ải 3 và ải 5!" };
 		int ly = y + 110;
 		for (String s : lines) {
 			Ui.centered(g, s, Config.W / 2, ly, Assets.ui(Font.PLAIN, 21), Color.WHITE);
-			ly += 38;
+			ly += 36;
 		}
 		Ui.centered(g, "Nhấn Enter để quay lại", Config.W / 2, y + h - 24, Assets.ui(Font.PLAIN, 18),
 				new Color(200, 200, 215));

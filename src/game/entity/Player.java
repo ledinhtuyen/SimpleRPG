@@ -191,11 +191,10 @@ public class Player extends Entity {
 	private void updateWeapons(World w, Upgrades.Stats st) {
 		Run run = w.run;
 		// --- Kunai tự dẫn ---
-		int kl = Upgrades.lv(run, "kunai");
+		int kl = Math.min(Upgrades.EVO_LEVEL, Upgrades.lv(run, "kunai"));
 		if (kl > 0 && --kunaiCd <= 0) {
-			int[] cds = { 0, 70, 58, 52, 44, 36 };
-			int cnt = new int[] { 0, 1, 1, 2, 2, 3 }[kl];
-			int dm = (int) Math.round(new int[] { 0, 12, 15, 15, 20, 20 }[kl] * st.dmg);
+			int cnt = Upgrades.ws("kunai", "cnt", kl);
+			int dm = (int) Math.round(Upgrades.ws("kunai", "dmg", kl) * st.dmg);
 			List<Mob> ts = targets(w, 520);
 			if (!ts.isEmpty()) {
 				Collections.sort(ts, new Comparator<Mob>() {
@@ -203,7 +202,7 @@ public class Player extends Entity {
 						return Double.compare(Math.hypot(a.x - x, a.y - y), Math.hypot(b.x - x, b.y - y));
 					}
 				});
-				kunaiCd = (int) Math.round(cds[kl] * st.cd);
+				kunaiCd = (int) Math.round(Upgrades.ws("kunai", "cd", kl) * st.cd);
 				for (int i = 0; i < cnt; i++) {
 					Mob t = ts.get(i % ts.size());
 					w.projectiles.add(Projectile.kunai(x, y, t.x - x, t.y - y, dm));
@@ -213,12 +212,12 @@ public class Player extends Entity {
 				kunaiCd = 10;
 		}
 		// --- Hỏa cầu hộ thể ---
-		int ol = Upgrades.lv(run, "orbit");
+		int ol = Math.min(Upgrades.EVO_LEVEL, Upgrades.lv(run, "orbit"));
 		orbs.clear();
 		if (ol > 0) {
-			int cnt = new int[] { 0, 1, 2, 2, 3, 4 }[ol];
-			int dm = (int) Math.round(new int[] { 0, 10, 10, 14, 14, 18 }[ol] * st.dmg);
-			int r = new int[] { 0, 60, 60, 70, 70, 78 }[ol];
+			int cnt = Upgrades.ws("orbit", "cnt", ol);
+			int dm = (int) Math.round(Upgrades.ws("orbit", "dmg", ol) * st.dmg);
+			int r = Upgrades.ws("orbit", "r", ol);
 			orbitA += 0.075;
 			for (int i = 0; i < cnt; i++) {
 				double a = orbitA + i * Math.PI * 2 / cnt;
@@ -244,25 +243,29 @@ public class Player extends Entity {
 						it.remove();
 		}
 		// --- Hào quang ---
-		int al = Upgrades.lv(run, "aura");
-		auraR = al > 0 ? new int[] { 0, 52, 60, 68, 76, 92 }[al] : 0;
+		int al = Math.min(Upgrades.EVO_LEVEL, Upgrades.lv(run, "aura"));
+		auraR = al > 0 ? Upgrades.ws("aura", "r", al) : 0;
 		if (al > 0 && --auraCd <= 0) {
-			auraCd = (int) Math.round(36 * st.cd);
-			int dm = (int) Math.round(new int[] { 0, 5, 6, 7, 8, 10 }[al] * st.dmg);
+			auraCd = (int) Math.round(Upgrades.ws("aura", "cd", al) * st.cd);
+			int dm = (int) Math.round(Upgrades.ws("aura", "dmg", al) * st.dmg), hit = 0;
 			for (int i = 0; i < w.mobs.size(); i++) {
 				Mob m = w.mobs.get(i);
-				if (m.targetable() && Math.hypot(m.x - x, m.y - y) < auraR + m.hw)
+				if (m.targetable() && Math.hypot(m.x - x, m.y - y) < auraR + m.hw) {
 					m.damage(w, dm, m.x - x, m.y - y, false);
+					hit++;
+				}
 			}
+			if (al >= Upgrades.EVO_LEVEL && hit > 0 && hp < maxHp)
+				hp++; // Thái Dương: hút sinh lực
 		}
 		// --- Sấm sét ---
-		int tl = Upgrades.lv(run, "thunder");
+		int tl = Math.min(Upgrades.EVO_LEVEL, Upgrades.lv(run, "thunder"));
 		if (tl > 0 && --thunderCd <= 0) {
-			int cnt = new int[] { 0, 1, 1, 2, 2, 3 }[tl];
-			int dm = (int) Math.round(new int[] { 0, 20, 26, 26, 32, 40 }[tl] * st.dmg);
+			int cnt = Upgrades.ws("thunder", "cnt", tl);
+			int dm = (int) Math.round(Upgrades.ws("thunder", "dmg", tl) * st.dmg);
 			List<Mob> ts = targets(w, 420);
 			if (!ts.isEmpty()) {
-				thunderCd = (int) Math.round(new int[] { 0, 110, 95, 85, 72, 60 }[tl] * st.cd);
+				thunderCd = (int) Math.round(Upgrades.ws("thunder", "cd", tl) * st.cd);
 				Collections.shuffle(ts, w.rnd);
 				for (int i = 0; i < Math.min(cnt, ts.size()); i++) {
 					Mob t = ts.get(i);
@@ -283,10 +286,10 @@ public class Player extends Entity {
 	}
 
 	private void throwShuriken(World w, double aimX, double aimY, Upgrades.Stats st) {
-		int l = Math.max(1, Upgrades.lv(w.run, "shuriken"));
-		int dmg = (int) Math.round((14 + (l >= 2 ? 4 : 0) + (l >= 5 ? 4 : 0)) * st.dmg);
-		int n = 1 + (l >= 3 ? 1 : 0) + (l >= 5 ? 1 : 0), pierce = l >= 4 ? 1 : 0;
-		shootCd = Math.max(5, (int) Math.round((l >= 5 ? 11 : 14) * st.cd));
+		int l = Math.min(Upgrades.EVO_LEVEL, Math.max(1, Upgrades.lv(w.run, "shuriken")));
+		int dmg = (int) Math.round(Upgrades.ws("shuriken", "dmg", l) * st.dmg);
+		int n = Upgrades.ws("shuriken", "cnt", l), pierce = Upgrades.ws("shuriken", "pierce", l);
+		shootCd = Math.max(5, (int) Math.round(Upgrades.ws("shuriken", "cd", l) * st.cd));
 		double a = Math.atan2(aimY, aimX);
 		List<Double> angles = new ArrayList<Double>();
 		for (int i = 0; i < n; i++)
