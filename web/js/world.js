@@ -12,10 +12,10 @@ const SIDE_OPP = [1, 0, 3, 2];
 class Gate {
   constructor(side, a) {
     this.side = side; this.a = a;                       // a: ô đầu tiên của cổng dọc theo tường
-    if (side === SIDE_LEFT) { this.c0 = this.c1 = 0; this.r0 = a; this.r1 = a + 1; }
-    else if (side === SIDE_RIGHT) { this.c0 = this.c1 = COLS - 1; this.r0 = a; this.r1 = a + 1; }
-    else if (side === SIDE_TOP) { this.r0 = this.r1 = 0; this.c0 = a; this.c1 = a + 1; }
-    else { this.r0 = this.r1 = ROWS - 1; this.c0 = a; this.c1 = a + 1; }
+    if (side === SIDE_LEFT) { this.c0 = this.c1 = 0; this.r0 = a; this.r1 = a; }
+    else if (side === SIDE_RIGHT) { this.c0 = this.c1 = COLS - 1; this.r0 = a; this.r1 = a; }
+    else if (side === SIDE_TOP) { this.r0 = this.r1 = 0; this.c0 = a; this.c1 = a; }
+    else { this.r0 = this.r1 = ROWS - 1; this.c0 = a; this.c1 = a; }
     this.open = true; this.openness = 1;
   }
   contains(c, r) { return c >= this.c0 && c <= this.c1 && r >= this.r0 && r <= this.r1; }

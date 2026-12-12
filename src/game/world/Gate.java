@@ -24,19 +24,19 @@ public class Gate {
 		if (side == LEFT) {
 			c0 = c1 = 0;
 			r0 = a;
-			r1 = a + 1;
+			r1 = a;
 		} else if (side == RIGHT) {
 			c0 = c1 = Config.COLS - 1;
 			r0 = a;
-			r1 = a + 1;
+			r1 = a;
 		} else if (side == TOP) {
 			r0 = r1 = 0;
 			c0 = a;
-			c1 = a + 1;
+			c1 = a;
 		} else {
 			r0 = r1 = Config.ROWS - 1;
 			c0 = a;
-			c1 = a + 1;
+			c1 = a;
 		}
 	}
 
