@@ -1,6 +1,8 @@
 package game.world;
 
+import java.awt.AlphaComposite;
 import java.awt.Color;
+import java.awt.Composite;
 import java.awt.Graphics2D;
 import java.awt.Shape;
 import java.awt.image.BufferedImage;
@@ -90,18 +92,6 @@ public class Level {
 		exit.update();
 	}
 
-	private static BufferedImage[] leaves;
-
-	/** Hai cánh cổng sắt (TilesetTemple): [cánh trên, cánh dưới], mỗi cánh 32x64. */
-	private static BufferedImage[] leaves() {
-		if (leaves == null) {
-			BufferedImage sheet = Assets.img("tiles/GateBars.png");
-			leaves = new BufferedImage[] { Assets.scale(Assets.crop(sheet, 5, 1, 16, 32), Assets.S),
-					Assets.scale(Assets.crop(sheet, 32, 1, 16, 32), Assets.S) };
-		}
-		return leaves;
-	}
-
 	public void render(Graphics2D g, int offY) {
 		g.drawImage(image, 0, offY, null);
 		double t = System.currentTimeMillis() / 1000.0;
@@ -109,44 +99,34 @@ public class Level {
 		renderGate(g, exit, offY, t);
 	}
 
-	private static BufferedImage arch;
-	private static BufferedImage[] grates;
+	private static BufferedImage arch, shut;
 
-	/** Ô vòm nhỏ (lối đi tối) của TilesetTemple: một ô 32x32, lối đi tối nằm ở (2,4) kích thước 28x22. */
+	/** Cổng nhỏ của TilesetTemple: ô (9,9) = vòm mở, ô (8,9) = cửa sổ chớp đóng. */
 	private static BufferedImage arch() {
 		if (arch == null)
 			arch = Assets.tile("Temple", 9, 9);
 		return arch;
 	}
 
-	/** Hai tấm lưới sắt nhỏ (cắt từ GateBars) vừa khít lối đi 28x22. */
-	private static BufferedImage[] grates() {
-		if (grates == null) {
-			BufferedImage sheet = Assets.img("tiles/GateBars.png");
-			grates = new BufferedImage[] { Assets.scale(Assets.crop(sheet, 6, 5, 14, 11), Assets.S),
-					Assets.scale(Assets.crop(sheet, 33, 5, 14, 11), Assets.S) };
-		}
-		return grates;
+	private static BufferedImage shut() {
+		if (shut == null)
+			shut = Assets.tile("Temple", 8, 9);
+		return shut;
 	}
 
-	/** Cổng nhỏ: mỗi ô là một vòm đá nhỏ, bên trong có lưới sắt kéo lên (mở) / hạ xuống (đóng). */
+	/** Cổng nhỏ: mỗi ô đóng là cửa chớp, mở là vòm tối; chuyển cảnh bằng cách trộn mờ. */
 	private void renderGate(Graphics2D g, Gate gate, int offY, double t) {
-		double p = gate.openness, e = p * p * (3 - 2 * p);
-		Shape oldClip = g.getClip();
-		int i = 0;
+		float p = (float) Math.max(0, Math.min(1, gate.openness));
+		Composite old = g.getComposite();
 		for (int c = gate.c0; c <= gate.c1; c++)
-			for (int r = gate.r0; r <= gate.r1; r++, i++) {
+			for (int r = gate.r0; r <= gate.r1; r++) {
 				int x = c * T, y = offY + r * T;
-				g.drawImage(arch(), x, y, null);
-				g.clipRect(x + 2, y + 4, 28, 22);
+				g.drawImage(shut(), x, y, null);
 				if (p > 0) {
-					int a = (int) (255 * (0.14 * Math.min(1, p * 2) + 0.06 * Math.sin(t * 5)));
-					g.setColor(new Color(90, 255, 140, Math.max(0, Math.min(255, a))));
-					g.fillRect(x + 2, y + 4, 28, 22);
+					g.setComposite(AlphaComposite.SrcOver.derive(p));
+					g.drawImage(arch(), x, y, null);
+					g.setComposite(old);
 				}
-				if (p < 1)
-					g.drawImage(grates()[i % 2], x + 2, (int) Math.round(y + 4 - e * 22), null);
-				g.setClip(oldClip);
 			}
 	}
 }

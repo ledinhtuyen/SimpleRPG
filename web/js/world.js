@@ -86,23 +86,9 @@ class Level {
   startX() { return this.entry.cx; }
   startY() { return this.entry.cy; }
 
-  /** Hai cánh lưới sắt (lấy từ TilesetTemple): [cánh trái, cánh phải], mỗi cánh 32x64. */
-  static leaves() {
-    return Assets.cached('gateLeaves', () => {
-      const sheet = Assets.img('tiles/GateBars.png');
-      return [Assets.crop(sheet, 5, 1, 16, 32, S), Assets.crop(sheet, 32, 1, 16, 32, S)];
-    });
-  }
-
-  /** Ô vòm nhỏ (lối đi tối) của TilesetTemple: một ô 32x32, lối đi tối nằm ở (2,4) kích thước 28x22. */
+  /** Cổng nhỏ của TilesetTemple: ô (9,9) = vòm mở, ô (8,9) = cửa sổ chớp đóng. */
   static arch() { return Assets.tile('Temple', 9, 9); }
-  /** Hai tấm lưới sắt nhỏ (cắt từ GateBars) vừa khít lối đi 28x22. */
-  static grates() {
-    return Assets.cached('gateGrates', () => {
-      const sheet = Assets.img('tiles/GateBars.png');
-      return [Assets.crop(sheet, 6, 5, 14, 11, S), Assets.crop(sheet, 33, 5, 14, 11, S)];
-    });
-  }
+  static shut() { return Assets.tile('Temple', 8, 9); }
 
   render(g, offY) {
     g.drawImage(this.image, 0, offY);
@@ -111,21 +97,13 @@ class Level {
     this.renderGate(g, this.exit, offY, t);
   }
 
-  /** Cổng nhỏ: mỗi ô là một vòm đá nhỏ, bên trong có lưới sắt kéo lên (mở) / hạ xuống (đóng). */
+  /** Cổng nhỏ: mỗi ô đóng là cửa chớp, mở là vòm tối; chuyển cảnh bằng cách trộn mờ. */
   renderGate(g, gate, offY, t) {
-    const p = gate.openness, e = p * p * (3 - 2 * p), tile = Level.arch(), gr = Level.grates();
-    let i = 0;
-    for (let c = gate.c0; c <= gate.c1; c++) for (let r = gate.r0; r <= gate.r1; r++, i++) {
+    const p = gate.openness, open = Level.arch(), shut = Level.shut();
+    for (let c = gate.c0; c <= gate.c1; c++) for (let r = gate.r0; r <= gate.r1; r++) {
       const x = c * T, y = offY + r * T;
-      g.drawImage(tile, x, y);
-      g.save();
-      g.beginPath(); g.rect(x + 2, y + 4, 28, 22); g.clip();
-      if (p > 0) {
-        g.fillStyle = 'rgba(90,255,140,' + (0.14 * Math.min(1, p * 2) + 0.06 * Math.sin(t * 5)).toFixed(3) + ')';
-        g.fillRect(x + 2, y + 4, 28, 22);
-      }
-      if (p < 1) g.drawImage(gr[i % 2], x + 2, y + 4 - e * 22);
-      g.restore();
+      g.drawImage(shut, x, y);
+      if (p > 0) { g.globalAlpha = Math.min(1, p); g.drawImage(open, x, y); g.globalAlpha = 1; }
     }
   }
 }
