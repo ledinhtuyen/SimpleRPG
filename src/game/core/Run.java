@@ -10,12 +10,17 @@ public class Run {
 	/** Máu mang sang ải sau. */
 	public int hp = MAX_HP;
 	public long startedAt = System.currentTimeMillis();
-	/** Cấp của từng vũ khí / nội tại đã chọn (kiểu Vampire Survivors). */
+	/** Vũ khí đã chọn khi bắt đầu - dùng tới hết game. */
+	public final String weapon;
+	/** Cấp của vũ khí / nội tại đã chọn (kiểu Vampire Survivors). */
 	public final java.util.LinkedHashMap<String, Integer> build = new java.util.LinkedHashMap<String, Integer>();
+	/** Lõi đã chọn: khoá -> phẩm cấp (0 bạc, 1 vàng, 2 kim cương). */
+	public final java.util.LinkedHashMap<String, Integer> cores = new java.util.LinkedHashMap<String, Integer>();
 	public int xp = 0;
 	public int level = 1;
-	/** Số lần lên cấp chưa chọn nâng cấp. */
-	public int pending = 0;
+	/** Số lần lên cấp chưa chọn kỹ năng; số lần chọn lõi đang chờ; số lõi đã chọn. */
+	public int pending = 0, pendingCore = 0, corePicked = 0;
+	public boolean reviveUsed = false;
 	/** Cổng ra của ải vừa tạo (-1: chưa có): ải sau đặt cổng vào ở tường đối diện. */
 	public int exitSide = -1, exitA = 0;
 	public final long seed = (long) (Math.random() * 1e6);
@@ -23,7 +28,12 @@ public class Run {
 	public static final int MAX_HP = 100;
 
 	public Run(int skin) {
+		this(skin, "shuriken");
+	}
+
+	public Run(int skin, String weapon) {
 		this.skin = skin;
-		build.put("shuriken", 1);
+		this.weapon = weapon;
+		build.put(weapon, 1);
 	}
 }

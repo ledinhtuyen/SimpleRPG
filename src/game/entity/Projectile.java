@@ -23,6 +23,8 @@ public class Projectile extends Entity {
 	private final double angle;
 	/** Số quái còn xuyên qua được. */
 	public int pierce;
+	/** Đạn quái làm chậm người chơi chừng này tick khi trúng. */
+	public int slow;
 	// vẽ bằng hiệu ứng PVFX (nếu có) và hiệu ứng khi trúng quái
 	private String vfx, hitFx;
 	private double vscale = 1, hitScale = 1;
@@ -74,7 +76,9 @@ public class Projectile extends Entity {
 	}
 
 	public static Projectile enemyShot(ShotKind k, double x, double y, double dx, double dy) {
-		return new Projectile(false, x, y, dx, dy, k.speed, k.damage, k.sprite, 16, 16, 4, false, 240);
+		Projectile p = new Projectile(false, x, y, dx, dy, k.speed, k.damage, k.sprite, 16, 16, 4, false, 240);
+		p.slow = k.slow;
+		return p;
 	}
 
 	public static Projectile bossShot(double x, double y, double dx, double dy, int damage) {
@@ -96,7 +100,7 @@ public class Projectile extends Entity {
 		if (fromPlayer) {
 			for (Mob m : w.mobs) {
 				if (m.targetable() && overlaps(m) && !(hitSet != null && hitSet.contains(m))) {
-					m.damage(w, damage, vx, vy);
+					w.hit(m, damage, vx, vy, true);
 					if (hitFx != null)
 						w.vfx(hitFx, x, y, hitScale);
 					if (pierce > 0) {
@@ -113,8 +117,11 @@ public class Projectile extends Entity {
 		} else {
 			Player p = w.player;
 			if (p.alive && overlaps(p)) {
-				if (p.hurt(w, damage, x - vx, y - vy))
+				if (p.hurt(w, damage, x - vx, y - vy)) {
 					alive = false;
+					if (slow > 0)
+						p.slow = Math.max(p.slow, slow);
+				}
 			}
 		}
 	}

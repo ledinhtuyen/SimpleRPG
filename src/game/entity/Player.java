@@ -53,7 +53,10 @@ public class Player extends Entity {
 	private double kx, ky;
 
 	// trạng thái vũ khí tự động
-	private int kunaiCd = 50, auraCd, thunderCd = 80, regenT, tick;
+	private int kunaiCd = 50, auraCd, thunderCd = 80, regenT, tick, boomCd = 40, bombCd = 50, slashCd = 30, thunderShow;
+	/** Số tick còn bị làm chậm (đạn nước của quái). */
+	public int slow;
+	private double thunderR;
 	private double orbitA;
 	private final List<double[]> orbs = new ArrayList<double[]>();
 	private final Map<Mob, Integer> orbitHit = new HashMap<Mob, Integer>();
@@ -95,6 +98,8 @@ public class Player extends Entity {
 		Input in = Game.get().input;
 		if (invuln > 0)
 			invuln--;
+		if (slow > 0)
+			slow--;
 		if (dashCd > 0)
 			dashCd--;
 		if (shootCd > 0)
@@ -104,7 +109,7 @@ public class Player extends Entity {
 
 		// Cảnh vào ải: tự bước từ cổng vào trong, không nhận điều khiển
 		if (autoActive) {
-			double dx = autoX - x, dy = autoY - y, d = Math.hypot(dx, dy), sp = SPEED * st.speed;
+			double dx = autoX - x, dy = autoY - y, d = Math.hypot(dx, dy), sp = SPEED * st.speed * (slow > 0 ? 0.6 : 1);
 			if (d <= sp) {
 				x = autoX;
 				y = autoY;
@@ -141,7 +146,7 @@ public class Player extends Entity {
 			dashX = d[0];
 			dashY = d[1];
 			dashTicks = DASH_TICKS;
-			dashCd = DASH_COOLDOWN;
+			dashCd = (int) Math.round(DASH_COOLDOWN * st.dashCd);
 			invuln = Math.max(invuln, DASH_TICKS + 4);
 			Audio.play("dash");
 		}
@@ -153,7 +158,7 @@ public class Player extends Entity {
 			if (dashTicks % 3 == 0)
 				w.effect(Effect.Kind.SMOKE, x, y + 6);
 		} else {
-			double sp = SPEED * st.speed;
+			double sp = SPEED * st.speed * (slow > 0 ? 0.6 : 1);
 			step(w, ix * sp, iy * sp);
 		}
 		double mdx = x - x0, mdy = y - y0, md = Math.hypot(mdx, mdy); // quãng đi bằng chân (chưa tính bị đẩy lùi)
@@ -181,7 +186,7 @@ public class Player extends Entity {
 			else if (moving)
 				facing = faceOfH(ix, iy, facing);
 		}
-		if (firing && shootCd <= 0 && dashTicks <= 0)
+		if (firing && shootCd <= 0 && dashTicks <= 0 && Upgrades.lv(w.run, "shuriken") > 0)
 			throwShuriken(w, aimX, aimY, st);
 
 		// Dung nham
@@ -205,11 +210,14 @@ public class Player extends Entity {
 	/** Kinh nghiệm: đủ thì lên cấp, mỗi cấp được chọn 1 nâng cấp. */
 	public void gainXp(World w, int v) {
 		Run run = w.run;
-		run.xp += v;
+		run.xp += Math.max(1, (int) Math.round(v * w.stats.xp));
 		while (run.xp >= Upgrades.xpNeed(run.level)) {
 			run.xp -= Upgrades.xpNeed(run.level);
 			run.level++;
 			run.pending++;
+			for (int cl : Upgrades.CORE_LEVELS)
+				if (cl == run.level)
+					run.pendingCore++;
 			w.text(x, y - 34, "LÊN CẤP!", new Color(255, 215, 80));
 			Audio.play("powerup");
 		}
@@ -252,7 +260,7 @@ public class Player extends Entity {
 		if (ol > 0) {
 			int cnt = Upgrades.ws("orbit", "cnt", ol);
 			int dm = (int) Math.round(Upgrades.ws("orbit", "dmg", ol) * st.dmg);
-			int r = Upgrades.ws("orbit", "r", ol);
+			double r = Upgrades.ws("orbit", "r", ol) * st.area;
 			orbitA += 0.075;
 			for (int i = 0; i < cnt; i++) {
 				double a = orbitA + i * Math.PI * 2 / cnt;
@@ -266,7 +274,7 @@ public class Player extends Entity {
 					continue;
 				for (double[] o : orbs) {
 					if (Math.abs(m.x - o[0]) < m.hw + 10 && Math.abs(m.y - o[1]) < m.hh + 10) {
-						m.damage(w, dm, m.x - x, m.y - y, false);
+						w.hit(m, dm, m.x - x, m.y - y, false);
 						w.vfx("fireball_hit", m.x, m.y, 0.8);
 						orbitHit.put(m, tick + 30);
 						break;
@@ -280,14 +288,14 @@ public class Player extends Entity {
 		}
 		// --- Hào quang ---
 		int al = Math.min(Upgrades.EVO_LEVEL, Upgrades.lv(run, "aura"));
-		auraR = al > 0 ? Upgrades.ws("aura", "r", al) : 0;
+		auraR = al > 0 ? (int) (Upgrades.ws("aura", "r", al) * st.area) : 0;
 		if (al > 0 && --auraCd <= 0) {
 			auraCd = (int) Math.round(Upgrades.ws("aura", "cd", al) * st.cd);
 			int dm = (int) Math.round(Upgrades.ws("aura", "dmg", al) * st.dmg), hit = 0;
 			for (int i = 0; i < w.mobs.size(); i++) {
 				Mob m = w.mobs.get(i);
 				if (m.targetable() && Math.hypot(m.x - x, m.y - y) < auraR + m.hw) {
-					m.damage(w, dm, m.x - x, m.y - y, false);
+					w.hit(m, dm, m.x - x, m.y - y, false);
 					hit++;
 				}
 			}
@@ -296,25 +304,105 @@ public class Player extends Entity {
 			boolean evo = al >= Upgrades.EVO_LEVEL;
 			w.vfx(evo ? "nova" : "ring", x, y + 6, auraR * 2 / (evo ? 118.0 : 110.0), evo ? 0.9f : 0.8f);
 		}
-		// --- Sấm sét ---
+		// --- Sấm sét: chỉ đánh quái trong vòng tròn quanh người chơi ---
 		int tl = Math.min(Upgrades.EVO_LEVEL, Upgrades.lv(run, "thunder"));
+		thunderR = tl > 0 ? Upgrades.ws("thunder", "rng", tl) * st.area : 0;
+		if (thunderShow > 0)
+			thunderShow--;
 		if (tl > 0 && --thunderCd <= 0) {
 			int cnt = Upgrades.ws("thunder", "cnt", tl);
 			int dm = (int) Math.round(Upgrades.ws("thunder", "dmg", tl) * st.dmg);
-			List<Mob> ts = targets(w, 420);
+			List<Mob> ts = targets(w, thunderR);
 			if (!ts.isEmpty()) {
 				thunderCd = (int) Math.round(Upgrades.ws("thunder", "cd", tl) * st.cd);
 				Collections.shuffle(ts, w.rnd);
 				for (int i = 0; i < Math.min(cnt, ts.size()); i++) {
 					Mob t = ts.get(i);
 					w.vfx("strike", t.x, t.y + 10, 1.25);
-					t.damage(w, dm, 0, 1, false);
+					w.hit(t, dm, 0, 1, false);
 				}
-				w.shake = Math.max(w.shake, 5);
+				thunderShow = 24;
+				w.shake = Math.max(w.shake, 4);
 				Audio.play("magic");
 			} else
 				thunderCd = 15;
 		}
+		// --- Phi đao quay lại ---
+		int bl = Math.min(Upgrades.EVO_LEVEL, Upgrades.lv(run, "boomerang"));
+		if (bl > 0 && --boomCd <= 0) {
+			int cnt = Upgrades.ws("boomerang", "cnt", bl), dm = (int) Math.round(Upgrades.ws("boomerang", "dmg", bl) * st.dmg);
+			double rng = Upgrades.ws("boomerang", "rng", bl) * st.area;
+			Mob t = nearestTarget(w);
+			if (t != null && Math.hypot(t.x - x, t.y - y) < rng + 60) {
+				boomCd = (int) Math.round(Upgrades.ws("boomerang", "cd", bl) * st.cd);
+				double base = Math.atan2(t.y - y, t.x - x);
+				for (int i = 0; i < cnt; i++) {
+					double a = cnt == 1 ? base : base + (i - (cnt - 1) / 2.0) * 0.55;
+					w.fx.add(new Boomerang(x, y, Math.cos(a), Math.sin(a), dm, rng, bl >= Upgrades.EVO_LEVEL));
+				}
+				Audio.play("throw");
+			} else
+				boomCd = 10;
+		}
+		// --- Mìn nổ ---
+		int mb = Math.min(Upgrades.EVO_LEVEL, Upgrades.lv(run, "bomb"));
+		if (mb > 0 && --bombCd <= 0) {
+			int cnt = Upgrades.ws("bomb", "cnt", mb), dm = (int) Math.round(Upgrades.ws("bomb", "dmg", mb) * st.dmg);
+			double R = Upgrades.ws("bomb", "r", mb) * st.area;
+			if (!targets(w, 260).isEmpty()) {
+				bombCd = (int) Math.round(Upgrades.ws("bomb", "cd", mb) * st.cd);
+				for (int i = 0; i < cnt; i++) {
+					double a = w.rnd.nextDouble() * Math.PI * 2, r = i == 0 ? 0 : 26 + w.rnd.nextDouble() * 34;
+					w.fx.add(new Bomb(x + Math.cos(a) * r, y + 4 + Math.sin(a) * r, dm, R, 48 + i * 6));
+				}
+				Audio.play("bounce");
+			} else
+				bombCd = 12;
+		}
+		// --- Kiếm khí ---
+		int sl = Math.min(Upgrades.EVO_LEVEL, Upgrades.lv(run, "slash"));
+		if (sl > 0 && --slashCd <= 0) {
+			int cnt = Upgrades.ws("slash", "cnt", sl), dm = (int) Math.round(Upgrades.ws("slash", "dmg", sl) * st.dmg);
+			double R = Upgrades.ws("slash", "r", sl) * st.area;
+			Mob t = nearestTarget(w);
+			if (t != null && Math.hypot(t.x - x, t.y - y) < R + 30) {
+				slashCd = (int) Math.round(Upgrades.ws("slash", "cd", sl) * st.cd);
+				double base = Math.atan2(t.y - y, t.x - x);
+				for (int i = 0; i < cnt; i++) {
+					double a = base + i * Math.PI * 2 / cnt;
+					w.fx.add(new SlashFx(x, y, a, R, sl >= Upgrades.EVO_LEVEL));
+					for (int j = 0; j < w.mobs.size(); j++) {
+						Mob m = w.mobs.get(j);
+						if (!m.targetable())
+							continue;
+						double mdx = m.x - x, mdy = m.y - y, d = Math.hypot(mdx, mdy);
+						if (d > R + m.hw)
+							continue;
+						double da = Math.atan2(mdy, mdx) - a;
+						da = Math.atan2(Math.sin(da), Math.cos(da));
+						if (Math.abs(da) < 1.05 || d < 24)
+							w.hit(m, dm, (int) mdx, (int) mdy, false);
+					}
+				}
+				Audio.play("slash");
+			} else
+				slashCd = 10;
+		}
+	}
+
+	private Mob nearestTarget(World w) {
+		Mob best = null;
+		double bd = 1e9;
+		for (Mob m : w.mobs) {
+			if (!m.targetable())
+				continue;
+			double d = Math.hypot(m.x - x, m.y - y);
+			if (d < bd) {
+				bd = d;
+				best = m;
+			}
+		}
+		return best;
 	}
 
 	private void step(World w, double dx, double dy) {
@@ -360,7 +448,24 @@ public class Player extends Entity {
 		w.shake = 10;
 		w.text(x, y - 18, "-" + dmg, new Color(255, 90, 90));
 		Audio.play("player_hurt");
+		int th = w.stats.thorns;
+		if (th > 0) {
+			for (Mob m : w.mobs)
+				if (m.targetable() && Math.hypot(m.x - x, m.y - y) < 95)
+					m.damage(w, th, m.x - x, m.y - y, false);
+			w.vfx("ring", x, y + 6, 1.4, 0.6f);
+		}
 		if (hp <= 0) {
+			if (w.stats.revive > 0 && !w.run.reviveUsed) { // lõi Thiên Thần Hộ Mệnh
+				w.run.reviveUsed = true;
+				hp = Math.max(1, (int) Math.round(maxHp * w.stats.revive));
+				invuln = 150;
+				w.text(x, y - 30, "HỒI SINH!", new Color(255, 240, 160));
+				w.vfx("nova", x, y + 6, 1.6, 0.9f);
+				w.shake = 16;
+				Audio.play("powerup");
+				return true;
+			}
 			hp = 0;
 			dead = true;
 			w.effect(Effect.Kind.EXPLOSION, x, y);
@@ -369,10 +474,17 @@ public class Player extends Entity {
 	}
 
 	public void heal(World w, int amount) {
+		heal(w, amount, false);
+	}
+
+	public void heal(World w, int amount, boolean quiet) {
 		int before = hp;
 		hp = Math.min(maxHp, hp + amount);
+		if (hp == before)
+			return;
 		w.text(x, y - 18, "+" + (hp - before), new Color(120, 255, 140));
-		Audio.play("heal");
+		if (!quiet)
+			Audio.play("heal");
 	}
 
 	public double dashCooldownFraction() {
@@ -420,7 +532,21 @@ public class Player extends Entity {
 			BufferedImage img = stepping ? walk[facing][((int) (walkDist / 8)) % 4] : idle[facing];
 			if (dashTicks > 0)
 				img = Assets.tint(img, 0.8f, 0.9f, 1.4f);
+			else if (slow > 0)
+				img = Assets.tint(img, 0.65f, 0.85f, 1.6f);
 			g.drawImage(img, dx, dy, null);
+		}
+		if (thunderShow > 0 && thunderR > 0) { // vòng tầm đánh của Sấm Sét
+			Composite oc2 = g.getComposite();
+			java.awt.Stroke os = g.getStroke();
+			g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) (thunderShow / 24.0 * 0.6)));
+			g.setColor(new Color(191, 232, 255));
+			g.setStroke(new java.awt.BasicStroke(2f, java.awt.BasicStroke.CAP_BUTT, java.awt.BasicStroke.JOIN_MITER, 10f,
+					new float[] { 8f, 8f }, 0f));
+			int tr = (int) thunderR;
+			g.drawOval((int) x - tr, offY + (int) y + 6 - tr, tr * 2, tr * 2);
+			g.setStroke(os);
+			g.setComposite(oc2);
 		}
 		// hỏa cầu xoay quanh
 		for (double[] o : orbs)

@@ -17,7 +17,7 @@ public class StoryScreen extends Screen {
 	private static final String[] TEXT = { "Làng Lá chìm trong bóng tối.",
 			"Đền Quỷ đã thả yêu quái tràn ra khắp vùng đất:", "rừng sâu, đầm nước, hang tối, sa mạc và cả núi lửa.", "",
 			"Chỉ còn một ninja trẻ dám băng qua bảy ải", "để phong ấn Tướng Quân Quỷ Đỏ.", "",
-			"Phi tiêu trong tay. Hành trình bắt đầu!" };
+			"Hãy chọn vũ khí của bạn. Hành trình bắt đầu!" };
 	private final int skin;
 	private final BufferedImage face;
 	private int chars;
@@ -48,7 +48,7 @@ public class StoryScreen extends Screen {
 				tick = total * 2;
 			} else {
 				Audio.play("accept");
-				Game.get().setScreen(new PlayScreen(new Run(skin)));
+				Game.get().setScreen(new WeaponScreen(skin));
 			}
 		}
 	}

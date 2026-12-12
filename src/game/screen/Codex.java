@@ -22,14 +22,14 @@ import game.gfx.Assets;
  * tạm dừng / lúc chọn nâng cấp.
  */
 public class Codex {
-	private static final int PAGES = 7;
 	private static final Color GOLD = Ui.GOLD, PINK = new Color(255, 200, 255), GREY = new Color(210, 210, 225),
 			DIM = new Color(170, 170, 190), YEL = new Color(255, 230, 150);
 	private final Run run; // null: mở từ menu (không có thông tin đang có)
 	private int page;
 	private final Rectangle prev = new Rectangle(96, 330, 56, 90), next = new Rectangle(1128, 330, 56, 90),
 			close = new Rectangle(Config.W / 2 - 110, 604, 220, 44);
-	private final List<String> weapons = new ArrayList<String>(Upgrades.EVOS.keySet());
+	private final List<String> weapons = new ArrayList<String>(java.util.Arrays.asList(Upgrades.WEAPONS));
+	private final int nW = weapons.size(), PAGES = nW + 3;
 
 	public Codex(Run run) {
 		this.run = run;
@@ -75,14 +75,17 @@ public class Codex {
 		g.fillRect(0, 0, Config.W, Config.H);
 		Ui.panel(g, X, Y, PW, PH);
 		String title = page == 0 ? "SỔ TAY · TIẾN HOÁ VŨ KHÍ"
-				: page <= 5 ? "SỔ TAY · " + Upgrades.ALL.get(weapons.get(page - 1)).name.toUpperCase() : "SỔ TAY · NỘI TẠI";
+				: page <= nW ? "SỔ TAY · " + Upgrades.ALL.get(weapons.get(page - 1)).name.toUpperCase()
+						: page == nW + 1 ? "SỔ TAY · NỘI TẠI" : "SỔ TAY · LÕI";
 		Ui.centered(g, title, Config.W / 2, Y + 50, f(true, 32), GOLD);
 		if (page == 0)
 			renderOverview(g);
-		else if (page <= 5)
+		else if (page <= nW)
 			renderWeapon(g, weapons.get(page - 1));
-		else
+		else if (page == nW + 1)
 			renderPassives(g);
+		else
+			renderCores(g);
 		Ui.centered(g, "◀", prev.x + 28, prev.y + 58, f(true, 40), new Color(190, 235, 255));
 		Ui.centered(g, "▶", next.x + 28, next.y + 58, f(true, 40), new Color(190, 235, 255));
 		for (int i = 0; i < PAGES; i++) {
@@ -101,29 +104,27 @@ public class Codex {
 	}
 
 	private void renderOverview(Graphics2D g) {
-		Ui.centered(g, "Vũ khí đạt CẤP 5 + có nội tại ghép (cấp nào cũng được) → khi lên cấp sẽ xuất hiện thẻ TIẾN HOÁ.",
-				Config.W / 2, 168, f(false, 19), Color.WHITE);
-		Ui.centered(g, "Thẻ tiến hoá luôn được ưu tiên hiện ra. Vũ khí cấp 4+ sẽ hay gợi ý nội tại ghép của nó.",
-				Config.W / 2, 194, f(false, 17), new Color(200, 200, 215));
-		int y = 214;
+		Ui.centered(g, "Vũ khí bạn chọn đạt CẤP 5 + có nội tại ghép (cấp nào cũng được) → khi lên cấp sẽ có thẻ TIẾN HOÁ.",
+				Config.W / 2, 160, f(false, 17), Color.WHITE);
+		int y = 178;
 		for (String k : weapons) {
 			Upgrades.Evo e = Upgrades.EVOS.get(k);
 			int have = run != null ? Upgrades.lv(run, k) : 0, hp = run != null ? Upgrades.lv(run, e.passive) : 0;
-			g.setColor(have == Upgrades.EVO_LEVEL ? new Color(255, 215, 90, 36) : new Color(255, 255, 255, 13));
-			g.fillRect(130, y, 1020, 66);
-			icon(g, k, 142, y + 8, 40);
-			Ui.shadowText(g, Upgrades.ALL.get(k).name, 192, y + 28, f(true, 21), Color.WHITE);
-			Ui.shadowText(g, "cấp 5", 192, y + 52, f(false, 15), have >= 5 ? new Color(120, 255, 140) : DIM);
-			Ui.shadowText(g, "+", 400, y + 40, f(true, 30), GOLD);
-			icon(g, e.passive, 436, y + 8, 40);
-			Ui.shadowText(g, Upgrades.ALL.get(e.passive).name, 486, y + 28, f(true, 21), Color.WHITE);
-			Ui.shadowText(g, hp > 0 ? "đang có cấp " + hp : "cấp bất kỳ", 486, y + 52, f(false, 15),
+			g.setColor(have == Upgrades.EVO_LEVEL ? new Color(255, 215, 90, 36)
+					: run != null && k.equals(run.weapon) ? new Color(120, 200, 255, 30) : new Color(255, 255, 255, 13));
+			g.fillRect(130, y, 1020, 46);
+			icon(g, k, 140, y + 6, 32);
+			Ui.shadowText(g, Upgrades.ALL.get(k).name, 182, y + 21, f(true, 18), Color.WHITE);
+			Ui.shadowText(g, "cấp 5", 182, y + 39, f(false, 13), have >= 5 ? new Color(120, 255, 140) : DIM);
+			Ui.shadowText(g, "+", 380, y + 31, f(true, 26), GOLD);
+			icon(g, e.passive, 410, y + 6, 32);
+			Ui.shadowText(g, Upgrades.ALL.get(e.passive).name, 452, y + 21, f(true, 18), Color.WHITE);
+			Ui.shadowText(g, hp > 0 ? "đang có cấp " + hp : "cấp bất kỳ", 452, y + 39, f(false, 13),
 					hp > 0 ? new Color(120, 255, 140) : DIM);
-			Ui.shadowText(g, "=", 680, y + 40, f(true, 30), GOLD);
-			icon(g, k, 716, y + 8, 40);
-			Ui.shadowText(g, "★ " + e.name, 766, y + 28, f(true, 21), PINK);
-			Ui.shadowText(g, e.desc, 766, y + 52, f(false, 14), GREY);
-			y += 74;
+			Ui.shadowText(g, "=", 640, y + 31, f(true, 26), GOLD);
+			Ui.shadowText(g, "★ " + e.name, 672, y + 21, f(true, 18), PINK);
+			Ui.shadowText(g, e.desc, 672, y + 39, f(false, 13), GREY);
+			y += 50;
 		}
 	}
 
@@ -165,25 +166,52 @@ public class Codex {
 	private void renderPassives(Graphics2D g) {
 		Ui.shadowText(g, "Nội tại", 190, 164, f(true, 17), YEL);
 		Ui.shadowText(g, "Mỗi cấp", 400, 164, f(true, 17), YEL);
-		Ui.shadowText(g, "Tối đa (cấp 5)", 690, 164, f(true, 17), YEL);
+		Ui.shadowText(g, "Tối đa", 690, 164, f(true, 17), YEL);
 		Ui.shadowText(g, "Ghép tiến hoá", 900, 164, f(true, 17), YEL);
-		int y = 176;
+		int y = 172;
 		for (Upgrades.Upg u : Upgrades.ALL.values()) {
 			if (u.kind != Upgrades.Kind.PASSIVE)
 				continue;
 			int have = run != null ? Upgrades.lv(run, u.key) : 0;
 			g.setColor(have > 0 ? new Color(255, 215, 90, 41) : new Color(255, 255, 255, 13));
-			g.fillRect(130, y, 1020, 50);
-			icon(g, u.key, 140, y + 9, 32);
-			Ui.shadowText(g, u.name, 190, y + 25, f(true, 19), Color.WHITE);
+			g.fillRect(130, y, 1020, 38);
+			icon(g, u.key, 138, y + 3, 30);
+			Ui.shadowText(g, u.name, 180, y + 24, f(true, 17), Color.WHITE);
 			if (have > 0)
-				Ui.shadowText(g, "đang có cấp " + have, 190, y + 43, f(false, 13), GOLD);
-			Ui.shadowText(g, u.desc[0], 400, y + 30, f(false, 15), GREY);
-			Ui.shadowText(g, Upgrades.pfmt(u.key, 5), 690, y + 30, f(true, 16), new Color(120, 255, 140));
+				Ui.shadowText(g, "cấp " + have, 330, y + 24, f(false, 12), GOLD);
+			Ui.shadowText(g, u.desc[0], 400, y + 24, f(false, 14), GREY);
+			Ui.shadowText(g, Upgrades.pfmt(u.key, u.max), 690, y + 24, f(true, 15), new Color(120, 255, 140));
 			String w = Upgrades.PARTNER.get(u.key);
 			Ui.shadowText(g, w != null ? Upgrades.ALL.get(w).name + " → " + Upgrades.EVOS.get(w).name : "- (chỉ tăng chỉ số)",
-					900, y + 30, f(false, 13), w != null ? PINK : new Color(150, 150, 170));
-			y += 56;
+					900, y + 24, f(false, 12), w != null ? PINK : new Color(150, 150, 170));
+			y += 41;
 		}
+	}
+
+	private void renderCores(Graphics2D g) {
+		StringBuilder lv = new StringBuilder();
+		for (int i = 0; i < Upgrades.CORE_LEVELS.length; i++)
+			lv.append(i > 0 ? " / " : "").append(Upgrades.CORE_LEVELS[i]);
+		Ui.centered(g, "Tới cấp " + lv + " bạn được chọn 1 trong 3 LÕI. Hiệu ứng kéo dài tới hết game.", Config.W / 2, 160, f(false, 17),
+				Color.WHITE);
+		String[] hd = { "Lõi", "Hiệu ứng", "Bạc", "Vàng", "Kim cương" };
+		int[] hx = { 190, 400, 760, 880, 1000 };
+		for (int i = 0; i < hd.length; i++)
+			Ui.shadowText(g, hd[i], hx[i], 192, f(true, 15), YEL);
+		int y = 200;
+		for (Upgrades.Core c : Upgrades.CORES.values()) {
+			boolean have = run != null && run.cores.containsKey(c.key);
+			g.setColor(have ? new Color(255, 215, 90, 41) : new Color(255, 255, 255, 13));
+			g.fillRect(130, y, 1020, 26);
+			BufferedImage ic = Upgrades.coreIcon(c.key, 24);
+			g.drawImage(ic, 138 + (24 - ic.getWidth()) / 2, y + 1, null);
+			Ui.shadowText(g, c.name, 190, y + 19, f(true, 15), Color.WHITE);
+			Ui.shadowText(g, c.desc("…"), 400, y + 19, f(false, 12), GREY);
+			for (int t = 0; t < 3; t++)
+				Ui.shadowText(g, c.val(t), hx[t + 2], y + 19, f(true, 15), Upgrades.TIER_MAIN[t]);
+			y += 28;
+		}
+		Ui.centered(g, "Số lõi được chọn: " + (run != null ? run.corePicked : 0) + " / " + Upgrades.CORE_LEVELS.length
+				+ "  ·  Lần chọn sau càng dễ ra Vàng / Kim cương.", Config.W / 2, y + 20, f(false, 14), new Color(200, 200, 215));
 	}
 }

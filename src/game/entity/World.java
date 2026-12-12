@@ -213,6 +213,16 @@ public class World {
 		g.setStroke(os);
 	}
 
+	/** Đòn của người chơi: có thể chí mạng (x1,8). */
+	public void hit(Mob m, int dmg, double dx, double dy, boolean provoke) {
+		boolean crit = false;
+		if (stats.crit > 0 && rnd.nextDouble() < stats.crit) {
+			dmg = (int) Math.round(dmg * 1.8);
+			crit = true;
+		}
+		m.damage(this, dmg, dx, dy, provoke, crit);
+	}
+
 	private int flowAt(int c, int r) {
 		return (c < 0 || r < 0 || c >= COLS || r >= ROWS) ? -1 : flow[c * ROWS + r];
 	}
@@ -316,6 +326,8 @@ public class World {
 			shake--;
 		level.update();
 		stats = Upgrades.stats(run);
+		if (player != null && player.tripleTicks > 0)
+			stats.dmg *= 1.3; // Cuồng nộ (ngọc vàng)
 		player.update(this);
 		updateFlow();
 		if (guide)

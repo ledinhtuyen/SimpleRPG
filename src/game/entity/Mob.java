@@ -32,6 +32,11 @@ public abstract class Mob extends Entity {
 
 	/** provoke=false: đòn từ vũ khí tự động (hào quang, hỏa cầu) không khiến quái phản đòn. */
 	public void damage(World w, int dmg, double dirX, double dirY, boolean provoke) {
+		damage(w, dmg, dirX, dirY, provoke, false);
+	}
+
+	/** crit=true: đòn chí mạng (hiện số vàng). */
+	public void damage(World w, int dmg, double dirX, double dirY, boolean provoke, boolean crit) {
 		if (!targetable())
 			return;
 		hp -= dmg;
@@ -40,7 +45,7 @@ public abstract class Mob extends Entity {
 		double kb = isBoss() ? 0.6 : 3.2;
 		kx = dirX / len * kb;
 		ky = dirY / len * kb;
-		w.text(x, y - hh - 6, String.valueOf(dmg), Color.WHITE);
+		w.text(x, y - hh - 6, crit ? dmg + "!" : String.valueOf(dmg), crit ? new Color(255, 220, 60) : Color.WHITE);
 		Audio.play(isBoss() ? "boss_hit" : "enemy_hit");
 		if (hp <= 0)
 			die(w);
@@ -56,6 +61,8 @@ public abstract class Mob extends Entity {
 		w.text(x, y - 24, "+" + scoreValue, new Color(255, 230, 120));
 		Audio.play("explode");
 		w.shake = isBoss() ? 30 : 6;
+		if (w.stats.vamp > 0 && w.player.alive && w.rnd.nextDouble() < w.stats.vamp)
+			w.player.heal(w, 2, true);
 	}
 
 	/** Di chuyển có va chạm theo từng trục; trả về true nếu nhích được. */

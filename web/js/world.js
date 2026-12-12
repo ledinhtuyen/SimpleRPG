@@ -256,7 +256,7 @@ const LevelGenerator = {
 // ======================= Stages =======================
 const ShotKind = {
   FIRE: { sprite: 'Fireball.png', damage: 12, speed: 3.4 },
-  WATER: { sprite: 'EnergyBall.png', damage: 10, speed: 3.2 },
+  WATER: { sprite: 'EnergyBall.png', damage: 10, speed: 3.2, slow: 110 },
 };
 
 const AI = { CHASER: 'CHASER', FLYER: 'FLYER', HOPPER: 'HOPPER', SHOOTER: 'SHOOTER', CHARGER: 'CHARGER' };
@@ -285,11 +285,14 @@ const EnemyType = {
 
 // Chiêu thức riêng của từng loại quái (cũng dùng để phản đòn khi bị trúng)
 const SKILLS = {
-  SLAM: ['SLIME', 'SLIME_B', 'SNAKE', 'SKULL', 'SKULL_B', 'MOLE', 'RACOON', 'CYCLOPE', 'BEAST'],
-  SPORES: ['MUSHROOM', 'MUSHROOM_B'],
+  SLAM: ['SLIME', 'SLIME_B', 'SNAKE', 'SKULL_B', 'MOLE', 'RACOON', 'CYCLOPE', 'BEAST'],
+  SPORES: ['MUSHROOM'],
+  HEAL: ['MUSHROOM_B'],        // chữa lành quái xung quanh
+  DETONATE: ['SKULL'],         // kamikaze tự nổ
+  BLINK: ['SPIRIT'],           // dịch chuyển sát người chơi
   FAN: ['KAPPA', 'OCTOPUS'],
   FIRE_FAN: ['FLAM', 'DRAGON'],
-  LUNGE: ['BAT', 'SPIRIT'],
+  LUNGE: ['BAT'],
   SUMMON: ['LANTERN'],
 };
 for (const k in EnemyType) EnemyType[k].skill = 'NONE';
@@ -574,12 +577,20 @@ class World {
     return { x: dx / d, y: dy / d };
   }
 
+  /** Đòn của người chơi: có thể chí mạng (x1,8). */
+  hit(m, dmg, dx, dy, provoke = true) {
+    let crit = false;
+    if (this.stats.crit > 0 && this.rnd.nextDouble() < this.stats.crit) { dmg = Math.round(dmg * 1.8); crit = true; }
+    m.damage(this, dmg, dx, dy, provoke, crit);
+  }
+
   liveMobs() { let n = 0; for (const m of this.mobs) if (m.alive) n++; return n; }
   boss() { for (const m of this.mobs) if (m.alive && m.isBoss()) return m; return null; }
 
   update() {
     if (this.shake > 0) this.shake--;
     this.stats = Build.stats(this.run);
+    if (this.player && this.player.tripleTicks > 0) this.stats.dmg *= 1.3;   // Cuồng nộ (ngọc vàng)
     this.level.update();
     this.player.update(this);
     this.updateFlow();

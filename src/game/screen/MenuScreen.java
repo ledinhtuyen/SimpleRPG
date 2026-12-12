@@ -131,17 +131,18 @@ public class MenuScreen extends Screen {
 		int x = 240, y = 90, w = 800, h = 540;
 		Ui.panel(g, x, y, w, h);
 		Ui.centered(g, "CÁCH CHƠI", Config.W / 2, y + 56, Assets.ui(Font.BOLD, 34), Ui.GOLD);
-		String[] lines = { "W A S D / Phím mũi tên  -  Di chuyển", "Chuột trái (giữ)  -  Ném phi tiêu theo hướng con trỏ",
-				"Space hoặc Shift  -  Lướt né (bất tử trong chốc lát)", "P hoặc Esc  -  Tạm dừng      M  -  Tắt/bật âm thanh", "",
-				"Mỗi ải có 2 đợt đông yêu quái. Diệt khoảng 70% quái để mở cổng bên phải.",
-				"Quái biết đuổi theo bạn quanh vật cản, phản đòn và tung chiêu - hãy né!",
-				"Nhặt ngọc kinh nghiệm để LÊN CẤP, chọn 1 trong 3 vũ khí / nội tại.",
-				"Vũ khí cấp 5 + nội tại ghép = TIẾN HOÁ! Xem công thức ở mục Sổ tay.",
-				"Cẩn thận dung nham ở Núi Lửa và hai trùm ở ải 3 và ải 5!" };
+		String[] lines = { "W A S D / Phím mũi tên  -  Di chuyển      Space / Shift  -  Lướt né",
+				"P hoặc Esc  -  Tạm dừng      M  -  Tắt/bật âm thanh", "",
+				"Bắt đầu chọn 1 VŨ KHÍ và dùng nó tới hết game (Phi Tiêu cần ngắm bằng chuột).",
+				"Mỗi cấp được chọn 1 trong 3 KỸ NĂNG: nâng vũ khí hoặc nội tại.",
+				"Tới cấp 4 / 9 / 15 / 22 chọn LÕI (Bạc / Vàng / Kim cương) - hiệu ứng tới hết game.",
+				"Vũ khí cấp 5 + nội tại ghép = TIẾN HOÁ! Xem công thức ở Sổ tay.",
+				"Diệt khoảng 70% quái để mở cổng; mũi tên vàng chỉ đường ra.",
+				"Quái rất đông và khó chịu: nổ liều, dịch chuyển, tự chữa lành, bắn làm chậm..." };
 		int ly = y + 110;
 		for (String s : lines) {
 			Ui.centered(g, s, Config.W / 2, ly, Assets.ui(Font.PLAIN, 21), Color.WHITE);
-			ly += 36;
+			ly += 40;
 		}
 		Ui.centered(g, "Nhấn Enter để quay lại", Config.W / 2, y + h - 24, Assets.ui(Font.PLAIN, 18),
 				new Color(200, 200, 215));
