@@ -53,6 +53,7 @@ public class PlayScreen extends Screen {
 	private BufferedImage heart;
 	/** Các thẻ nâng cấp đang chờ chọn (null: không lên cấp). */
 	private List<String> choices;
+	private int[] tiers = new int[0];
 	private int sel, choiceTicks;
 	private Codex codex;
 	private final java.awt.Rectangle btnCodexLv = new java.awt.Rectangle(Config.W / 2 - 110, 624, 220, 46);
@@ -189,12 +190,17 @@ public class PlayScreen extends Screen {
 	// ---------- Lên cấp kiểu Vampire Survivors ----------
 	private void openChoices() {
 		choices = Upgrades.choices(run, world.rnd);
+		tiers = new int[choices.size()];
+		for (int i = 0; i < tiers.length; i++) {
+			Upgrades.Kind kd = Upgrades.ALL.get(choices.get(i)).kind;
+			tiers[i] = kd == Upgrades.Kind.EVO ? 2 : kd == Upgrades.Kind.EXTRA ? 0 : Upgrades.rollTier(run, world.rnd);
+		}
 		sel = 0;
 		choiceTicks = 0;
 		Audio.play("powerup");
 	}
 
-	private static final int CARD_W = 300, CARD_H = 400, CARD_GAP = 40, CARD_Y = 150;
+	private static final int CARD_W = 300, CARD_H = 430, CARD_GAP = 40, CARD_Y = 150;
 
 	private static int cardX(int i, int n) {
 		return (Config.W - (n * CARD_W + (n - 1) * CARD_GAP)) / 2 + i * (CARD_W + CARD_GAP);
@@ -233,7 +239,7 @@ public class PlayScreen extends Screen {
 			pick = sel;
 		if (pick < 0)
 			return;
-		Upgrades.apply(run, world.player, choices.get(pick), world);
+		Upgrades.apply(run, world.player, choices.get(pick), world, tiers[pick]);
 		run.pending--;
 		choices = null;
 		Audio.play("accept");
@@ -262,6 +268,16 @@ public class PlayScreen extends Screen {
 		return y;
 	}
 
+	private static void gem(Graphics2D g, int x, int y, int sz, Color col) {
+		int[] xs = { x, x + sz, x, x - sz }, ys = { y - sz, y, y + sz, y };
+		g.setColor(col);
+		g.fillPolygon(xs, ys, 4);
+		g.setColor(new Color(255, 255, 255, 140));
+		g.fillPolygon(new int[] { x, x + sz * 9 / 20, x, x - sz * 9 / 20 }, new int[] { y - sz, y - sz / 10, y, y - sz / 10 }, 4);
+		g.setColor(new Color(0, 0, 0, 140));
+		g.drawPolygon(xs, ys, 4);
+	}
+
 	private void renderChoices(Graphics2D g, List<String> choices) {
 		g.setColor(new Color(0, 0, 0, 180));
 		g.fillRect(0, 0, Config.W, Config.H);
@@ -270,32 +286,49 @@ public class PlayScreen extends Screen {
 			String k = choices.get(i);
 			Upgrades.Upg u = Upgrades.ALL.get(k);
 			boolean evo = u.kind == Upgrades.Kind.EVO;
-			int lv = Upgrades.lv(run, k), x = cardX(i, choices.size()), cx = x + CARD_W / 2;
+			int lv = Upgrades.lv(run, k), x = cardX(i, choices.size()), cx = x + CARD_W / 2, O = 34;
+			int tier = tiers[i], gn = Upgrades.gain(run, k, tier);
+			Color main = tier == 2 ? Color.getHSBColor((float) (((System.currentTimeMillis() / 1000.0) * 90 + i * 70) % 360 / 360.0), 0.55f, 1f)
+					: Upgrades.TIER_MAIN[tier];
+			Color dark = Upgrades.TIER_DARK[tier];
 			Ui.panel(g, x, CARD_Y, CARD_W, CARD_H);
+			g.setPaint(new java.awt.GradientPaint(0, CARD_Y, new Color(main.getRed(), main.getGreen(), main.getBlue(), 80), 0,
+					CARD_Y + CARD_H, new Color(main.getRed(), main.getGreen(), main.getBlue(), 0)));
+			g.fillRect(x + 4, CARD_Y + 4, CARD_W - 8, CARD_H - 8);
 			if (evo) {
 				g.setColor(new Color(255, 120, 255, 30));
 				g.fillRect(x + 6, CARD_Y + 6, CARD_W - 12, CARD_H - 12);
 			}
-			if (i == sel || evo) {
-				g.setColor(evo ? new Color(255, 150, 255) : Ui.GOLD);
-				g.setStroke(new java.awt.BasicStroke(i == sel ? 4 : 2));
-				g.drawRect(x - 3, CARD_Y - 3, CARD_W + 6, CARD_H + 6);
-				g.setStroke(new java.awt.BasicStroke(1));
+			g.setPaint(new java.awt.LinearGradientPaint(x, 0, x + CARD_W, 0, new float[] { 0, 0.5f, 1 }, new Color[] { dark, main, dark }));
+			g.fillRect(x + 4, CARD_Y + 4, CARD_W - 8, 30);
+			g.setPaint(null);
+			gem(g, x + 28, CARD_Y + 19, 9, main);
+			gem(g, x + CARD_W - 28, CARD_Y + 19, 9, main);
+			Ui.centered(g, Upgrades.TIER_NAME[tier] + (evo ? " · TIẾN HOÁ" : ""), cx, CARD_Y + 26, Assets.ui(Font.BOLD, 19),
+					tier == 1 ? new Color(0x3a, 0x24, 0) : tier == 0 ? new Color(0x1d, 0x22, 0x30) : new Color(0x06, 0x22, 0x3a));
+			g.setColor(main);
+			g.setStroke(new java.awt.BasicStroke(i == sel ? 5 : 3));
+			g.drawRect(x - 3, CARD_Y - 3, CARD_W + 6, CARD_H + 6);
+			if (i == sel) {
+				g.setColor(Color.WHITE);
+				g.setStroke(new java.awt.BasicStroke(1.5f));
+				g.drawRect(x - 7, CARD_Y - 7, CARD_W + 14, CARD_H + 14);
 			}
+			g.setStroke(new java.awt.BasicStroke(1));
 			BufferedImage ic = Upgrades.icon(k, 72);
-			g.drawImage(ic, cx - ic.getWidth() / 2, CARD_Y + 20, null);
-			Ui.centered(g, u.name, cx, CARD_Y + 128, Assets.ui(Font.BOLD, 25), evo ? new Color(255, 200, 255) : Color.WHITE);
+			g.drawImage(ic, cx - ic.getWidth() / 2, CARD_Y + 20 + O, null);
+			Ui.centered(g, u.name, cx, CARD_Y + 128 + O, Assets.ui(Font.BOLD, 25), evo ? new Color(255, 200, 255) : Color.WHITE);
 			String tag = evo ? "★ TIẾN HOÁ ★" : u.kind == Upgrades.Kind.WEAPON ? "Vũ khí" : u.kind == Upgrades.Kind.PASSIVE ? "Nội tại" : "Phần thưởng";
-			String lvl = u.kind == Upgrades.Kind.EXTRA || evo ? "" : lv == 0 ? "MỚI!" : "Cấp " + lv + " → " + (lv + 1);
+			String lvl = u.kind == Upgrades.Kind.EXTRA || evo ? "" : lv == 0 ? "MỚI! → Cấp " + gn : "Cấp " + lv + " → " + (lv + gn);
 			boolean isNew = lv == 0 && u.kind != Upgrades.Kind.EXTRA && !evo;
-			Ui.centered(g, tag + (lvl.isEmpty() ? "" : "  ·  " + lvl), cx, CARD_Y + 156, Assets.ui(Font.BOLD, 17),
+			Ui.centered(g, tag + (lvl.isEmpty() ? "" : "  ·  " + lvl), cx, CARD_Y + 156 + O, Assets.ui(Font.BOLD, 17),
 					evo ? new Color(255, 150, 255) : isNew ? new Color(120, 255, 140) : new Color(255, 220, 120));
-			String desc = evo ? u.desc[0] : Upgrades.nextDesc(run, k);
-			int y = wrap(g, desc, cx, CARD_Y + 188, 260, Assets.ui(Font.PLAIN, 17), new Color(220, 220, 235), 22);
-			y = Math.max(y, CARD_Y + 232) + 6;
+			String desc = evo ? u.desc[0] : Upgrades.nextDesc(run, k, tier);
+			int y = wrap(g, desc, cx, CARD_Y + 188 + O, 260, Assets.ui(Font.PLAIN, 17), new Color(220, 220, 235), 22);
+			y = Math.max(y, CARD_Y + 232 + O) + 6;
 			g.setColor(new Color(255, 255, 255, 46));
 			g.fillRect(x + 24, y - 14, CARD_W - 48, 1);
-			for (String ln : Upgrades.statLines(run, k)) {
+			for (String ln : Upgrades.statLines(run, k, tier)) {
 				Ui.centered(g, ln, cx, y + 6, Assets.ui(Font.BOLD, 16), new Color(150, 230, 255));
 				y += 22;
 			}
@@ -304,7 +337,7 @@ public class PlayScreen extends Screen {
 				wrap(g, hint, cx, CARD_Y + CARD_H - 58, 262, Assets.ui(Font.PLAIN, 14), new Color(255, 190, 255), 18);
 			Ui.centered(g, String.valueOf(i + 1), cx, CARD_Y + CARD_H - 14, Assets.pixel(20), new Color(150, 150, 170));
 		}
-		Ui.centered(g, "Chọn: phím 1 / 2 / 3, mũi tên + Enter, hoặc bấm chuột  ·  H: sổ tay công thức", Config.W / 2, 600,
+		Ui.centered(g, "Chọn: phím 1 / 2 / 3, mũi tên + Enter, hoặc bấm chuột  ·  H: sổ tay công thức", Config.W / 2, 602,
 				Assets.ui(Font.PLAIN, 19), new Color(200, 200, 215));
 		g.setColor(new Color(18, 16, 28, 225));
 		g.fillRoundRect(btnCodexLv.x, btnCodexLv.y, btnCodexLv.width, btnCodexLv.height, 12, 12);
@@ -341,7 +374,7 @@ public class PlayScreen extends Screen {
 		state = State.FIGHT;
 		stateTicks = 0;
 		boolean last = i == def.waves.length - 1;
-		int count = (int) Math.round(def.waves[i] * 1.5);
+		int count = (int) Math.round(def.waves[i] * 4); // rất đông: 48-80 quái mỗi đợt
 		Audio.play("alert");
 		showBanner("Đợt " + (i + 1) + "/" + def.waves.length, "", 90);
 
@@ -364,7 +397,7 @@ public class PlayScreen extends Screen {
 					ring.add(c);
 		}
 		Collections.shuffle(ring, world.rnd);
-		int size = 9, nPacks = Math.max(1, (int) Math.ceil(count / (double) size));
+		int size = 14, nPacks = Math.max(1, (int) Math.ceil(count / (double) size));
 		List<double[]> centers = new ArrayList<double[]>();
 		for (double[] c : ring) {
 			if (centers.size() >= nPacks)
@@ -384,7 +417,7 @@ public class PlayScreen extends Screen {
 			EnemyType packType = def.roster[world.rnd.nextInt(def.roster.length)];
 			List<double[]> near = new ArrayList<double[]>();
 			for (double[] c : all)
-				if (Math.hypot(c[0] - ctr[0], c[1] - ctr[1]) < 90)
+				if (Math.hypot(c[0] - ctr[0], c[1] - ctr[1]) < 120)
 					near.add(c);
 			Collections.shuffle(near, world.rnd);
 			List<double[]> placed = new ArrayList<double[]>();
@@ -429,6 +462,7 @@ public class PlayScreen extends Screen {
 		stateTicks = 0;
 		world.level.exitOpen = true;
 		world.xpVacuum = true;
+		world.guide = true; // mũi tên nháy chỉ đường tới cổng ra
 		gateFx(world.level.exit);
 		Audio.play("stage_clear");
 		int seconds = stageTicks / 60;

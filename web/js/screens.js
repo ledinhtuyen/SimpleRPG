@@ -339,12 +339,13 @@ class PlayScreen {
   // ---------- Lên cấp kiểu Vampire Survivors ----------
   openChoices() {
     this.choices = Build.choices(this.run, this.world.rnd);
+    this.tiers = this.choices.map(k => UPG[k].kind === 'evo' ? 2 : UPG[k].kind === 'extra' ? 0 : Build.rollTier(this.run, this.world.rnd));
     this.sel = 0; this.choiceTicks = 0;
     Audio_.play('powerup');
   }
 
   cardRects() {
-    const n = this.choices.length, cw = 300, ch = 400, gap = 40;
+    const n = this.choices.length, cw = 300, ch = 430, gap = 40;
     const x0 = (W - (n * cw + (n - 1) * gap)) / 2;
     return this.choices.map((_, i) => ({ x: x0 + i * (cw + gap), y: 150, w: cw, h: ch }));
   }
@@ -367,7 +368,7 @@ class PlayScreen {
     if (pick < 0 && (inp.confirmPressed() || inp.wasPressed('Space'))) pick = this.sel;
     if (pick < 0) return;
     const k = this.choices[pick], run = this.run;
-    Build.apply(run, this.world.player, k, this.world);
+    Build.apply(run, this.world.player, k, this.world, this.tiers[pick]);
     run.pending--;
     this.choices = null;
     Audio_.play('accept');
@@ -389,31 +390,48 @@ class PlayScreen {
       if (line) { Ui.centered(g, line, x, y, font, color); y += step; }
       return y;
     };
+    const now = performance.now() / 1000;
+    const gem = (x, y, sz, col) => {
+      g.fillStyle = col; g.beginPath(); g.moveTo(x, y - sz); g.lineTo(x + sz, y); g.lineTo(x, y + sz); g.lineTo(x - sz, y); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.moveTo(x, y - sz); g.lineTo(x + sz * 0.45, y - sz * 0.1); g.lineTo(x, y); g.lineTo(x - sz * 0.45, y - sz * 0.1); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y - sz); g.lineTo(x + sz, y); g.lineTo(x, y + sz); g.lineTo(x - sz, y); g.closePath(); g.stroke();
+    };
     rects.forEach((r, i) => {
       const k = this.choices[i], u = UPG[k], lv = Build.lv(run, k), cx = r.x + r.w / 2, evo = u.kind === 'evo';
+      const tier = this.tiers[i], T_ = TIERS[tier], gn = Build.gain(run, k, tier), O = 34;
+      // Kim cương: màu chuyển cầu vồng; tiến hoá: hồng tím
+      const main = tier === 2 ? 'hsl(' + Math.floor((now * 90 + i * 70) % 360) + ',95%,70%)' : T_.main;
       Ui.panel(g, r.x, r.y, r.w, r.h);
+      const bg = g.createLinearGradient(0, r.y, 0, r.y + r.h);
+      bg.addColorStop(0, T_.glow.replace(/[\d.]+\)$/, '0.45)')); bg.addColorStop(0.35, T_.glow); bg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = bg; g.fillRect(r.x + 4, r.y + 4, r.w - 8, r.h - 8);
       if (evo) { g.fillStyle = 'rgba(255,120,255,0.12)'; g.fillRect(r.x + 6, r.y + 6, r.w - 12, r.h - 12); }
-      if (i === this.sel || evo) {
-        g.strokeStyle = evo ? 'rgb(255,150,255)' : GOLD; g.lineWidth = i === this.sel ? 4 : 2;
-        g.strokeRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6);
-      }
+      // dải phẩm cấp
+      const band = g.createLinearGradient(r.x, 0, r.x + r.w, 0);
+      band.addColorStop(0, T_.dark); band.addColorStop(0.5, main); band.addColorStop(1, T_.dark);
+      g.fillStyle = band; g.fillRect(r.x + 4, r.y + 4, r.w - 8, 30);
+      gem(r.x + 28, r.y + 19, 9, main); gem(r.x + r.w - 28, r.y + 19, 9, main);
+      Ui.centered(g, T_.name + (evo ? ' · TIẾN HOÁ' : ''), cx, r.y + 26, Ui.font(true, 19), tier === 1 ? '#3a2400' : tier === 0 ? '#1d2230' : '#06223a');
+      g.strokeStyle = main; g.lineWidth = i === this.sel ? 5 : 3;
+      g.strokeRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6);
+      if (i === this.sel) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.strokeRect(r.x - 7, r.y - 7, r.w + 14, r.h + 14); }
       const ic = Build.icon(k, 72);
-      if (ic) g.drawImage(ic, r.x + (r.w - ic.width) / 2, r.y + 20);
-      Ui.centered(g, u.name, cx, r.y + 128, Ui.font(true, 25), evo ? 'rgb(255,200,255)' : '#fff');
+      if (ic) g.drawImage(ic, r.x + (r.w - ic.width) / 2, r.y + 20 + O);
+      Ui.centered(g, u.name, cx, r.y + 128 + O, Ui.font(true, 25), evo ? 'rgb(255,200,255)' : '#fff');
       const tag = evo ? '★ TIẾN HOÁ ★' : u.kind === 'weapon' ? 'Vũ khí' : u.kind === 'passive' ? 'Nội tại' : 'Phần thưởng';
-      const lvl = u.kind === 'extra' || evo ? '' : lv === 0 ? 'MỚI!' : 'Cấp ' + lv + ' → ' + (lv + 1);
-      Ui.centered(g, tag + (lvl ? '  ·  ' + lvl : ''), cx, r.y + 156, Ui.font(true, 17),
+      const lvl = u.kind === 'extra' || evo ? '' : lv === 0 ? 'MỚI! → Cấp ' + gn : 'Cấp ' + lv + ' → ' + (lv + gn);
+      Ui.centered(g, tag + (lvl ? '  ·  ' + lvl : ''), cx, r.y + 156 + O, Ui.font(true, 17),
         evo ? 'rgb(255,150,255)' : lv === 0 && u.kind !== 'extra' ? 'rgb(120,255,140)' : 'rgb(255,220,120)');
-      let y = wrap(Build.nextDesc(run, k), cx, r.y + 188, 260, Ui.font(false, 17), 'rgb(220,220,235)', 22);
-      y = Math.max(y, r.y + 232) + 6;
+      let y = wrap(Build.nextDesc(run, k, tier), cx, r.y + 188 + O, 260, Ui.font(false, 17), 'rgb(220,220,235)', 22);
+      y = Math.max(y, r.y + 232 + O) + 6;
       g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(r.x + 24, y - 14, r.w - 48, 1);
-      for (const ln of Build.statLines(run, k)) { Ui.centered(g, ln, cx, y + 6, Ui.font(true, 16), 'rgb(150,230,255)'); y += 22; }
+      for (const ln of Build.statLines(run, k, tier)) { Ui.centered(g, ln, cx, y + 6, Ui.font(true, 16), 'rgb(150,230,255)'); y += 22; }
       const hint = Build.evoHint(run, k);
       if (hint) wrap(hint, cx, r.y + r.h - 58, 262, Ui.font(false, 14), 'rgb(255,190,255)', 18);
       Ui.centered(g, String(i + 1), cx, r.y + r.h - 14, Ui.pixel(20), 'rgb(150,150,170)');
     });
     Ui.centered(g, inp.touchMode ? 'Chạm vào một thẻ để chọn' : 'Chọn: phím 1 / 2 / 3, mũi tên + Enter, hoặc bấm chuột  ·  H: sổ tay công thức',
-      W / 2, 600, Ui.font(false, 19), 'rgb(200,200,215)');
+      W / 2, 602, Ui.font(false, 19), 'rgb(200,200,215)');
     Ui.button(g, this.btnCodexLv, 'Sổ tay', false);
   }
 
@@ -439,7 +457,7 @@ class PlayScreen {
     const world = this.world, def = this.def;
     this.wave = i; this.state = 'FIGHT'; this.stateTicks = 0;
     const last = i === def.waves.length - 1;
-    const count = Math.round(def.waves[i] * 1.5);
+    const count = Math.round(def.waves[i] * 4);   // rất đông: 48-80 quái mỗi đợt
     Audio_.play('alert');
     this.showBanner('Đợt ' + (i + 1) + '/' + def.waves.length, '', 90);
 
@@ -450,7 +468,7 @@ class PlayScreen {
     let ring = all.filter(c => { const d = Math.hypot(c[0] - px0, c[1] - py0); return d >= 560 && d <= 820; });
     if (ring.length < 60) ring = all.filter(c => Math.hypot(c[0] - px0, c[1] - py0) >= 300);
     shuffle(ring, world.rnd);
-    const size = 9, nPacks = Math.max(1, Math.ceil(count / size));
+    const size = 14, nPacks = Math.max(1, Math.ceil(count / size));
     const centers = [];
     for (const c of ring) {
       if (centers.length >= nPacks) break;
@@ -460,7 +478,7 @@ class PlayScreen {
     let left = count;
     centers.forEach((ctr, i) => {
       const packType = def.roster[world.rnd.nextInt(def.roster.length)];
-      const near = all.filter(c => Math.hypot(c[0] - ctr[0], c[1] - ctr[1]) < 90);
+      const near = all.filter(c => Math.hypot(c[0] - ctr[0], c[1] - ctr[1]) < 120);
       shuffle(near, world.rnd);
       const placed = [];
       for (const c of near) {
@@ -492,6 +510,7 @@ class PlayScreen {
     this.state = 'CLEARED'; this.stateTicks = 0;
     this.world.level.exitOpen = true;
     this.world.xpVacuum = true;
+    this.world.guide = true;                       // mũi tên nháy chỉ đường tới cổng ra
     this.gateFx(this.world.level.exit);
     Audio_.play('stage_clear');
     const seconds = Math.floor(this.stageTicks / 60);

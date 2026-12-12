@@ -61,8 +61,27 @@ for (const k in EVO) UPG['evo_' + k] = { kind: 'evo', base: k, name: EVO[k].name
 const PARTNER = {};   // nội tại -> vũ khí ghép
 for (const k in EVO) PARTNER[EVO[k].passive] = k;
 
+/** Phẩm cấp thẻ nâng cấp (như chọn lõi trong TFT): Bạc +1 cấp, Vàng +2 cấp, Kim cương +3 cấp (tối đa tới cấp 5). */
+const TIERS = [
+  { name: 'BẠC', gain: 1, main: '#cdd5e3', dark: '#59627a', glow: 'rgba(205,213,227,0.14)' },
+  { name: 'VÀNG', gain: 2, main: '#ffd24a', dark: '#8a5a00', glow: 'rgba(255,210,74,0.16)' },
+  { name: 'KIM CƯƠNG', gain: 3, main: '#7df3ff', dark: '#2a5bd7', glow: 'rgba(125,243,255,0.18)' },
+];
+
 const Build = {
   lv(run, k) { return run.build[k] || 0; },
+
+  /** Gieo phẩm cấp cho một thẻ: lên cấp càng cao càng dễ ra Vàng / Kim cương. */
+  rollTier(run, rnd) {
+    const L = run.level || 1, dia = Math.min(0.16, 0.04 + 0.006 * L), gold = Math.min(0.42, 0.24 + 0.01 * L), r = rnd.nextDouble();
+    return r < dia ? 2 : r < dia + gold ? 1 : 0;
+  },
+  /** Số cấp thực tế thẻ k phẩm cấp tier cộng được. */
+  gain(run, k, tier) {
+    const u = UPG[k], l = run.build[k] || 0;
+    if (u.kind === 'extra' || u.kind === 'evo') return 1;
+    return Math.max(1, Math.min(TIERS[tier].gain, u.max - l));
+  },
 
   stats(run) {
     const L = k => run.build[k] || 0;
@@ -104,21 +123,23 @@ const Build = {
     return out;
   },
 
-  apply(run, player, k, w) {
+  apply(run, player, k, w, tier = 0) {
     if (k === 'gold') { run.score += 100; run.coins += 10; return; }
     if (k === 'food') { player.heal(w, 50); return; }
     if (UPG[k].kind === 'evo') { run.build[UPG[k].base] = EVO_LEVEL; player.hp = Math.min(player.maxHp, player.hp + 30); w.text(player.x, player.y - 34, 'TIẾN HOÁ!', 'rgb(255,140,255)'); w.shake = 14; return; }
-    run.build[k] = (run.build[k] || 0) + 1;
+    const g = this.gain(run, k, tier);
+    run.build[k] = (run.build[k] || 0) + g;
     if (k === 'heart') {
       player.maxHp = this.stats(run).maxHp;
-      player.hp = Math.min(player.maxHp, player.hp + 20);
+      player.hp = Math.min(player.maxHp, player.hp + 20 * g);
     }
+    if (tier > 0) w.text(player.x, player.y - 34, TIERS[tier].name + '! +' + g + ' cấp', TIERS[tier].main);
   },
 
   /** Dòng mô tả cho lần nâng cấp kế tiếp của k. */
-  nextDesc(run, k) {
-    const u = UPG[k], l = run.build[k] || 0;
-    return u.kind === 'weapon' ? u.desc[Math.min(l, u.desc.length - 1)] : u.desc[0];
+  nextDesc(run, k, tier = 0) {
+    const u = UPG[k], l = run.build[k] || 0, g = this.gain(run, k, tier);
+    return u.kind === 'weapon' ? u.desc[Math.min(l + g - 1, u.desc.length - 1)] : u.desc[0];
   },
 
   /** Giá trị một ô trong bảng chỉ số của vũ khí k ở cấp l. */
@@ -131,17 +152,17 @@ const Build = {
   lvText(l) { return l >= EVO_LEVEL ? '★' : String(l); },
 
   /** Các dòng chỉ số "hiện tại → sau nâng" cho thẻ lên cấp. */
-  statLines(run, k) {
-    const u = UPG[k], l = run.build[k] || 0, st = this.stats(run);
+  statLines(run, k, tier = 0) {
+    const u = UPG[k], l = run.build[k] || 0, st = this.stats(run), g = this.gain(run, k, tier);
     if (u.kind === 'weapon') {
       return WCOLS[k].map(c => {
-        const b = this.cell(k, c, l + 1, st);
+        const b = this.cell(k, c, l + g, st);
         if (!l) return c[1] + ': ' + b;
         const a = this.cell(k, c, l, st);
         return c[1] + ': ' + (a === b ? b : a + ' → ' + b);
       });
     }
-    if (u.kind === 'passive') return [l ? PFMT[k](l) + ' → ' + PFMT[k](l + 1) : PFMT[k](1)];
+    if (u.kind === 'passive') return [l ? PFMT[k](l) + ' → ' + PFMT[k](l + g) : PFMT[k](l + g)];
     if (u.kind === 'evo') return WCOLS[u.base].map(c => c[1] + ': ' + this.cell(u.base, c, 5, st) + ' → ' + this.cell(u.base, c, EVO_LEVEL, st));
     return [];
   },

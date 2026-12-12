@@ -409,6 +409,7 @@ class World {
     this.xpVacuum = false;            // hút hết ngọc về người chơi (khi dọn xong ải)
     this.flow = new Int16Array(COLS * ROWS).fill(-1);
     this.flowKey = -1; this.flowTimer = 0;
+    this.guide = false; this.exitFlow = null; this.guidePts = []; this.guideTimer = 0;
   }
   text(x, y, s, color) { this.fx.push(new FloatText(x, y, s, color)); }
   effect(kind, x, y) { this.fx.push(new Effect(kind, x, y)); }
@@ -462,6 +463,83 @@ class World {
       }
     }
   }
+  /** BFS 8 hướng từ ô trong cổng ra (dựng một lần) - dùng cho mũi tên chỉ đường. */
+  buildExitFlow() {
+    const lv = this.level, ei = lv.exit.innerCell(), f = new Int16Array(COLS * ROWS).fill(-1);
+    const q = new Int32Array(COLS * ROWS); let h = 0, t = 0;
+    f[ei[0] * ROWS + ei[1]] = 0; q[t++] = ei[0] * ROWS + ei[1];
+    while (h < t) {
+      const i = q[h++], c = (i / ROWS) | 0, r = i % ROWS, d = f[i] + 1;
+      for (let k = 0; k < 8; k++) {
+        const dc = DIR8[k][0], dr = DIR8[k][1], nc = c + dc, nr = r + dr;
+        if (lv.isSolidCell(nc, nr)) continue;
+        if (dc && dr && (lv.isSolidCell(c + dc, r) || lv.isSolidCell(c, r + dr))) continue;
+        const j = nc * ROWS + nr;
+        if (f[j] >= 0) continue;
+        f[j] = d; q[t++] = j;
+      }
+    }
+    this.exitFlow = f;
+  }
+
+  /** Đường đi từ người chơi tới cổng ra, lấy mẫu mỗi ~60px: chỉ gồm đoạn PHÍA TRƯỚC người chơi. */
+  updateGuide() {
+    if (!this.exitFlow) this.buildExitFlow();
+    if (--this.guideTimer > 0) return;
+    this.guideTimer = 6;
+    const f = this.exitFlow, lv = this.level, p = this.player;
+    let c = Math.floor(p.x / T), r = Math.floor(p.y / T);
+    const pts = [[p.x, p.y]];
+    for (let n = 0; n < 400; n++) {
+      const here = f[c * ROWS + r];
+      if (here <= 0) break;
+      let best = null, bv = here;
+      for (let k = 0; k < 8; k++) {
+        const dc = DIR8[k][0], dr = DIR8[k][1], nc = c + dc, nr = r + dr;
+        if (nc < 0 || nr < 0 || nc >= COLS || nr >= ROWS) continue;
+        const v = f[nc * ROWS + nr];
+        if (v < 0 || v >= bv) continue;
+        if (dc && dr && (lv.isSolidCell(c + dc, r) || lv.isSolidCell(c, r + dr))) continue;
+        bv = v; best = [nc, nr];
+      }
+      if (!best) break;
+      c = best[0]; r = best[1];
+      pts.push([(c + 0.5) * T, (r + 0.5) * T]);
+    }
+    const g = lv.exit; pts.push([g.cx, g.cy]);
+    // lấy mẫu đều theo chiều dài
+    const out = []; let acc = 70;      // bỏ ~70px đầu để mũi tên không đè lên nhân vật
+    for (let i = 1; i < pts.length; i++) {
+      const ax = pts[i - 1][0], ay = pts[i - 1][1], bx = pts[i][0], by = pts[i][1], seg = Math.hypot(bx - ax, by - ay);
+      if (seg < 0.01) continue;
+      while (acc <= seg) { out.push({ x: ax + (bx - ax) * acc / seg, y: ay + (by - ay) * acc / seg, i }); acc += 60; }
+      acc -= seg;
+    }
+    // góc: hướng tới điểm kế tiếp (làm mượt)
+    for (let i = 0; i < out.length; i++) {
+      const a = out[i], b = out[Math.min(out.length - 1, i + 1)], bb = i === out.length - 1 ? { x: g.cx, y: g.cy } : b;
+      a.ang = Math.atan2(bb.y - a.y, bb.x - a.x);
+    }
+    this.guidePts = out;
+  }
+
+  renderGuide(g) {
+    const t = performance.now() / 1000, pts = this.guidePts, n = pts.length;
+    const blink = 0.55 + 0.45 * Math.sin(t * 7);
+    for (let i = 0; i < n; i++) {
+      const a = pts[i];
+      // sóng sáng chạy từ người chơi tới cổng
+      const wave = 0.5 + 0.5 * Math.sin(t * 6 - i * 0.7);
+      g.save();
+      g.translate(a.x, a.y); g.rotate(a.ang);
+      g.globalAlpha = Math.min(1, 0.4 + 0.6 * wave * blink + 0.1);
+      g.fillStyle = '#fff04a'; g.strokeStyle = '#1a0f00'; g.lineWidth = 4; g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(16, 0); g.lineTo(-10, -14); g.lineTo(-3, 0); g.lineTo(-10, 14); g.closePath();
+      g.stroke(); g.fill();
+      g.restore();
+    }
+  }
+
   flowAt(c, r) { return (c < 0 || r < 0 || c >= COLS || r >= ROWS) ? -1 : this.flow[c * ROWS + r]; }
   flowDist(x, y) { return this.flowAt(Math.floor(x / T), Math.floor(y / T)); }
 
@@ -505,6 +583,7 @@ class World {
     this.level.update();
     this.player.update(this);
     this.updateFlow();
+    if (this.guide) this.updateGuide();
     for (let i = 0; i < this.mobs.length; i++) this.mobs[i].update(this);
     for (let i = 0; i < this.projectiles.length; i++) this.projectiles[i].update(this);
     for (let i = 0; i < this.pickups.length; i++) this.pickups[i].update(this);
@@ -548,6 +627,7 @@ class World {
     g.fillStyle = '#000'; g.fillRect(0, offY, vw, vh);
     g.translate(-this.camX + sx, -this.camY + offY + sy);
     this.level.render(g, 0);
+    if (this.guide) this.renderGuide(g);
     const list = [this.player].concat(this.mobs, this.projectiles, this.pickups, this.fx);
     list.sort((a, b) => a.depth() - b.depth());
     for (const e of list) e.render(g, 0);

@@ -33,6 +33,11 @@ public class World {
 	public Upgrades.Stats stats;
 	/** Ải đã dọn xong: hút toàn bộ ngọc kinh nghiệm về người chơi. */
 	public boolean xpVacuum;
+	/** Bật khi dọn xong ải: hiện mũi tên nháy chỉ đường tới cổng ra. */
+	public boolean guide;
+	private short[] exitFlow;
+	private double[][] guidePts = new double[0][];
+	private int guideTimer;
 
 	// bản đồ hướng đi (flow field) tới người chơi
 	private static final int COLS = Config.COLS, ROWS = Config.ROWS, T = Config.TILE;
@@ -94,6 +99,118 @@ public class World {
 				queue[t++] = j;
 			}
 		}
+	}
+
+	/** BFS 8 hướng từ ô trong cổng ra (dựng một lần) - dùng cho mũi tên chỉ đường. */
+	private void buildExitFlow() {
+		int[] ei = level.exit.innerCell();
+		short[] f = new short[COLS * ROWS];
+		java.util.Arrays.fill(f, (short) -1);
+		int[] q = new int[COLS * ROWS];
+		int h = 0, t = 0;
+		f[ei[0] * ROWS + ei[1]] = 0;
+		q[t++] = ei[0] * ROWS + ei[1];
+		while (h < t) {
+			int i = q[h++], c = i / ROWS, r = i % ROWS, d = f[i] + 1;
+			for (int[] dir : DIR8) {
+				int dc = dir[0], dr = dir[1], nc = c + dc, nr = r + dr;
+				if (level.isSolidCell(nc, nr))
+					continue;
+				if (dc != 0 && dr != 0 && (level.isSolidCell(c + dc, r) || level.isSolidCell(c, r + dr)))
+					continue;
+				int j = nc * ROWS + nr;
+				if (f[j] >= 0)
+					continue;
+				f[j] = (short) d;
+				q[t++] = j;
+			}
+		}
+		exitFlow = f;
+	}
+
+	/** Đường đi từ người chơi tới cổng ra, lấy mẫu mỗi ~60px: chỉ gồm đoạn PHÍA TRƯỚC người chơi. */
+	private void updateGuide() {
+		if (exitFlow == null)
+			buildExitFlow();
+		if (--guideTimer > 0)
+			return;
+		guideTimer = 6;
+		short[] f = exitFlow;
+		int c = (int) Math.floor(player.x / T), r = (int) Math.floor(player.y / T);
+		List<double[]> pts = new ArrayList<double[]>();
+		pts.add(new double[] { player.x, player.y });
+		for (int n = 0; n < 400; n++) {
+			if (c < 0 || r < 0 || c >= COLS || r >= ROWS)
+				break;
+			int here = f[c * ROWS + r];
+			if (here <= 0)
+				break;
+			int bc = -1, br = -1, bv = here;
+			for (int[] dir : DIR8) {
+				int dc = dir[0], dr = dir[1], nc = c + dc, nr = r + dr;
+				if (nc < 0 || nr < 0 || nc >= COLS || nr >= ROWS)
+					continue;
+				int v = f[nc * ROWS + nr];
+				if (v < 0 || v >= bv)
+					continue;
+				if (dc != 0 && dr != 0 && (level.isSolidCell(c + dc, r) || level.isSolidCell(c, r + dr)))
+					continue;
+				bv = v;
+				bc = nc;
+				br = nr;
+			}
+			if (bc < 0)
+				break;
+			c = bc;
+			r = br;
+			pts.add(new double[] { (c + 0.5) * T, (r + 0.5) * T });
+		}
+		pts.add(new double[] { level.exit.cx(), level.exit.cy() });
+		List<double[]> out = new ArrayList<double[]>();
+		double acc = 70; // bỏ ~70px đầu để mũi tên không đè lên nhân vật
+		for (int i = 1; i < pts.size(); i++) {
+			double ax = pts.get(i - 1)[0], ay = pts.get(i - 1)[1], bx = pts.get(i)[0], by = pts.get(i)[1];
+			double seg = Math.hypot(bx - ax, by - ay);
+			if (seg < 0.01)
+				continue;
+			while (acc <= seg) {
+				out.add(new double[] { ax + (bx - ax) * acc / seg, ay + (by - ay) * acc / seg, 0 });
+				acc += 60;
+			}
+			acc -= seg;
+		}
+		for (int i = 0; i < out.size(); i++) {
+			double[] a = out.get(i);
+			double tx = i == out.size() - 1 ? level.exit.cx() : out.get(i + 1)[0];
+			double ty = i == out.size() - 1 ? level.exit.cy() : out.get(i + 1)[1];
+			a[2] = Math.atan2(ty - a[1], tx - a[0]);
+		}
+		guidePts = out.toArray(new double[0][]);
+	}
+
+	private void renderGuide(Graphics2D g) {
+		double t = System.currentTimeMillis() / 1000.0, blink = 0.55 + 0.45 * Math.sin(t * 7);
+		java.awt.geom.AffineTransform old = g.getTransform();
+		java.awt.Composite oc = g.getComposite();
+		java.awt.Stroke os = g.getStroke();
+		int[] xs = { 16, -10, -3, -10 }, ys = { 0, -14, 0, 14 };
+		for (int i = 0; i < guidePts.length; i++) {
+			double[] a = guidePts[i];
+			double wave = 0.5 + 0.5 * Math.sin(t * 6 - i * 0.7);
+			float al = (float) Math.min(1, 0.4 + 0.6 * wave * blink + 0.1);
+			g.setTransform(old);
+			g.translate(a[0], a[1]);
+			g.rotate(a[2]);
+			g.setComposite(java.awt.AlphaComposite.SrcOver.derive(al));
+			g.setColor(new Color(255, 240, 74));
+			g.fillPolygon(xs, ys, 4);
+			g.setColor(new Color(26, 15, 0));
+			g.setStroke(new java.awt.BasicStroke(3.5f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+			g.drawPolygon(xs, ys, 4);
+		}
+		g.setTransform(old);
+		g.setComposite(oc);
+		g.setStroke(os);
 	}
 
 	private int flowAt(int c, int r) {
@@ -201,6 +318,8 @@ public class World {
 		stats = Upgrades.stats(run);
 		player.update(this);
 		updateFlow();
+		if (guide)
+			updateGuide();
 		for (int i = 0; i < mobs.size(); i++)
 			mobs.get(i).update(this);
 		for (int i = 0; i < projectiles.size(); i++)
@@ -279,6 +398,8 @@ public class World {
 		g.fillRect(0, offY, vw, vh);
 		g.translate((int) -camX + sx, (int) -camY + offY + sy);
 		level.render(g, 0);
+		if (guide)
+			renderGuide(g);
 		drawList.clear();
 		drawList.add(player);
 		drawList.addAll(mobs);

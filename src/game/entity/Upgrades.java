@@ -184,13 +184,17 @@ public final class Upgrades {
 
 	/** Các dòng chỉ số "hiện tại → sau nâng" cho thẻ lên cấp. */
 	public static List<String> statLines(Run run, String k) {
+		return statLines(run, k, 0);
+	}
+
+	public static List<String> statLines(Run run, String k, int tier) {
 		Upg u = ALL.get(k);
-		int l = lv(run, k);
+		int l = lv(run, k), g = gain(run, k, tier);
 		Stats st = stats(run);
 		List<String> out = new ArrayList<String>();
 		if (u.kind == Kind.WEAPON) {
 			for (String[] c : WCOLS.get(k)) {
-				String b = cell(k, c, l + 1, st);
+				String b = cell(k, c, l + g, st);
 				if (l == 0)
 					out.add(c[1] + ": " + b);
 				else {
@@ -199,7 +203,7 @@ public final class Upgrades {
 				}
 			}
 		} else if (u.kind == Kind.PASSIVE) {
-			out.add(l > 0 ? pfmt(k, l) + " → " + pfmt(k, l + 1) : pfmt(k, 1));
+			out.add(l > 0 ? pfmt(k, l) + " → " + pfmt(k, l + g) : pfmt(k, l + g));
 		} else if (u.kind == Kind.EVO) {
 			String base = k.substring(4);
 			for (String[] c : WCOLS.get(base))
@@ -256,6 +260,28 @@ public final class Upgrades {
 		return n;
 	}
 
+	/** Phẩm cấp thẻ (như chọn lõi trong TFT): Bạc +1 cấp, Vàng +2 cấp, Kim cương +3 cấp (tối đa tới cấp 5). */
+	public static final String[] TIER_NAME = { "BẠC", "VÀNG", "KIM CƯƠNG" };
+	public static final java.awt.Color[] TIER_MAIN = { new java.awt.Color(0xcd, 0xd5, 0xe3), new java.awt.Color(0xff, 0xd2, 0x4a),
+			new java.awt.Color(0x7d, 0xf3, 0xff) };
+	public static final java.awt.Color[] TIER_DARK = { new java.awt.Color(0x59, 0x62, 0x7a), new java.awt.Color(0x8a, 0x5a, 0x00),
+			new java.awt.Color(0x2a, 0x5b, 0xd7) };
+
+	/** Gieo phẩm cấp cho một thẻ: lên cấp càng cao càng dễ ra Vàng / Kim cương. */
+	public static int rollTier(Run run, Random rnd) {
+		int L = Math.max(1, run.level);
+		double dia = Math.min(0.16, 0.04 + 0.006 * L), gold = Math.min(0.42, 0.24 + 0.01 * L), r = rnd.nextDouble();
+		return r < dia ? 2 : r < dia + gold ? 1 : 0;
+	}
+
+	/** Số cấp thực tế thẻ k phẩm cấp tier cộng được. */
+	public static int gain(Run run, String k, int tier) {
+		Upg u = ALL.get(k);
+		if (u.kind == Kind.EXTRA || u.kind == Kind.EVO)
+			return 1;
+		return Math.max(1, Math.min(tier + 1, u.max - lv(run, k)));
+	}
+
 	public static List<String> choices(Run run, Random rnd) {
 		int w = count(run, Kind.WEAPON), p = count(run, Kind.PASSIVE);
 		List<String> pool = new ArrayList<String>(), evos = new ArrayList<String>(), boost = new ArrayList<String>();
@@ -288,6 +314,10 @@ public final class Upgrades {
 	}
 
 	public static void apply(Run run, Player player, String k, World w) {
+		apply(run, player, k, w, 0);
+	}
+
+	public static void apply(Run run, Player player, String k, World w, int tier) {
 		if (k.equals("gold")) {
 			run.score += 100;
 			run.coins += 10;
@@ -304,18 +334,25 @@ public final class Upgrades {
 			w.shake = 14;
 			return;
 		}
-		run.build.put(k, lv(run, k) + 1);
+		int g = gain(run, k, tier);
+		run.build.put(k, lv(run, k) + g);
 		if (k.equals("heart")) {
 			player.maxHp = stats(run).maxHp;
-			player.hp = Math.min(player.maxHp, player.hp + 20);
+			player.hp = Math.min(player.maxHp, player.hp + 20 * g);
 		}
+		if (tier > 0)
+			w.text(player.x, player.y - 34, TIER_NAME[tier] + "! +" + g + " cấp", TIER_MAIN[tier]);
 	}
 
 	/** Dòng mô tả cho lần nâng cấp kế tiếp của k. */
 	public static String nextDesc(Run run, String k) {
+		return nextDesc(run, k, 0);
+	}
+
+	public static String nextDesc(Run run, String k, int tier) {
 		Upg u = ALL.get(k);
-		int l = lv(run, k);
-		return u.kind == Kind.WEAPON ? u.desc[Math.min(l, u.desc.length - 1)] : u.desc[0];
+		int l = lv(run, k), g = gain(run, k, tier);
+		return u.kind == Kind.WEAPON ? u.desc[Math.min(l + g - 1, u.desc.length - 1)] : u.desc[0];
 	}
 
 	private static final Map<String, BufferedImage> icons = new HashMap<String, BufferedImage>();
