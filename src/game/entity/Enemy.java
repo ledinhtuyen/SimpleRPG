@@ -28,6 +28,7 @@ public class Enemy extends Mob {
 	private int shootTimer;
 	private int wanderTimer;
 	private double bounce;
+	private boolean leap;
 
 	private static final int REST = 0, ACT = 1, WINDUP = 2, DIZZY = 3;
 
@@ -100,9 +101,10 @@ public class Enemy extends Mob {
 
 		switch (type.ai) {
 		case CHASER:
-			if (p.alive && (dist < 220 || (fd >= 0 && fd <= 30))) {
-				vx = mx * type.speed;
-				vy = my * type.speed;
+			// lính bộ binh: chậm rãi tiến lại gần, không lao vào
+			if (p.alive && (dist < 260 || (fd >= 0 && fd <= 30))) {
+				vx = mx * type.speed * 0.6;
+				vy = my * type.speed * 0.6;
 			} else {
 				wander(w);
 				vx = dirX * type.speed * 0.5;
@@ -113,38 +115,58 @@ public class Enemy extends Mob {
 		case FLYER: {
 			// Bay lượn hình sin quanh hướng tới người chơi, bay được qua vật cản
 			double side = Math.sin(tick / 18.0 + type.hp) * 0.9;
-			vx = (ux + -uy * side) * type.speed;
-			vy = (uy + ux * side) * type.speed;
+			double f = dist > 170 ? 0.55 : 0.8; // lượn chậm rồi mới bổ nhào (LUNGE)
+			vx = (ux + -uy * side) * type.speed * f;
+			vy = (uy + ux * side) * type.speed * f;
 			break;
 		}
 
 		case HOPPER:
+			// nhảy từng bước nhỏ tới gần, đủ gần thì ngồi xuống lấy đà rồi nhảy bổ một phát
 			stateTimer--;
 			if (state == REST) {
-				if (stateTimer <= 0) {
+				if (stateTimer <= 0 && p.alive && los && dist < 240 && dist > 50) {
+					state = WINDUP;
+					stateTimer = 30;
+					Audio.play("alert");
+				} else if (stateTimer <= 0) {
 					state = ACT;
+					leap = false;
 					stateTimer = 26;
 					double j = (w.rnd.nextDouble() - 0.5) * 0.9;
 					dirX = mx * Math.cos(j) - my * Math.sin(j);
 					dirY = mx * Math.sin(j) + my * Math.cos(j);
 				}
+			} else if (state == WINDUP) {
+				// khóa hướng ở 8 tick cuối để người chơi kịp né
+				if (stateTimer > 8) {
+					dirX = ux;
+					dirY = uy;
+				}
+				bounce = -2;
+				if (stateTimer <= 0) {
+					state = ACT;
+					leap = true;
+					stateTimer = 30;
+				}
 			} else {
-				vx = dirX * type.speed * 2.6;
-				vy = dirY * type.speed * 2.6;
-				bounce = Math.sin((1 - stateTimer / 26.0) * Math.PI) * 9;
+				double sp = leap ? 4.2 : 1.8;
+				vx = dirX * type.speed * sp;
+				vy = dirY * type.speed * sp;
+				bounce = Math.sin((1 - stateTimer / (leap ? 30.0 : 26.0)) * Math.PI) * (leap ? 20 : 7);
 				if (stateTimer <= 0) {
 					state = REST;
-					stateTimer = 40 + w.rnd.nextInt(30);
+					stateTimer = leap ? 75 : 45 + w.rnd.nextInt(30);
 				}
 			}
 			break;
 
 		case SHOOTER: {
-			double want = 210;
+			double want = 270;
 			if (!los) { // đi vòng tới chỗ nhìn thấy người chơi
 				vx = mx * type.speed;
 				vy = my * type.speed;
-			} else if (dist < want - 50) { // lùi lại giữ khoảng cách
+			} else if (dist < want - 60) { // lùi lại giữ khoảng cách
 				vx = -ux * type.speed;
 				vy = -uy * type.speed;
 			} else if (dist > want + 70) {
@@ -155,7 +177,7 @@ public class Enemy extends Mob {
 				vx = -uy * s * type.speed * 0.7;
 				vy = ux * s * type.speed * 0.7;
 			}
-			if (--shootTimer <= 0 && dist < 460 && p.alive && los) {
+			if (--shootTimer <= 0 && dist < 520 && p.alive && los) {
 				shootTimer = 105 + w.rnd.nextInt(60);
 				w.projectiles.add(Projectile.enemyShot(type.shot, x, y, ux, uy));
 				Audio.play("fireball");
@@ -202,7 +224,7 @@ public class Enemy extends Mob {
 			moving = moved;
 			if (!moved) {
 				wanderTimer = 0; // vướng thì đổi hướng
-				if (state == ACT && type.ai == EnemyType.Ai.CHARGER)
+				if (state == ACT && (type.ai == EnemyType.Ai.CHARGER || leap))
 					stateTimer = Math.min(stateTimer, 1);
 			}
 		}
@@ -393,6 +415,7 @@ public class Enemy extends Mob {
 		int fi = flying ? (tick / 7) % 4 : ((int) (walkDist / 7)) % 4;
 		BufferedImage img = frames[facing][fi];
 		boolean telegraph = (castPhase == C_WIND && (tick / 3) % 2 == 0) || (type.ai == EnemyType.Ai.CHARGER && state == WINDUP && (tick / 3) % 2 == 0)
+				|| (type.ai == EnemyType.Ai.HOPPER && state == WINDUP && (tick / 3) % 2 == 0)
 				|| (type.ai == EnemyType.Ai.SHOOTER && shootTimer < 14 && (tick / 3) % 2 == 0);
 		if (flash > 0 && (flash / 2) % 2 == 0 || telegraph)
 			img = Assets.whiten(img);

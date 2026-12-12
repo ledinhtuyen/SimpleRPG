@@ -245,7 +245,7 @@ class Enemy extends Mob {
     this.stateTimer = 30 + Math.floor(Math.random() * 40);
     this.tick = 0; this.animTick = 0; this.facing = DOWN; this.moving = false;
     this.faceHold = 0; this.walkDist = 0; this.los = true;
-    this.state = 0; this.dirX = 0; this.dirY = 0; this.wanderTimer = 0; this.bounce = 0;
+    this.state = 0; this.dirX = 0; this.dirY = 0; this.wanderTimer = 0; this.bounce = 0; this.leap = false;
     this.skill = type.skill; this.skillCd = 100 + Math.floor(Math.random() * 140);
     this.retaliateCd = 0; this.castPhase = -1; this.castTimer = 0; this.castTotal = 1; this.aimX = 0; this.aimY = 0;
   }
@@ -372,39 +372,48 @@ class Enemy extends Mob {
 
     switch (type.ai) {
       case AI.CHASER:
-        if (p.alive && (dist < 220 || (fd >= 0 && fd <= 30))) { vx = mx * type.speed; vy = my * type.speed; }
+        if (p.alive && (dist < 260 || (fd >= 0 && fd <= 30))) { vx = mx * type.speed * 0.6; vy = my * type.speed * 0.6; }   // tiến chậm, không lao vào
         else { this.wander(w); vx = this.dirX * type.speed * 0.5; vy = this.dirY * type.speed * 0.5; }
         break;
       case AI.FLYER: {
         const side = Math.sin(this.tick / 18 + type.hp) * 0.9;
-        vx = (ux + -uy * side) * type.speed; vy = (uy + ux * side) * type.speed;
+        const f = dist > 170 ? 0.55 : 0.8;   // lượn chậm rồi mới bổ nhào
+        vx = (ux + -uy * side) * type.speed * f; vy = (uy + ux * side) * type.speed * f;
         break;
       }
       case AI.HOPPER:
+        // nhảy từng bước nhỏ tới gần, đủ gần thì ngồi xuống lấy đà rồi nhảy bổ một phát
         this.stateTimer--;
         if (this.state === REST) {
-          if (this.stateTimer <= 0) {
-            this.state = ACT; this.stateTimer = 26;
+          if (this.stateTimer <= 0 && p.alive && this.los && dist < 240 && dist > 50) {
+            this.state = WINDUP; this.stateTimer = 30; Audio_.play('alert');
+          } else if (this.stateTimer <= 0) {
+            this.state = ACT; this.leap = false; this.stateTimer = 26;
             const j = (w.rnd.nextDouble() - 0.5) * 0.9;
             this.dirX = mx * Math.cos(j) - my * Math.sin(j);
             this.dirY = mx * Math.sin(j) + my * Math.cos(j);
           }
+        } else if (this.state === WINDUP) {
+          if (this.stateTimer > 8) { this.dirX = ux; this.dirY = uy; }   // khóa hướng ở 8 tick cuối để kịp né
+          this.bounce = -2;
+          if (this.stateTimer <= 0) { this.state = ACT; this.leap = true; this.stateTimer = 30; }
         } else {
-          vx = this.dirX * type.speed * 2.6; vy = this.dirY * type.speed * 2.6;
-          this.bounce = Math.sin((1 - this.stateTimer / 26) * Math.PI) * 9;
-          if (this.stateTimer <= 0) { this.state = REST; this.stateTimer = 40 + w.rnd.nextInt(30); }
+          const sp = this.leap ? 4.2 : 1.8;
+          vx = this.dirX * type.speed * sp; vy = this.dirY * type.speed * sp;
+          this.bounce = Math.sin((1 - this.stateTimer / (this.leap ? 30 : 26)) * Math.PI) * (this.leap ? 20 : 7);
+          if (this.stateTimer <= 0) { this.state = REST; this.stateTimer = this.leap ? 75 : 45 + w.rnd.nextInt(30); }
         }
         break;
       case AI.SHOOTER: {
-        const want = 210;
+        const want = 270;
         if (!this.los) { vx = mx * type.speed; vy = my * type.speed; }   // đi vòng tới chỗ nhìn thấy người chơi
-        else if (dist < want - 50) { vx = -ux * type.speed; vy = -uy * type.speed; }
+        else if (dist < want - 60) { vx = -ux * type.speed; vy = -uy * type.speed; }
         else if (dist > want + 70) { vx = ux * type.speed; vy = uy * type.speed; }
         else {
           const s = (type.hp % 2 === 0) ? 1 : -1;
           vx = -uy * s * type.speed * 0.7; vy = ux * s * type.speed * 0.7;
         }
-        if (--this.shootTimer <= 0 && dist < 460 && p.alive && this.los) {
+        if (--this.shootTimer <= 0 && dist < 520 && p.alive && this.los) {
           this.shootTimer = 105 + w.rnd.nextInt(60);
           w.projectiles.push(Projectile.enemyShot(type.shot, this.x, this.y, ux, uy));
           Audio_.play('fireball');
@@ -432,7 +441,7 @@ class Enemy extends Mob {
       this.moving = moved;
       if (!moved) {
         this.wanderTimer = 0;
-        if (this.state === ACT && type.ai === AI.CHARGER) this.stateTimer = Math.min(this.stateTimer, 1);
+        if (this.state === ACT && (type.ai === AI.CHARGER || this.leap)) this.stateTimer = Math.min(this.stateTimer, 1);
       }
     }
     // hướng nhìn & bước chân theo quãng đường thực sự đi được
@@ -477,7 +486,7 @@ class Enemy extends Mob {
     const frame = this.flying ? Math.floor(this.tick / 7) % 4 : Math.floor(this.walkDist / 7) % 4;
     let img = this.frames[this.facing][frame];
     const blink = Math.floor(this.tick / 3) % 2 === 0;
-    const telegraph = (this.castPhase === C_WIND && blink) || (type.ai === AI.CHARGER && this.state === WINDUP && blink) || (type.ai === AI.SHOOTER && this.shootTimer < 14 && blink);
+    const telegraph = (this.castPhase === C_WIND && blink) || (type.ai === AI.CHARGER && this.state === WINDUP && blink) || (type.ai === AI.HOPPER && this.state === WINDUP && blink) || (type.ai === AI.SHOOTER && this.shootTimer < 14 && blink);
     if ((this.flash > 0 && Math.floor(this.flash / 2) % 2 === 0) || telegraph) img = Assets.whiten(img);
     if (this.flying) drawY -= 10 + Math.trunc(Math.sin(this.tick / 8) * 3);
     g.drawImage(img, drawX, drawY);

@@ -31,6 +31,9 @@ public enum EnemyType {
 		switch (this) {
 		case SLIME:
 		case SLIME_B:
+		case SNAKE:
+		case SKULL:
+		case SKULL_B:
 		case MOLE:
 		case RACOON:
 		case CYCLOPE:
@@ -47,9 +50,6 @@ public enum EnemyType {
 			return Skill.FIRE_FAN;
 		case BAT:
 		case SPIRIT:
-		case SNAKE:
-		case SKULL:
-		case SKULL_B:
 			return Skill.LUNGE;
 		case LANTERN:
 			return Skill.SUMMON;

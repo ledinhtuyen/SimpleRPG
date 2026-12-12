@@ -66,7 +66,7 @@ public class Stages {
 		forest.wall = on(grass, "Nature", 1, 1);
 		forest.decoDensity = 0.05;
 		defs[0] = new StageDef("Rừng Lá", "Khu rừng ngoài làng đã bị yêu quái chiếm đóng.", "stage1", forest,
-				new EnemyType[] { EnemyType.SLIME, EnemyType.BAT, EnemyType.MUSHROOM }, new int[] { 12, 16 },
+				new EnemyType[] { EnemyType.SLIME, EnemyType.BAT, EnemyType.MUSHROOM, EnemyType.KAPPA }, new int[] { 12, 16 },
 				Boss.NONE);
 
 		// ---- Ải 2: Đầm Nước ----
@@ -95,7 +95,7 @@ public class Stages {
 		desert.obstacleDensity = 0.36;
 		desert.decoDensity = 0.10;
 		defs[2] = new StageDef("Sa Mạc Cát", "Một con slime khổng lồ đang nuốt chửng cả đoàn lữ hành.", "stage3",
-				desert, new EnemyType[] { EnemyType.SNAKE, EnemyType.RACOON, EnemyType.MOLE, EnemyType.BAT },
+				desert, new EnemyType[] { EnemyType.SNAKE, EnemyType.RACOON, EnemyType.MOLE, EnemyType.BAT, EnemyType.OCTOPUS },
 				new int[] { 14, 10 }, Boss.GIANT_SLIME);
 
 		// ---- Ải 4: Núi Lửa ----

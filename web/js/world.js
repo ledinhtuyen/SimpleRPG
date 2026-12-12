@@ -256,11 +256,11 @@ const EnemyType = {
 
 // Chiêu thức riêng của từng loại quái (cũng dùng để phản đòn khi bị trúng)
 const SKILLS = {
-  SLAM: ['SLIME', 'SLIME_B', 'MOLE', 'RACOON', 'CYCLOPE', 'BEAST'],
+  SLAM: ['SLIME', 'SLIME_B', 'SNAKE', 'SKULL', 'SKULL_B', 'MOLE', 'RACOON', 'CYCLOPE', 'BEAST'],
   SPORES: ['MUSHROOM', 'MUSHROOM_B'],
   FAN: ['KAPPA', 'OCTOPUS'],
   FIRE_FAN: ['FLAM', 'DRAGON'],
-  LUNGE: ['BAT', 'SPIRIT', 'SNAKE', 'SKULL', 'SKULL_B'],
+  LUNGE: ['BAT', 'SPIRIT'],
   SUMMON: ['LANTERN'],
 };
 for (const k in EnemyType) EnemyType[k].skill = 'NONE';
@@ -291,7 +291,7 @@ const Stages = {
     forest.wall = on(grass, 'Nature', 1, 1);
     forest.decoDensity = 0.05;
     d.push({ name: 'Rừng Lá', story: 'Khu rừng ngoài làng đã bị yêu quái chiếm đóng.', music: 'stage1', theme: forest,
-      roster: [EnemyType.SLIME, EnemyType.BAT, EnemyType.MUSHROOM], waves: [12, 16], boss: 'NONE' });
+      roster: [EnemyType.SLIME, EnemyType.BAT, EnemyType.MUSHROOM, EnemyType.KAPPA], waves: [12, 16], boss: 'NONE' });
 
     const lake = theme();
     const dark = t('Floor', 11, 12);
@@ -314,7 +314,7 @@ const Stages = {
     desert.obstacleDensity = 0.36;
     desert.decoDensity = 0.10;
     d.push({ name: 'Sa Mạc Cát', story: 'Một con slime khổng lồ đang nuốt chửng cả đoàn lữ hành.', music: 'stage3', theme: desert,
-      roster: [EnemyType.SNAKE, EnemyType.RACOON, EnemyType.MOLE, EnemyType.BAT], waves: [14, 10], boss: 'GIANT_SLIME' });
+      roster: [EnemyType.SNAKE, EnemyType.RACOON, EnemyType.MOLE, EnemyType.BAT, EnemyType.OCTOPUS], waves: [14, 10], boss: 'GIANT_SLIME' });
 
     const volcano = theme();
     const stone = t('Volcano', 0, 3);
