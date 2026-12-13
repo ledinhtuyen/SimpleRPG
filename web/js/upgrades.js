@@ -25,7 +25,7 @@ const UPG = {
   bomb: { kind: 'weapon', name: 'Mìn Nổ', icon: 'items/up/BookFire.png', max: 5, tint2: true,
     blurb: 'Thả mìn dưới chân, vài giây sau nổ lan rộng.',
     desc: ['Thả mìn gần quái, nổ sau ít giây.', '+4 sát thương, nổ rộng hơn.', '+1 quả mìn mỗi lượt.', '+4 sát thương, thả nhanh hơn.', '+1 mìn, nổ rộng hơn.'] },
-  slash: { kind: 'weapon', name: 'Kiếm Khí', icon: 'items/up/Meat.png', max: 5, tint3: true,
+  slash: { kind: 'weapon', name: 'Kiếm Khí', icon: 'items/up/Sword.png', max: 5, tint3: true,
     blurb: 'Chém một nhát rộng về phía quái gần nhất.',
     desc: ['Chém hình quạt vào quái gần nhất.', '+2 sát thương, chém xa hơn.', 'Chém thêm một nhát phía sau.', '+2 sát thương, chém nhanh hơn.', 'Thêm nhát thứ ba, chém xa hơn.'] },
   might: { kind: 'passive', name: 'Sức Mạnh', icon: 'items/up/Meat.png', max: 5, desc: ['+6% sát thương.'] },
@@ -47,14 +47,14 @@ const MAX_PASSIVES = 5;
 
 /** Chỉ số từng cấp của vũ khí. Chỉ số [1..5] là cấp thường, [6] là dạng TIẾN HOÁ. Đã tiết chế để không phá game. */
 const WSTAT = {
-  shuriken: { dmg: [0, 10, 11, 12, 13, 12, 16], cnt: [0, 1, 1, 1, 1, 2, 3], pierce: [0, 0, 0, 0, 1, 1, 2], cd: [0, 20, 19, 18, 17, 17, 12] },
-  kunai:    { dmg: [0, 14, 15, 16, 18, 19, 26], cnt: [0, 1, 1, 2, 2, 3, 4], cd: [0, 60, 56, 54, 50, 46, 32] },
-  orbit:    { dmg: [0, 9, 9, 10, 11, 12, 18], cnt: [0, 1, 2, 2, 3, 3, 5], r: [0, 58, 58, 64, 64, 70, 86] },
-  aura:     { dmg: [0, 5, 6, 6, 7, 8, 12], r: [0, 48, 54, 60, 66, 74, 100], cd: [0, 40, 38, 36, 34, 32, 26] },
-  thunder:  { dmg: [0, 24, 26, 28, 30, 34, 48], cnt: [0, 1, 1, 2, 2, 3, 4], cd: [0, 100, 92, 86, 80, 72, 50], rng: [0, 140, 155, 165, 175, 190, 230] },
-  boomerang:{ dmg: [0, 14, 16, 17, 19, 21, 30], cnt: [0, 1, 1, 2, 2, 3, 4], cd: [0, 80, 74, 70, 64, 60, 44], rng: [0, 190, 210, 215, 225, 250, 300] },
-  bomb:     { dmg: [0, 30, 34, 34, 38, 42, 64], cnt: [0, 1, 1, 2, 2, 3, 4], cd: [0, 110, 100, 95, 86, 80, 52], r: [0, 56, 62, 62, 68, 76, 100] },
-  slash:    { dmg: [0, 18, 20, 20, 22, 24, 34], cnt: [0, 1, 1, 2, 2, 3, 3], cd: [0, 66, 62, 58, 52, 48, 32], r: [0, 84, 92, 92, 98, 108, 140] },
+  shuriken: { dmg: [0, 9, 10, 11, 12, 12, 14], cnt: [0, 1, 1, 1, 1, 2, 3], pierce: [0, 0, 0, 0, 1, 1, 2], cd: [0, 21, 20, 19, 18, 18, 16] },
+  kunai:    { dmg: [0, 18, 19, 19, 21, 21, 23], cnt: [0, 1, 1, 2, 2, 3, 4], cd: [0, 52, 48, 46, 44, 42, 38] },
+  orbit:    { dmg: [0, 18, 18, 19, 20, 21, 23], cnt: [0, 1, 2, 2, 3, 3, 5], r: [0, 58, 58, 64, 64, 70, 86] },
+  aura:     { dmg: [0, 9, 10, 11, 12, 14, 17], r: [0, 48, 54, 60, 66, 74, 100], cd: [0, 36, 34, 32, 30, 28, 24] },
+  thunder:  { dmg: [0, 30, 32, 34, 37, 40, 46], cnt: [0, 1, 1, 2, 2, 3, 4], cd: [0, 82, 76, 72, 68, 64, 56], rng: [0, 140, 155, 165, 175, 190, 230] },
+  boomerang:{ dmg: [0, 14, 16, 16, 18, 19, 22], cnt: [0, 1, 1, 2, 2, 3, 4], cd: [0, 74, 70, 68, 64, 62, 54], rng: [0, 190, 210, 215, 225, 250, 300] },
+  bomb:     { dmg: [0, 32, 36, 36, 40, 42, 46], cnt: [0, 1, 1, 2, 2, 3, 4], cd: [0, 96, 90, 88, 84, 80, 72], r: [0, 56, 62, 62, 68, 76, 100] },
+  slash:    { dmg: [0, 22, 24, 26, 28, 32, 38], cnt: [0, 1, 1, 2, 2, 3, 3], cd: [0, 54, 50, 46, 42, 38, 32], r: [0, 84, 92, 92, 98, 108, 140] },
 };
 /** Các cột hiển thị: [khoá, nhãn, kiểu] - d: sát thương (nhân Sức Mạnh), s: giây (nhân hồi chiêu), n: số. */
 const WCOLS = {
@@ -100,19 +100,19 @@ const TIERS = [
 ];
 /** Mỗi lõi: v = giá trị [Bạc, Vàng, Kim cương]; d(v) = mô tả hiệu ứng. Hiệu ứng kéo dài tới hết game. */
 const CORES = {
-  hp:     { name: 'Thân Thép', icon: 'items/up/Heart.png', v: [15, 25, 40], d: v => '+' + v + ' máu tối đa suốt game.' },
+  hp:     { name: 'Thân Thép', icon: 'items/up/Heart.png', v: [20, 32, 48], d: v => '+' + v + ' máu tối đa suốt game.' },
   atk:    { name: 'Lưỡi Sắc', icon: 'items/up/Meat.png', v: [8, 14, 22], d: v => '+' + v + '% sát thương của vũ khí.' },
-  swift:  { name: 'Thần Tốc', icon: 'items/up/BootsWinged.png', v: [6, 10, 16], d: v => '+' + v + '% tốc độ chạy.' },
-  time:   { name: 'Dòng Thời Gian', icon: 'items/up/Hourglass.png', v: [6, 10, 16], d: v => 'Vũ khí hồi chiêu nhanh hơn ' + v + '%.' },
+  swift:  { name: 'Thần Tốc', icon: 'items/up/BootsWinged.png', v: [8, 13, 20], d: v => '+' + v + '% tốc độ chạy.' },
+  time:   { name: 'Dòng Thời Gian', icon: 'items/up/Hourglass.png', v: [7, 12, 18], d: v => 'Vũ khí hồi chiêu nhanh hơn ' + v + '%.' },
   armor:  { name: 'Da Đá', icon: 'items/up/ArmorNinja.png', v: [1, 2, 3], d: v => 'Giảm ' + v + ' sát thương mỗi đòn nhận vào.' },
-  crit:   { name: 'Mắt Sát Thủ', icon: 'items/up/Kunai.png', v: [8, 15, 25], d: v => '+' + v + '% chí mạng (sát thương x1,8).' },
+  crit:   { name: 'Mắt Sát Thủ', icon: 'items/up/Kunai.png', v: [10, 17.5, 27.5], d: v => '+' + String(v).replace('.', ',') + '% chí mạng (sát thương x1,8).' },
   vamp:   { name: 'Khát Máu', icon: 'items/LifePot.png', v: [15, 25, 40], d: v => 'Hạ gục quái có ' + v + '% hồi 2 máu.' },
-  revive: { name: 'Thiên Thần Hộ Mệnh', icon: 'items/Heart.png', v: [30, 50, 80], d: v => 'Hồi sinh 1 lần khi chết, với ' + v + '% máu.' },
-  wisdom: { name: 'Trí Tuệ', icon: 'items/up/MoneyBag.png', v: [10, 20, 35], d: v => '+' + v + '% kinh nghiệm nhận được.' },
+  revive: { name: 'Thiên Thần Hộ Mệnh', icon: 'items/Heart.png', v: [18, 28, 42], d: v => 'Hồi sinh 1 lần khi chết, với ' + v + '% máu.' },
+  wisdom: { name: 'Trí Tuệ', icon: 'items/up/MoneyBag.png', v: [12, 21, 32], d: v => '+' + v + '% kinh nghiệm nhận được.' },
   thorns: { name: 'Gai Phản Đòn', icon: 'items/up/BookFire.png', v: [12, 22, 36], d: v => 'Khi bị đánh, gây ' + v + ' sát thương lên quái quanh bạn.' },
-  dash:   { name: 'Bước Chớp', icon: 'items/up/ScrollThunder.png', v: [20, 35, 50], d: v => 'Hồi chiêu lướt nhanh hơn ' + v + '%.' },
-  reach:  { name: 'Tầm Xa', icon: 'items/up/Sun.png', v: [10, 18, 30], d: v => '+' + v + '% tầm / vùng đánh của vũ khí.' },
-  mend:   { name: 'Sinh Lực', icon: 'items/up/Medipack.png', v: [4, 2.5, 1.5], d: v => 'Hồi 1 máu mỗi ' + String(v).replace('.', ',') + ' giây.' },
+  dash:   { name: 'Bước Chớp', icon: 'items/up/ScrollThunder.png', v: [15, 25, 35], d: v => 'Hồi chiêu lướt nhanh hơn ' + v + '%.' },
+  reach:  { name: 'Tầm Xa', icon: 'items/up/Sun.png', v: [8, 13, 20], d: v => '+' + v + '% tầm / vùng đánh của vũ khí.' },
+  mend:   { name: 'Sinh Lực', icon: 'items/up/Medipack.png', v: [5, 3, 2], d: v => 'Hồi 1 máu mỗi ' + String(v).replace('.', ',') + ' giây.' },
 };
 /** Xác suất [Bạc, Vàng, Kim cương] theo lần chọn lõi thứ n (0..3): càng về sau càng dễ ra phẩm cấp cao. */
 const CORE_ODDS = [[0.62, 0.33, 0.05], [0.42, 0.45, 0.13], [0.25, 0.5, 0.25], [0.15, 0.45, 0.4]];
@@ -132,7 +132,7 @@ const Build = {
       maxHp: MAX_HP + 12 * L('heart') + C('hp'),
       armor: L('armor') + C('armor'),
       magnet: 80 * (1 + 0.25 * L('magnet')),
-      regenEvery: rg && mend ? Math.min(rg, mend) : (rg || mend),
+      regenEvery: rg && mend ? Math.round(rg * mend / (rg + mend)) : (rg || mend),
       area: 1 + 0.08 * L('area') + C('reach') / 100,
       crit: 0.05 * L('crit') + C('crit') / 100,
       xp: 1 + 0.08 * L('growth') + C('wisdom') / 100,
@@ -148,16 +148,22 @@ const Build = {
 
   count(run, kind) { return Object.keys(run.build).filter(k => UPG[k].kind === kind).length; },
 
-  /** Gieo phẩm cấp cho một lõi theo lần chọn thứ n. */
-  rollTier(n, rnd) {
-    const o = CORE_ODDS[Math.min(n, CORE_ODDS.length - 1)], r = rnd.nextDouble();
+  tierAt(n, r) {
+    const o = CORE_ODDS[Math.min(n, CORE_ODDS.length - 1)];
     return r < o[2] ? 2 : r < o[2] + o[1] ? 1 : 0;
   },
   /** 3 lõi ngẫu nhiên (chưa có), kèm phẩm cấp: [{k, tier}]. */
   coreChoices(run, rnd) {
-    const pool = Object.keys(CORES).filter(k => run.cores[k] === undefined);
+    const weapons = WEAPONS.filter(k => this.lv(run, k));
+    const pool = Object.keys(CORES).filter(k => {
+      if (run.cores[k] !== undefined) return false;
+      if (k === 'time') return weapons.some(w => WSTAT[w].cd);
+      if (k === 'reach') return weapons.some(w => WSTAT[w].r || WSTAT[w].rng);
+      return true;
+    });
     shuffle(pool, rnd);
-    return pool.slice(0, 3).map(k => ({ k, tier: this.rollTier(run.corePicked, rnd) }));
+    const tier = this.tierAt(run.corePicked, rnd.nextDouble());
+    return pool.slice(0, 3).map(k => ({ k, tier }));
   },
   applyCore(run, player, k, tier, w) {
     run.cores[k] = tier; run.corePicked++;

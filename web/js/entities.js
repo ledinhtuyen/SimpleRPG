@@ -938,7 +938,9 @@ class Player extends Entity {
   /** Kinh nghiệm: đủ thì lên cấp, mỗi cấp được chọn 1 nâng cấp. */
   gainXp(w, v) {
     const run = w.run;
-    run.xp += Math.max(1, Math.round(v * w.stats.xp));
+    run.xpHundredths = (run.xpHundredths || 0) + Math.round(100 * v * w.stats.xp);
+    run.xp += Math.floor(run.xpHundredths / 100);
+    run.xpHundredths %= 100;
     while (run.xp >= Build.xpNeed(run.level)) {
       run.xp -= Build.xpNeed(run.level);
       run.level++; run.pending++;
@@ -988,7 +990,7 @@ class Player extends Entity {
           if (Math.abs(m.x - o.x) < m.hw + 10 && Math.abs(m.y - o.y) < m.hh + 10) {
             w.hit(m, dm, m.x - this.x, m.y - this.y, false);
             w.vfx('fireball_hit', m.x, m.y, 0.8);
-            this.orbitHit.set(m, this.tick + 30);
+            this.orbitHit.set(m, this.tick + 14);
             break;
           }
         }
@@ -1069,7 +1071,7 @@ class Player extends Entity {
             const dx = m.x - this.x, dy = m.y - this.y, d = Math.hypot(dx, dy);
             if (d > R + m.hw) continue;
             let da = Math.atan2(dy, dx) - a; da = Math.atan2(Math.sin(da), Math.cos(da));
-            if (Math.abs(da) < 1.05 || d < 24) w.hit(m, dm, dx, dy, false);
+            if ((cnt >= 3 || d < 24) ? i === 0 : Math.abs(da) <= Math.PI / 3) w.hit(m, dm, dx, dy, false);
           }
         }
         Audio_.play('slash');

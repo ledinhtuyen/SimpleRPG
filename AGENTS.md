@@ -24,6 +24,8 @@ There is no automated test suite or coverage threshold. Manually test each affec
 
 ## Commits and Pull Requests
 
+After completing changes, commit the relevant files, push the branch, and use `gh` to open a pull request or update the existing one.
+
 Recent commits use short, descriptive subjects in English or Vietnamese without a fixed prefix. Name the visible change, for example, `Show exit arrows after the final wave`.
 
 In pull requests, describe the behavior change, link related issues, and list the versions and scenarios tested. Include screenshots for visual changes and explain any intentional differences between desktop and browser behavior.

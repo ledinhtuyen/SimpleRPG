@@ -17,6 +17,7 @@ public class Run {
 	/** Lõi đã chọn: khoá -> phẩm cấp (0 bạc, 1 vàng, 2 kim cương). */
 	public final java.util.LinkedHashMap<String, Integer> cores = new java.util.LinkedHashMap<String, Integer>();
 	public int xp = 0;
+	public int xpHundredths = 0;
 	public int level = 1;
 	/** Số lần lên cấp chưa chọn kỹ năng; số lần chọn lõi đang chờ; số lõi đã chọn. */
 	public int pending = 0, pendingCore = 0, corePicked = 0;
