@@ -21,6 +21,9 @@ PICK = {
     'sanctuary': ('holy/sanctuary', None),
     'ring': ('impacts/shockwave-ring', 'solar'),
     'nova': ('holy/holy-nova', None),
+    'spin_slash': ('melee/spin-slash', None),
+    'thrust': ('melee/spear-thrust', None),
+    'wave': ('wind/wind-slash-wave', None),
 }
 
 def main(pack):

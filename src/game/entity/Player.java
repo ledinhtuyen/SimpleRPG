@@ -257,8 +257,7 @@ public class Player extends Entity {
 			int damage = (int) Math.round(Upgrades.ws(k, "dmg", lv) * st.dmg);
 			double angle = Math.atan2(target.y - y, target.x - x);
 			if ("blade".equals(k)) {
-				for (int j = 0; j < 3; j++)
-					w.fx.add(new SlashFx(x, y, angle + j * Math.PI * 2 / 3, range, lv == Upgrades.EVO_LEVEL));
+				w.vfx("spin_slash", x, y + 6, range / 40 * (lv == Upgrades.EVO_LEVEL ? 1.15 : 1), 0.95f); // vòng chém: bán kính vệt = tầm đánh
 				for (Mob m : targets(w, range))
 					w.hit(m, damage, (int) (m.x - x), (int) (m.y - y), false);
 			} else if ("fan".equals(k)) {
@@ -268,6 +267,7 @@ public class Player extends Entity {
 			} else if ("bow".equals(k)) {
 				w.projectiles.add(Projectile.ranged(x, y, angle, damage, range, "Arrow.png", 12, Upgrades.ws(k, "pierce", lv)));
 			} else {
+				w.vfx("thrust", x, y, range / 60, 0.95f, angle); // nhát đâm dài bằng tầm đánh
 				w.projectiles.add(Projectile.ranged(x, y, angle, damage, range, "Thrust.png", 14, Integer.MAX_VALUE));
 			}
 			Audio.play("blade".equals(k) || "sword".equals(k) ? "slash" : "throw");
@@ -413,7 +413,7 @@ public class Player extends Entity {
 				double base = Math.atan2(t.y - y, t.x - x);
 				for (int i = 0; i < cnt; i++) {
 					double a = base + i * Math.PI * 2 / cnt;
-					w.fx.add(new SlashFx(x, y, a, R, sl >= Upgrades.EVO_LEVEL));
+					w.vfx("wave", x, y, R / 65 * (sl >= Upgrades.EVO_LEVEL ? 1.2 : 1), 0.95f, a);
 					for (int j = 0; j < w.mobs.size(); j++) {
 						Mob m = w.mobs.get(j);
 						if (!m.targetable())

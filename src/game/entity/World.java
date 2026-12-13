@@ -283,6 +283,10 @@ public class World {
 		fx.add(new VfxEffect(name, x, y, scale, alpha));
 	}
 
+	public void vfx(String name, double x, double y, double scale, float alpha, double angle) {
+		fx.add(new VfxEffect(name, x, y, scale, alpha, angle));
+	}
+
 	public void vfx(String name, double x, double y, double scale) {
 		vfx(name, x, y, scale, 1f);
 	}

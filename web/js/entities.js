@@ -55,11 +55,11 @@ function drawVfx(g, name, frame, x, y, scale, angle) {
 }
 /** Hiệu ứng chạy một lần (sét, nổ, vòng sóng...). */
 class VfxEffect extends Entity {
-  constructor(name, x, y, scale, alpha) { super(); this.name = name; this.x = x; this.y = y; this.scale = scale || 1; this.alpha = alpha == null ? 1 : alpha; this.t = 0; }
+  constructor(name, x, y, scale, alpha, angle) { super(); this.name = name; this.x = x; this.y = y; this.scale = scale || 1; this.alpha = alpha == null ? 1 : alpha; this.angle = angle || 0; this.t = 0; }
   update() { this.t++; if (this.t * 16.667 >= VFX[this.name].ms * VFX[this.name].n) this.alive = false; }
   render(g, offY) {
     g.save(); g.globalAlpha = this.alpha;
-    drawVfx(g, this.name, Math.floor(this.t * 16.667 / VFX[this.name].ms), this.x, offY + this.y, this.scale, 0);
+    drawVfx(g, this.name, Math.floor(this.t * 16.667 / VFX[this.name].ms), this.x, offY + this.y, this.scale, this.angle);
     g.restore();
   }
   depth() { return this.y + 1000; }
@@ -206,24 +206,6 @@ class Bomb extends Entity {
     g.strokeStyle = '#000'; g.lineWidth = 1.5; g.beginPath(); g.arc(this.x, offY + this.y, 7, 0, Math.PI * 2); g.stroke();
   }
   depth() { return this.y - 100; }
-}
-
-// ---------- Vệt chém ----------
-class SlashFx extends Entity {
-  constructor(x, y, ang, r, big) { super(); this.x = x; this.y = y; this.ang = ang; this.r = r; this.t = 0; this.big = big; }
-  update() { if (++this.t > 12) this.alive = false; }
-  render(g, offY) {
-    const f = this.t / 12, a = 1 - f;
-    g.save(); g.translate(this.x, offY + this.y); g.rotate(this.ang);
-    g.globalAlpha = a;
-    g.strokeStyle = this.big ? '#ffb0ff' : '#dff6ff'; g.lineCap = 'round';
-    g.lineWidth = 12 * a + 2;
-    g.beginPath(); g.arc(0, 0, this.r * (0.55 + 0.45 * f), -1.05, 1.05); g.stroke();
-    g.strokeStyle = '#ffffff'; g.lineWidth = 4 * a + 1;
-    g.beginPath(); g.arc(0, 0, this.r * (0.6 + 0.4 * f), -0.9, 0.9); g.stroke();
-    g.restore();
-  }
-  depth() { return this.y + 1000; }
 }
 
 // ---------- Pickup ----------
@@ -979,7 +961,7 @@ class Player extends Entity {
         w.projectiles.push(p);
       };
       if (k === 'blade') {
-        for (let j = 0; j < 3; j++) w.fx.push(new SlashFx(this.x, this.y, angle + j * Math.PI * 2 / 3, range, lv === EVO_LEVEL));
+        w.vfx('spin_slash', this.x, this.y + 6, range / 40 * (lv === EVO_LEVEL ? 1.15 : 1), 0.95);   // vòng chém: bán kính vệt = tầm đánh
         for (const m of this.targets(w, range)) w.hit(m, damage, m.x - this.x, m.y - this.y, false);
       } else if (k === 'fan') {
         const half = Math.floor(t.cnt[lv] / 2);
@@ -987,6 +969,7 @@ class Player extends Entity {
       } else if (k === 'bow') {
         fire(angle, 'Arrow.png', 12, t.pierce[lv]);
       } else {
+        w.vfx('thrust', this.x, this.y, range / 60, 0.95, angle);   // nhát đâm dài bằng tầm đánh
         fire(angle, 'Thrust.png', 14, Infinity);
       }
       Audio_.play(k === 'blade' || k === 'sword' ? 'slash' : 'throw');
@@ -1102,7 +1085,7 @@ class Player extends Entity {
         const base = Math.atan2(t.y - this.y, t.x - this.x);
         for (let i = 0; i < cnt; i++) {
           const a = base + i * Math.PI * 2 / cnt;
-          w.fx.push(new SlashFx(this.x, this.y, a, R, sl >= EVO_LEVEL));
+          w.vfx('wave', this.x, this.y, R / 65 * (sl >= EVO_LEVEL ? 1.2 : 1), 0.95, a);
           for (const m of w.mobs) {
             if (!m.targetable()) continue;
             const dx = m.x - this.x, dy = m.y - this.y, d = Math.hypot(dx, dy);

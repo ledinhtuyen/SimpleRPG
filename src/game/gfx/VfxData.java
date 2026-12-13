@@ -19,5 +19,8 @@ final class VfxData {
 		INFO.put("sanctuary", new int[] { 132, 114, 40, 60, 66, 80, 1 });
 		INFO.put("ring", new int[] { 120, 52, 16, 70, 60, 30, 0 });
 		INFO.put("nova", new int[] { 128, 108, 25, 70, 64, 48, 0 });
+		INFO.put("spin_slash", new int[] { 120, 72, 14, 60, 60, 34, 0 });
+		INFO.put("thrust", new int[] { 72, 32, 10, 60, 12, 16, 0 });
+		INFO.put("wave", new int[] { 84, 64, 14, 60, 14, 32, 0 });
 	}
 }
