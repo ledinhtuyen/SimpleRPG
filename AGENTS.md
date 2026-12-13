@@ -24,7 +24,7 @@ There is no automated test suite or coverage threshold. Manually test each affec
 
 ## Commits and Pull Requests
 
-Use the persistent `develop` branch for all changes. Commit relevant files there and push to `origin/develop`. Use `gh` to update the open pull request from `develop` to `main`, or create one when none is open.
+Use the persistent `develop` branch for all changes. Commit relevant files there and push to `origin/develop`. After each push, run `gh pr list --head develop --base main --state open`. If a PR exists, update both its title and description with `gh pr edit` to cover all changes since the last merge. Create a PR only when the check confirms none is open.
 
 Recent commits use short, descriptive subjects in English or Vietnamese without a fixed prefix. Name the visible change, for example, `Show exit arrows after the final wave`.
 
