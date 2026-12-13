@@ -14,7 +14,7 @@ import game.core.Run;
 import game.gfx.Assets;
 
 /**
- * Chọn một vũ khí chính, sau đó nhận hiệu ứng và chỉ số.
+ * Chọn một vũ khí chính, sau đó nhận tối đa hai vũ khí phụ và nâng chỉ số.
  * KỸ NĂNG; tới các cấp CORE_LEVELS được chọn LÕI (3 lõi, phẩm cấp Bạc / Vàng / Kim cương).
  */
 public final class Upgrades {
@@ -207,25 +207,25 @@ public final class Upgrades {
 		stat("kunai", "dmg", 0, 18, 19, 14, 16, 13, 13);
 		stat("kunai", "cnt", 0, 1, 1, 2, 2, 3, 4);
 		stat("kunai", "cd", 0, 52, 48, 46, 44, 42, 38);
-		stat("orbit", "dmg", 0, 18, 18, 19, 20, 21, 23);
+		stat("orbit", "dmg", 0, 8, 8, 9, 9, 10, 11);
 		stat("orbit", "cnt", 0, 1, 2, 2, 3, 3, 5);
 		stat("orbit", "r", 0, 58, 58, 64, 64, 70, 86);
-		stat("aura", "dmg", 0, 9, 10, 11, 12, 14, 17);
+		stat("aura", "dmg", 0, 4, 5, 5, 6, 7, 9);
 		stat("aura", "r", 0, 48, 54, 60, 66, 74, 100);
 		stat("aura", "cd", 0, 36, 34, 32, 30, 28, 24);
-		stat("thunder", "dmg", 0, 30, 32, 34, 37, 40, 46);
+		stat("thunder", "dmg", 0, 14, 16, 16, 19, 20, 22);
 		stat("thunder", "cnt", 0, 1, 1, 2, 2, 3, 4);
 		stat("thunder", "cd", 0, 82, 76, 72, 68, 64, 56);
 		stat("thunder", "rng", 0, 140, 155, 165, 175, 190, 230);
-		stat("boomerang", "dmg", 0, 14, 16, 16, 18, 19, 22);
+		stat("boomerang", "dmg", 0, 6, 8, 8, 10, 10, 11);
 		stat("boomerang", "cnt", 0, 1, 1, 2, 2, 3, 4);
 		stat("boomerang", "cd", 0, 74, 70, 68, 64, 62, 54);
 		stat("boomerang", "rng", 0, 190, 210, 215, 225, 250, 300);
-		stat("bomb", "dmg", 0, 32, 36, 36, 40, 42, 46);
+		stat("bomb", "dmg", 0, 14, 18, 18, 22, 22, 24);
 		stat("bomb", "cnt", 0, 1, 1, 2, 2, 3, 4);
 		stat("bomb", "cd", 0, 96, 90, 88, 84, 80, 72);
 		stat("bomb", "r", 0, 56, 62, 62, 68, 76, 100);
-		stat("slash", "dmg", 0, 22, 24, 26, 28, 32, 38);
+		stat("slash", "dmg", 0, 10, 12, 12, 14, 16, 19);
 		stat("slash", "cnt", 0, 1, 1, 2, 2, 3, 3);
 		stat("slash", "cd", 0, 54, 50, 46, 42, 38, 32);
 		stat("slash", "r", 0, 84, 92, 92, 98, 108, 140);
@@ -519,7 +519,7 @@ public final class Upgrades {
 
 	public static boolean extraLevel(Run run) {
 		int level = run.level - Math.max(1, run.pending) + 1;
-		return level == 3 || level == 7 || level == 12;
+		return (level == 3 || level == 7) && count(run, Kind.EFFECT) < 2;
 	}
 
 	/** 3 thẻ kỹ năng: nâng cấp vũ khí đang dùng, nội tại, hoặc tiến hoá. */
@@ -576,6 +576,8 @@ public final class Upgrades {
 			player.heal(w, 50);
 			return;
 		}
+		if (ALL.get(k).kind == Kind.EFFECT && lv(run, k) == 0 && count(run, Kind.EFFECT) >= 2)
+			return;
 		if (ALL.get(k).kind == Kind.EVO) {
 			run.build.put(k.substring(4), EVO_LEVEL);
 			player.hp = Math.min(player.maxHp, player.hp + 30);

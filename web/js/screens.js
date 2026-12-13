@@ -115,8 +115,8 @@ class MenuScreen {
       'W A S D / Phím mũi tên  -  Di chuyển      Space / Shift  -  Lướt né',
       'P hoặc Esc  -  Tạm dừng      M  -  Tắt/bật âm thanh',
     ];
-    lines.push('Chọn vũ khí khi vào trận và nhận hiệu ứng ở cấp 3, 7 và 12.');
-    lines.push('Mỗi cấp được chọn 1 trong 3 KỸ NĂNG: nâng vũ khí, hiệu ứng hoặc chỉ số.');
+    lines.push('Chọn 1 vũ khí chính đầu trận và tối đa 2 vũ khí phụ ở cấp 3 và 7.');
+    lines.push('Mỗi cấp được chọn 1 trong 3 KỸ NĂNG: nâng vũ khí chính, phụ hoặc chỉ số.');
     lines.push('Tới cấp 4 / 9 / 15 / 22 chọn LÕI (Bạc / Vàng / Kim cương).');
     lines.push('Vũ khí cấp 5 + nội tại ghép = TIẾN HOÁ! Xem công thức ở Sổ tay.');
     lines.push('Diệt khoảng 70% quái để mở cổng; mũi tên vàng chỉ đường ra.');
@@ -213,7 +213,7 @@ class WeaponScreen {
   }
   render(g) {
     g.fillStyle = 'rgb(10,8,20)'; g.fillRect(0, 0, W, H);
-    Ui.centered(g, 'CHỌN VŨ KHÍ KHỞI ĐẦU', W / 2, 78, Ui.font(true, 44), GOLD);
+    Ui.centered(g, 'CHỌN VŨ KHÍ CHÍNH', W / 2, 78, Ui.font(true, 44), GOLD);
     this.cards.forEach((c, i) => {
       const u = UPG[c.k], profile = STARTERS[c.k], cx = c.x + c.w / 2;
       Ui.panel(g, c.x, c.y, c.w, c.h);
@@ -445,7 +445,7 @@ class PlayScreen {
   renderChoices(g) {
     const run = this.run, inp = Game.input;
     g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(0, 0, W, H);
-    Ui.centered(g, this.coreMode ? 'CHỌN LÕI  (' + (run.corePicked + 1) + '/' + CORE_LEVELS.length + ')' : Build.extraLevel(run) ? 'CHỌN HIỆU ỨNG' : 'LÊN CẤP!  Cấp ' + (run.level - run.pending + 1), W / 2, 110, Ui.font(true, 46), GOLD);
+    Ui.centered(g, this.coreMode ? 'CHỌN LÕI  (' + (run.corePicked + 1) + '/' + CORE_LEVELS.length + ')' : Build.extraLevel(run) ? 'CHỌN VŨ KHÍ PHỤ' : 'LÊN CẤP!  Cấp ' + (run.level - run.pending + 1), W / 2, 110, Ui.font(true, 46), GOLD);
     const rects = this.cardRects();
     const wrap = (txt, x, y, maxW, font, color, step) => {
       g.font = font;
@@ -476,7 +476,7 @@ class PlayScreen {
       const ic = Build.icon(k, 72);
       if (ic) g.drawImage(ic, r.x + (r.w - ic.width) / 2, r.y + 20);
       Ui.centered(g, u.name, cx, r.y + 128, Ui.font(true, 25), evo ? 'rgb(255,200,255)' : '#fff');
-      const tag = evo ? '★ TIẾN HOÁ ★' : u.kind === 'weapon' ? 'Vũ khí' : u.kind === 'effect' ? 'Hiệu ứng' : u.kind === 'passive' ? 'Chỉ số' : 'Phần thưởng';
+      const tag = evo ? '★ TIẾN HOÁ ★' : u.kind === 'weapon' ? 'Vũ khí chính' : u.kind === 'effect' ? 'Vũ khí phụ' : u.kind === 'passive' ? 'Chỉ số' : 'Phần thưởng';
       const lvl = u.kind === 'extra' || evo ? '' : lv === 0 ? '' : 'Cấp ' + lv + ' → ' + (lv + 1);
       Ui.centered(g, tag + (lvl ? '  ·  ' + lvl : ''), cx, r.y + 156, Ui.font(true, 17),
         evo ? 'rgb(255,150,255)' : lv === 0 && u.kind !== 'extra' ? 'rgb(120,255,140)' : 'rgb(255,220,120)');

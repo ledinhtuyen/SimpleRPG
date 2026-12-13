@@ -1,5 +1,5 @@
 'use strict';
-/* Chọn một vũ khí chính, sau đó nhận hiệu ứng và chỉ số.
+/* Chọn một vũ khí chính, sau đó nhận tối đa hai vũ khí phụ và nâng chỉ số.
    Mỗi cấp được chọn 1 trong 3 thẻ KỸ NĂNG (tăng cấp vũ khí / nội tại / tiến hoá).
    Tới các cấp nhất định (CORE_LEVELS) được chọn LÕI: 3 lõi, mỗi lõi có phẩm cấp Bạc / Vàng / Kim cương. */
 
@@ -71,12 +71,12 @@ const WSTAT = {
   bow: { dmg: [0, 23, 26, 29, 32, 36, 43], rng: [0, 420, 450, 480, 510, 540, 600], cd: [0, 62, 58, 54, 50, 46, 40], pierce: [0, 1, 1, 2, 2, 3, 5] },
   shuriken: { dmg: [0, 9, 10, 11, 12, 12, 14], cnt: [0, 1, 1, 1, 1, 2, 3], pierce: [0, 0, 0, 0, 1, 1, 2], cd: [0, 21, 20, 19, 18, 18, 16] },
   kunai:    { dmg: [0, 18, 19, 14, 16, 13, 13], cnt: [0, 1, 1, 2, 2, 3, 4], cd: [0, 52, 48, 46, 44, 42, 38] },
-  orbit:    { dmg: [0, 18, 18, 19, 20, 21, 23], cnt: [0, 1, 2, 2, 3, 3, 5], r: [0, 58, 58, 64, 64, 70, 86] },
-  aura:     { dmg: [0, 9, 10, 11, 12, 14, 17], r: [0, 48, 54, 60, 66, 74, 100], cd: [0, 36, 34, 32, 30, 28, 24] },
-  thunder:  { dmg: [0, 30, 32, 34, 37, 40, 46], cnt: [0, 1, 1, 2, 2, 3, 4], cd: [0, 82, 76, 72, 68, 64, 56], rng: [0, 140, 155, 165, 175, 190, 230] },
-  boomerang:{ dmg: [0, 14, 16, 16, 18, 19, 22], cnt: [0, 1, 1, 2, 2, 3, 4], cd: [0, 74, 70, 68, 64, 62, 54], rng: [0, 190, 210, 215, 225, 250, 300] },
-  bomb:     { dmg: [0, 32, 36, 36, 40, 42, 46], cnt: [0, 1, 1, 2, 2, 3, 4], cd: [0, 96, 90, 88, 84, 80, 72], r: [0, 56, 62, 62, 68, 76, 100] },
-  slash:    { dmg: [0, 22, 24, 26, 28, 32, 38], cnt: [0, 1, 1, 2, 2, 3, 3], cd: [0, 54, 50, 46, 42, 38, 32], r: [0, 84, 92, 92, 98, 108, 140] },
+  orbit:    { dmg: [0, 8, 8, 9, 9, 10, 11], cnt: [0, 1, 2, 2, 3, 3, 5], r: [0, 58, 58, 64, 64, 70, 86] },
+  aura:     { dmg: [0, 4, 5, 5, 6, 7, 9], r: [0, 48, 54, 60, 66, 74, 100], cd: [0, 36, 34, 32, 30, 28, 24] },
+  thunder:  { dmg: [0, 14, 16, 16, 19, 20, 22], cnt: [0, 1, 1, 2, 2, 3, 4], cd: [0, 82, 76, 72, 68, 64, 56], rng: [0, 140, 155, 165, 175, 190, 230] },
+  boomerang:{ dmg: [0, 6, 8, 8, 10, 10, 11], cnt: [0, 1, 1, 2, 2, 3, 4], cd: [0, 74, 70, 68, 64, 62, 54], rng: [0, 190, 210, 215, 225, 250, 300] },
+  bomb:     { dmg: [0, 14, 18, 18, 22, 22, 24], cnt: [0, 1, 1, 2, 2, 3, 4], cd: [0, 96, 90, 88, 84, 80, 72], r: [0, 56, 62, 62, 68, 76, 100] },
+  slash:    { dmg: [0, 10, 12, 12, 14, 16, 19], cnt: [0, 1, 1, 2, 2, 3, 3], cd: [0, 54, 50, 46, 42, 38, 32], r: [0, 84, 92, 92, 98, 108, 140] },
 };
 /** Các cột hiển thị: [khoá, nhãn, kiểu] - d: sát thương (nhân Sức Mạnh), s: giây (nhân hồi chiêu), n: số. */
 const WCOLS = {
@@ -148,7 +148,10 @@ const CORE_ODDS = [[0.62, 0.33, 0.05], [0.42, 0.45, 0.13], [0.25, 0.5, 0.25], [0
 
 const Build = {
   lv(run, k) { return run.build[k] || 0; },
-  extraLevel(run) { return [3, 7, 12].includes(run.level - Math.max(1, run.pending) + 1); },
+  extraLevel(run) {
+    const level = run.level - Math.max(1, run.pending) + 1;
+    return (level === 3 || level === 7) && this.count(run, 'effect') < 2;
+  },
   coreV(run, k) { const t = run.cores && run.cores[k]; return t === undefined ? 0 : CORES[k].v[t]; },
 
   stats(run) {
@@ -238,6 +241,7 @@ const Build = {
   apply(run, player, k, w) {
     if (k === 'gold') { run.score += 100; run.coins += 10; return; }
     if (k === 'food') { player.heal(w, 50); return; }
+    if (UPG[k].kind === 'effect' && !run.build[k] && this.count(run, 'effect') >= 2) return;
     if (UPG[k].kind === 'evo') { run.build[UPG[k].base] = EVO_LEVEL; player.hp = Math.min(player.maxHp, player.hp + 30); w.text(player.x, player.y - 34, 'TIẾN HOÁ!', 'rgb(255,140,255)'); w.shake = 14; return; }
     run.build[k] = (run.build[k] || 0) + 1;
     if (k === 'heart') {

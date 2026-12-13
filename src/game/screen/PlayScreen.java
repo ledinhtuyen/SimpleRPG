@@ -298,7 +298,7 @@ public class PlayScreen extends Screen {
 			Ui.centered(g, "CHỌN LÕI  (" + (run.corePicked + 1) + "/" + Upgrades.CORE_LEVELS.length + ")", Config.W / 2, 110,
 					Assets.ui(Font.BOLD, 46), new Color(125, 243, 255));
 		else
-			Ui.centered(g, Upgrades.extraLevel(run) ? "CHỌN HIỆU ỨNG" : "LÊN CẤP!  Cấp " + (run.level - run.pending + 1), Config.W / 2, 110, Assets.ui(Font.BOLD, 46), Ui.GOLD);
+			Ui.centered(g, Upgrades.extraLevel(run) ? "CHỌN VŨ KHÍ PHỤ" : "LÊN CẤP!  Cấp " + (run.level - run.pending + 1), Config.W / 2, 110, Assets.ui(Font.BOLD, 46), Ui.GOLD);
 		int CH = coreMode ? CARD_H_CORE : CARD_H_SKILL;
 		for (int i = 0; i < choices.size(); i++) {
 			String k = choices.get(i);
@@ -324,7 +324,7 @@ public class PlayScreen extends Screen {
 			BufferedImage ic = Upgrades.icon(k, 72);
 			g.drawImage(ic, cx - ic.getWidth() / 2, CARD_Y + 20, null);
 			Ui.centered(g, u.name, cx, CARD_Y + 128, Assets.ui(Font.BOLD, 25), evo ? new Color(255, 200, 255) : Color.WHITE);
-			String tag = evo ? "★ TIẾN HOÁ ★" : u.kind == Upgrades.Kind.WEAPON ? "Vũ khí" : u.kind == Upgrades.Kind.EFFECT ? "Hiệu ứng" : u.kind == Upgrades.Kind.PASSIVE ? "Chỉ số" : "Phần thưởng";
+			String tag = evo ? "★ TIẾN HOÁ ★" : u.kind == Upgrades.Kind.WEAPON ? "Vũ khí chính" : u.kind == Upgrades.Kind.EFFECT ? "Vũ khí phụ" : u.kind == Upgrades.Kind.PASSIVE ? "Chỉ số" : "Phần thưởng";
 			String lvl = u.kind == Upgrades.Kind.EXTRA || evo ? "" : lv == 0 ? "" : "Cấp " + lv + " → " + (lv + 1);
 			boolean isNew = lv == 0 && u.kind != Upgrades.Kind.EXTRA && !evo;
 			Ui.centered(g, tag + (lvl.isEmpty() ? "" : "  ·  " + lvl), cx, CARD_Y + 156, Assets.ui(Font.BOLD, 17),

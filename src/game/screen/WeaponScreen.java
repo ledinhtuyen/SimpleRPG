@@ -81,7 +81,7 @@ public class WeaponScreen extends Screen {
 	public void render(Graphics2D g) {
 		g.setColor(new Color(10, 8, 20));
 		g.fillRect(0, 0, Config.W, Config.H);
-		Ui.centered(g, "CHỌN VŨ KHÍ KHỞI ĐẦU", Config.W / 2, 78, Assets.ui(Font.BOLD, 44), Ui.GOLD);
+		Ui.centered(g, "CHỌN VŨ KHÍ CHÍNH", Config.W / 2, 78, Assets.ui(Font.BOLD, 44), Ui.GOLD);
 		for (int i = 0; i < cards.length; i++) {
 			Rectangle c = cards[i];
 			String k = weapons[i];
