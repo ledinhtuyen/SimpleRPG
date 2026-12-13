@@ -232,7 +232,7 @@ public final class Upgrades {
 		stat("slash", "cd", 0, 54, 50, 46, 42, 38, 32);
 		stat("slash", "r", 0, 110, 120, 120, 128, 140, 175);
 		stat("blade", "dmg", 0, 26, 30, 34, 39, 45, 56);
-		stat("blade", "rng", 0, 150, 162, 174, 186, 200, 240);
+		stat("blade", "rng", 0, 125, 135, 145, 155, 168, 200);
 		stat("blade", "cd", 0, 84, 78, 72, 66, 60, 50);
 		stat("sword", "dmg", 0, 17, 19, 21, 24, 27, 32);
 		stat("sword", "rng", 0, 160, 180, 200, 220, 240, 290);
