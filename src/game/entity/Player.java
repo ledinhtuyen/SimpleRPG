@@ -210,7 +210,9 @@ public class Player extends Entity {
 	/** Kinh nghiệm: đủ thì lên cấp, mỗi cấp được chọn 1 nâng cấp. */
 	public void gainXp(World w, int v) {
 		Run run = w.run;
-		run.xp += Math.max(1, (int) Math.round(v * w.stats.xp));
+		run.xpHundredths += (int) Math.round(100 * v * w.stats.xp);
+		run.xp += run.xpHundredths / 100;
+		run.xpHundredths %= 100;
 		while (run.xp >= Upgrades.xpNeed(run.level)) {
 			run.xp -= Upgrades.xpNeed(run.level);
 			run.level++;
@@ -276,7 +278,7 @@ public class Player extends Entity {
 					if (Math.abs(m.x - o[0]) < m.hw + 10 && Math.abs(m.y - o[1]) < m.hh + 10) {
 						w.hit(m, dm, m.x - x, m.y - y, false);
 						w.vfx("fireball_hit", m.x, m.y, 0.8);
-						orbitHit.put(m, tick + 30);
+						orbitHit.put(m, tick + 14);
 						break;
 					}
 				}
@@ -380,7 +382,7 @@ public class Player extends Entity {
 							continue;
 						double da = Math.atan2(mdy, mdx) - a;
 						da = Math.atan2(Math.sin(da), Math.cos(da));
-						if (Math.abs(da) < 1.05 || d < 24)
+						if ((cnt >= 3 || d < 24) ? i == 0 : Math.abs(da) <= Math.PI / 3)
 							w.hit(m, dm, (int) mdx, (int) mdy, false);
 					}
 				}

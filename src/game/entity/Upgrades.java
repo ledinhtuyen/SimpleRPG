@@ -91,7 +91,7 @@ public final class Upgrades {
 		add(new Upg("bomb", Kind.WEAPON, "Mìn Nổ", "items/up/BookFire.png", 5, "Thả mìn gần quái, nổ sau ít giây.",
 				"+4 sát thương, nổ rộng hơn.", "+1 quả mìn mỗi lượt.", "+4 sát thương, thả nhanh hơn.", "+1 mìn, nổ rộng hơn.")
 						.blurb("Thả mìn dưới chân, vài giây sau nổ lan rộng.").tint(2));
-		add(new Upg("slash", Kind.WEAPON, "Kiếm Khí", "items/up/Meat.png", 5, "Chém hình quạt vào quái gần nhất.",
+		add(new Upg("slash", Kind.WEAPON, "Kiếm Khí", "items/up/Sword.png", 5, "Chém hình quạt vào quái gần nhất.",
 				"+2 sát thương, chém xa hơn.", "Chém thêm một nhát phía sau.", "+2 sát thương, chém nhanh hơn.",
 				"Thêm nhát thứ ba, chém xa hơn.").blurb("Chém một nhát rộng về phía quái gần nhất.").tint(3));
 		add(new Upg("might", Kind.PASSIVE, "Sức Mạnh", "items/up/Meat.png", 5, "+6% sát thương."));
@@ -149,34 +149,34 @@ public final class Upgrades {
 	}
 
 	static {
-		stat("shuriken", "dmg", 0, 10, 11, 12, 13, 12, 16);
+		stat("shuriken", "dmg", 0, 9, 10, 11, 12, 12, 14);
 		stat("shuriken", "cnt", 0, 1, 1, 1, 1, 2, 3);
 		stat("shuriken", "pierce", 0, 0, 0, 0, 1, 1, 2);
-		stat("shuriken", "cd", 0, 20, 19, 18, 17, 17, 12);
-		stat("kunai", "dmg", 0, 14, 15, 16, 18, 19, 26);
+		stat("shuriken", "cd", 0, 21, 20, 19, 18, 18, 16);
+		stat("kunai", "dmg", 0, 18, 19, 19, 21, 21, 23);
 		stat("kunai", "cnt", 0, 1, 1, 2, 2, 3, 4);
-		stat("kunai", "cd", 0, 60, 56, 54, 50, 46, 32);
-		stat("orbit", "dmg", 0, 9, 9, 10, 11, 12, 18);
+		stat("kunai", "cd", 0, 52, 48, 46, 44, 42, 38);
+		stat("orbit", "dmg", 0, 18, 18, 19, 20, 21, 23);
 		stat("orbit", "cnt", 0, 1, 2, 2, 3, 3, 5);
 		stat("orbit", "r", 0, 58, 58, 64, 64, 70, 86);
-		stat("aura", "dmg", 0, 5, 6, 6, 7, 8, 12);
+		stat("aura", "dmg", 0, 9, 10, 11, 12, 14, 17);
 		stat("aura", "r", 0, 48, 54, 60, 66, 74, 100);
-		stat("aura", "cd", 0, 40, 38, 36, 34, 32, 26);
-		stat("thunder", "dmg", 0, 24, 26, 28, 30, 34, 48);
+		stat("aura", "cd", 0, 36, 34, 32, 30, 28, 24);
+		stat("thunder", "dmg", 0, 30, 32, 34, 37, 40, 46);
 		stat("thunder", "cnt", 0, 1, 1, 2, 2, 3, 4);
-		stat("thunder", "cd", 0, 100, 92, 86, 80, 72, 50);
+		stat("thunder", "cd", 0, 82, 76, 72, 68, 64, 56);
 		stat("thunder", "rng", 0, 140, 155, 165, 175, 190, 230);
-		stat("boomerang", "dmg", 0, 14, 16, 17, 19, 21, 30);
+		stat("boomerang", "dmg", 0, 14, 16, 16, 18, 19, 22);
 		stat("boomerang", "cnt", 0, 1, 1, 2, 2, 3, 4);
-		stat("boomerang", "cd", 0, 80, 74, 70, 64, 60, 44);
+		stat("boomerang", "cd", 0, 74, 70, 68, 64, 62, 54);
 		stat("boomerang", "rng", 0, 190, 210, 215, 225, 250, 300);
-		stat("bomb", "dmg", 0, 30, 34, 34, 38, 42, 64);
+		stat("bomb", "dmg", 0, 32, 36, 36, 40, 42, 46);
 		stat("bomb", "cnt", 0, 1, 1, 2, 2, 3, 4);
-		stat("bomb", "cd", 0, 110, 100, 95, 86, 80, 52);
+		stat("bomb", "cd", 0, 96, 90, 88, 84, 80, 72);
 		stat("bomb", "r", 0, 56, 62, 62, 68, 76, 100);
-		stat("slash", "dmg", 0, 18, 20, 20, 22, 24, 34);
+		stat("slash", "dmg", 0, 22, 24, 26, 28, 32, 38);
 		stat("slash", "cnt", 0, 1, 1, 2, 2, 3, 3);
-		stat("slash", "cd", 0, 66, 62, 58, 52, 48, 32);
+		stat("slash", "cd", 0, 54, 50, 46, 42, 38, 32);
 		stat("slash", "r", 0, 84, 92, 92, 98, 108, 140);
 		WCOLS.put("shuriken", new String[][] { col("dmg", "Sát thương", "d"), col("cnt", "Số tiêu", "n"),
 				col("pierce", "Xuyên quái", "n"), col("cd", "Hồi", "s") });
@@ -243,19 +243,19 @@ public final class Upgrades {
 	}
 
 	static {
-		core("hp", "Thân Thép", "items/up/Heart.png", "+{v} máu tối đa suốt game.", 15, 25, 40);
+		core("hp", "Thân Thép", "items/up/Heart.png", "+{v} máu tối đa suốt game.", 20, 32, 48);
 		core("atk", "Lưỡi Sắc", "items/up/Meat.png", "+{v}% sát thương của vũ khí.", 8, 14, 22);
-		core("swift", "Thần Tốc", "items/up/BootsWinged.png", "+{v}% tốc độ chạy.", 6, 10, 16);
-		core("time", "Dòng Thời Gian", "items/up/Hourglass.png", "Vũ khí hồi chiêu nhanh hơn {v}%.", 6, 10, 16);
+		core("swift", "Thần Tốc", "items/up/BootsWinged.png", "+{v}% tốc độ chạy.", 8, 13, 20);
+		core("time", "Dòng Thời Gian", "items/up/Hourglass.png", "Vũ khí hồi chiêu nhanh hơn {v}%.", 7, 12, 18);
 		core("armor", "Da Đá", "items/up/ArmorNinja.png", "Giảm {v} sát thương mỗi đòn nhận vào.", 1, 2, 3);
-		core("crit", "Mắt Sát Thủ", "items/up/Kunai.png", "+{v}% chí mạng (sát thương x1,8).", 8, 15, 25);
+		core("crit", "Mắt Sát Thủ", "items/up/Kunai.png", "+{v}% chí mạng (sát thương x1,8).", 10, 17.5, 27.5);
 		core("vamp", "Khát Máu", "items/LifePot.png", "Hạ gục quái có {v}% hồi 2 máu.", 15, 25, 40);
-		core("revive", "Thiên Thần Hộ Mệnh", "items/Heart.png", "Hồi sinh 1 lần khi chết, với {v}% máu.", 30, 50, 80);
-		core("wisdom", "Trí Tuệ", "items/up/MoneyBag.png", "+{v}% kinh nghiệm nhận được.", 10, 20, 35);
+		core("revive", "Thiên Thần Hộ Mệnh", "items/Heart.png", "Hồi sinh 1 lần khi chết, với {v}% máu.", 18, 28, 42);
+		core("wisdom", "Trí Tuệ", "items/up/MoneyBag.png", "+{v}% kinh nghiệm nhận được.", 12, 21, 32);
 		core("thorns", "Gai Phản Đòn", "items/up/BookFire.png", "Khi bị đánh, gây {v} sát thương lên quái quanh bạn.", 12, 22, 36);
-		core("dash", "Bước Chớp", "items/up/ScrollThunder.png", "Hồi chiêu lướt nhanh hơn {v}%.", 20, 35, 50);
-		core("reach", "Tầm Xa", "items/up/Sun.png", "+{v}% tầm / vùng đánh của vũ khí.", 10, 18, 30);
-		core("mend", "Sinh Lực", "items/up/Medipack.png", "Hồi 1 máu mỗi {v} giây.", 4, 2.5, 1.5);
+		core("dash", "Bước Chớp", "items/up/ScrollThunder.png", "Hồi chiêu lướt nhanh hơn {v}%.", 15, 25, 35);
+		core("reach", "Tầm Xa", "items/up/Sun.png", "+{v}% tầm / vùng đánh của vũ khí.", 8, 13, 20);
+		core("mend", "Sinh Lực", "items/up/Medipack.png", "Hồi 1 máu mỗi {v} giây.", 5, 3, 2);
 	}
 
 	/** Giá trị ngắn của nội tại theo cấp l (dùng cho thẻ và sổ tay). */
@@ -362,7 +362,7 @@ public final class Upgrades {
 		s.magnet = 80 * (1 + 0.25 * lv(run, "magnet"));
 		int r = lv(run, "regen");
 		int rg = r > 0 ? Math.max(110, 360 - 50 * r) : 0, mend = coreV(run, "mend") > 0 ? (int) (coreV(run, "mend") * 60) : 0;
-		s.regenEvery = rg > 0 && mend > 0 ? Math.min(rg, mend) : Math.max(rg, mend);
+		s.regenEvery = rg > 0 && mend > 0 ? (int) Math.round((double) rg * mend / (rg + mend)) : Math.max(rg, mend);
 		s.area = 1 + 0.08 * lv(run, "area") + coreV(run, "reach") / 100;
 		s.crit = 0.05 * lv(run, "crit") + coreV(run, "crit") / 100;
 		s.xp = 1 + 0.08 * lv(run, "growth") + coreV(run, "wisdom") / 100;
@@ -386,10 +386,8 @@ public final class Upgrades {
 		return n;
 	}
 
-	/** Gieo phẩm cấp cho một lõi theo lần chọn thứ n. */
-	public static int rollTier(int n, Random rnd) {
+	private static int tierAt(int n, double r) {
 		double[] o = CORE_ODDS[Math.min(n, CORE_ODDS.length - 1)];
-		double r = rnd.nextDouble();
 		return r < o[2] ? 2 : r < o[2] + o[1] ? 1 : 0;
 	}
 
@@ -409,10 +407,23 @@ public final class Upgrades {
 		for (String k : CORES.keySet())
 			if (!run.cores.containsKey(k))
 				pool.add(k);
+		boolean hasCooldown = false, hasRange = false;
+		for (String weapon : WEAPONS) {
+			if (lv(run, weapon) == 0)
+				continue;
+			Map<String, int[]> stats = WSTAT.get(weapon);
+			hasCooldown |= stats.containsKey("cd");
+			hasRange |= stats.containsKey("r") || stats.containsKey("rng");
+		}
+		if (!hasCooldown)
+			pool.remove("time");
+		if (!hasRange)
+			pool.remove("reach");
 		Collections.shuffle(pool, rnd);
 		List<CoreChoice> out = new ArrayList<CoreChoice>();
+		int tier = tierAt(run.corePicked, rnd.nextDouble());
 		for (int i = 0; i < Math.min(3, pool.size()); i++)
-			out.add(new CoreChoice(pool.get(i), rollTier(run.corePicked, rnd)));
+			out.add(new CoreChoice(pool.get(i), tier));
 		return out;
 	}
 
