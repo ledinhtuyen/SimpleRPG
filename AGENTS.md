@@ -24,7 +24,7 @@ There is no automated test suite or coverage threshold. Manually test each affec
 
 ## Commits and Pull Requests
 
-After completing changes, commit the relevant files, push the branch, and use `gh` to open a pull request or update the existing one.
+Use the persistent `develop` branch for all changes. Commit relevant files there and push to `origin/develop`. Use `gh` to update the open pull request from `develop` to `main`, or create one when none is open.
 
 Recent commits use short, descriptive subjects in English or Vietnamese without a fixed prefix. Name the visible change, for example, `Show exit arrows after the final wave`.
 
