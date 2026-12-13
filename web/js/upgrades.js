@@ -177,7 +177,7 @@ const Build = {
   },
 
   /** Kinh nghiệm cần để lên từ `level` lên level+1. */
-  xpNeed(level) { return 4 + level * 3; },
+  xpNeed(level) { return Math.round((4 + level * 3) * 1.25); },
 
   count(run, kind) { return Object.keys(run.build).filter(k => UPG[k].kind === kind).length; },
 

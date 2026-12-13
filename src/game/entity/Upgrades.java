@@ -454,7 +454,7 @@ public final class Upgrades {
 
 	/** Kinh nghiệm cần để lên từ level lên level+1. */
 	public static int xpNeed(int level) {
-		return 4 + level * 3;
+		return (int) Math.round((4 + level * 3) * 1.25);
 	}
 
 	public static int count(Run run, Kind kind) {
