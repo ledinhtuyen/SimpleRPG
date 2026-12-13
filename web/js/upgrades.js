@@ -1,5 +1,5 @@
 'use strict';
-/* Chọn một vũ khí chính, sau đó nhận tối đa ba vũ khí phụ và nâng chỉ số.
+/* Chọn một vũ khí chính, sau đó nhận đúng một vũ khí phụ và nâng chỉ số.
    Mỗi cấp được chọn 1 trong 3 thẻ KỸ NĂNG (tăng cấp vũ khí / nội tại / tiến hoá).
    Tới các cấp nhất định (CORE_LEVELS) được chọn LÕI: 3 lõi, mỗi lõi có phẩm cấp Bạc / Vàng / Kim cương. */
 
@@ -62,8 +62,8 @@ const STARTERS = {
 };
 const WEAPONS = ['shuriken', 'kunai', 'orbit', 'aura', 'thunder', 'boomerang', 'bomb', 'slash', 'blade', 'sword', 'fan', 'bow'];
 const MAX_PASSIVES = 5;
-/** Vũ khí phụ: tối đa 3, chọn ở các cấp này. */
-const MAX_EFFECTS = 3, EFFECT_LEVELS = [3, 7, 12];
+/** Vũ khí phụ: chỉ 1, chọn một lần ở cấp 3. */
+const MAX_EFFECTS = 1, EFFECT_LEVELS = [3];
 
 /** Chỉ số từng cấp của vũ khí. Chỉ số [1..5] là cấp thường, [6] là dạng TIẾN HOÁ. Đã tiết chế để không phá game. */
 const WSTAT = {
