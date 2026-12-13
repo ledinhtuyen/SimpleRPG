@@ -170,8 +170,8 @@ public class Codex {
 				continue;
 			int have = run != null ? Upgrades.lv(run, u.key) : 0;
 			g.setColor(have > 0 ? new Color(255, 215, 90, 41) : new Color(255, 255, 255, 13));
-			g.fillRect(130, y, 1020, 38);
-			icon(g, u.key, 138, y + 3, 30);
+			g.fillRect(130, y, 1020, 33);
+			icon(g, u.key, 138, y + 3, 26);
 			Ui.shadowText(g, u.name, 180, y + 24, f(true, 17), Color.WHITE);
 			if (have > 0)
 				Ui.shadowText(g, "cấp " + have, 330, y + 24, f(false, 12), GOLD);
@@ -182,7 +182,7 @@ public class Codex {
 				if (Upgrades.EVOS.get(weapon).passive.equals(u.key))
 					names.add(Upgrades.ALL.get(weapon).name);
 			Ui.shadowText(g, String.join(" / ", names), 900, y + 24, f(false, 12), PINK);
-			y += 41;
+			y += 35;
 		}
 	}
 

@@ -1,5 +1,7 @@
 package game.core;
 
+import game.entity.Upgrades;
+
 /** Trạng thái xuyên suốt một lượt chơi (qua nhiều ải). */
 public class Run {
 	public int stage = 0;
@@ -8,7 +10,8 @@ public class Run {
 	public int kills = 0;
 	public int skin = 0;
 	/** Máu mang sang ải sau. */
-	public int hp = MAX_HP;
+	public int hp;
+	public final String weapon;
 	public long startedAt = System.currentTimeMillis();
 	/** Cấp của vũ khí / nội tại đã chọn (kiểu Vampire Survivors). */
 	public final java.util.LinkedHashMap<String, Integer> build = new java.util.LinkedHashMap<String, Integer>();
@@ -27,7 +30,13 @@ public class Run {
 	public static final int MAX_HP = 100;
 
 	public Run(int skin) {
+		this(skin, "shuriken");
+	}
+
+	public Run(int skin, String weapon) {
 		this.skin = skin;
-		build.put("shuriken", 1);
+		this.weapon = weapon;
+		build.put(weapon, 1);
+		hp = Upgrades.stats(this).maxHp;
 	}
 }

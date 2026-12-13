@@ -127,8 +127,8 @@ public class MenuScreen extends Screen {
 		Ui.centered(g, "CÁCH CHƠI", Config.W / 2, y + 56, Assets.ui(Font.BOLD, 34), Ui.GOLD);
 		String[] lines = { "W A S D / Phím mũi tên  -  Di chuyển      Space / Shift  -  Lướt né",
 				"P hoặc Esc  -  Tạm dừng      M  -  Tắt/bật âm thanh", "",
-				"Khởi đầu với Phi Tiêu. Chọn vũ khí phụ ở cấp 3, 7 và 12.",
-				"Mỗi cấp được chọn 1 trong 3 KỸ NĂNG: nâng vũ khí hoặc nội tại.",
+				"Chọn vũ khí khi vào trận và nhận hiệu ứng ở cấp 3, 7 và 12.",
+				"Mỗi cấp được chọn 1 trong 3 KỸ NĂNG: nâng vũ khí, hiệu ứng hoặc chỉ số.",
 				"Tới cấp 4 / 9 / 15 / 22 chọn LÕI (Bạc / Vàng / Kim cương).",
 				"Vũ khí cấp 5 + nội tại ghép = TIẾN HOÁ! Xem công thức ở Sổ tay.",
 				"Diệt khoảng 70% quái để mở cổng; mũi tên vàng chỉ đường ra.",

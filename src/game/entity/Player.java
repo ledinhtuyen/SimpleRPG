@@ -264,7 +264,7 @@ public class Player extends Entity {
 			} else if ("fan".equals(k)) {
 				int count = Upgrades.ws(k, "cnt", lv);
 				for (int j = -count / 2; j <= count / 2; j++)
-					w.projectiles.add(Projectile.ranged(x, y, angle + j * 0.24, damage, range, "Gust.png", 7, 1));
+					w.projectiles.add(Projectile.ranged(x, y, angle + j * 0.24, j == 0 ? damage * 2 : damage, range, "Gust.png", 7, 1));
 			} else if ("bow".equals(k)) {
 				w.projectiles.add(Projectile.ranged(x, y, angle, damage, range, "Arrow.png", 12, Upgrades.ws(k, "pierce", lv)));
 			} else {

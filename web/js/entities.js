@@ -972,8 +972,8 @@ class Player extends Entity {
       if (Math.hypot(dx, dy) > range) { this.sideCd[i] = 6; continue; }
       this.sideCd[i] = Math.round(t.cd[lv] * st.cd);
       const damage = Math.round(t.dmg[lv] * st.dmg), angle = Math.atan2(dy, dx);
-      const fire = (a, sprite, speed, pierce) => {
-        const p = new Projectile(true, this.x, this.y, Math.cos(a), Math.sin(a), speed, damage,
+      const fire = (a, sprite, speed, pierce, power = damage) => {
+        const p = new Projectile(true, this.x, this.y, Math.cos(a), Math.sin(a), speed, power,
           sprite, 1, false, 1 + Math.ceil(range / speed));
         p.pierce = pierce;
         w.projectiles.push(p);
@@ -983,7 +983,7 @@ class Player extends Entity {
         for (const m of this.targets(w, range)) w.hit(m, damage, m.x - this.x, m.y - this.y, false);
       } else if (k === 'fan') {
         const half = Math.floor(t.cnt[lv] / 2);
-        for (let j = -half; j <= half; j++) fire(angle + j * 0.24, 'Gust.png', 7, 1);
+        for (let j = -half; j <= half; j++) fire(angle + j * 0.24, 'Gust.png', 7, 1, j === 0 ? damage * 2 : damage);
       } else if (k === 'bow') {
         fire(angle, 'Arrow.png', 12, t.pierce[lv]);
       } else {
