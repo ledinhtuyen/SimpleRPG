@@ -287,6 +287,8 @@ class EndScreen {
 }
 
 // ======================= Play =======================
+/** Hệ số số quái mỗi đợt theo ải: nhẹ ở đầu, nặng dần về sau. */
+const WAVE_MUL = [1.6, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5];
 class PlayScreen {
   constructor(run) {
     this.run = run; this.paused = false; this.fade = 0; this.banner = ''; this.bannerSub = ''; this.bannerTicks = 0;
@@ -545,7 +547,7 @@ class PlayScreen {
     const world = this.world, def = this.def;
     this.wave = i; this.state = 'FIGHT'; this.stateTicks = 0;
     const last = i === def.waves.length - 1;
-    const count = Math.round(def.waves[i] * Math.min(4, 2.5 + 0.5 * this.run.stage));   // đông dần theo ải: x2,5 ở ải 1 tới x4 từ ải 4
+    const count = Math.round(def.waves[i] * WAVE_MUL[Math.min(WAVE_MUL.length - 1, this.run.stage)]);   // đông dần theo ải: x1,6 ở ải 1 tới x4,5 ở ải 7
     Audio_.play('alert');
     this.showBanner('Đợt ' + (i + 1) + '/' + def.waves.length, '', 90);
 

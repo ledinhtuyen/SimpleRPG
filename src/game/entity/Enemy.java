@@ -44,6 +44,7 @@ public class Enemy extends Mob {
 	public double hpScale = 1;
 	private double speedMul = 1, scale = 1;
 	private int shield, haste, burst, burstT;
+	private double cdMul = 1;
 
 	/** Quái dưới 35% máu nổi điên, chạy nhanh hơn. */
 	private boolean enraged() {
@@ -54,11 +55,15 @@ public class Enemy extends Mob {
 		return type.speed * speedMul * (enraged() ? 1.3 : 1) * (haste > 0 ? 1.45 : 1);
 	}
 
-	/** Độ khó theo ải: máu +20% mỗi ải, sát thương chạm +8% mỗi ải; ải 1-2 quái tung chiêu chậm và chưa có chiêu nổ / dịch chuyển. */
+	/**
+	 * Độ khó theo ải: nhẹ ở đầu, nặng dần về sau. Máu x0,7 (ải 1) tới x2,8 (ải 7), sát thương chạm +12% mỗi ải; ải 1-2 quái tung
+	 * chiêu chậm và chưa có chiêu nổ / dịch chuyển; từ ải 5 quái tung chiêu dồn dập hơn.
+	 */
 	public void applyStage(int stage) {
-		hpScale = 1 + 0.2 * stage;
-		maxHp = hp = (int) Math.round(type.hp * hpScale);
-		contactDamage = (int) Math.round(type.contactDamage * (1 + 0.08 * stage));
+		hpScale = 0.7 + 0.35 * stage;
+		maxHp = hp = Math.max(8, (int) Math.round(type.hp * hpScale));
+		contactDamage = (int) Math.round(type.contactDamage * (1 + 0.12 * stage));
+		cdMul = stage < 2 ? 1.3 : stage >= 4 ? 0.8 : 1;
 		if (stage < 2) {
 			if (skill == EnemyType.Skill.DETONATE || skill == EnemyType.Skill.BLINK)
 				skill = EnemyType.Skill.NONE;
@@ -351,7 +356,7 @@ public class Enemy extends Mob {
 	private void beginCast(int windup) {
 		castPhase = C_WIND;
 		castTimer = castTotal = windup;
-		skillCd = (int) Math.round((260 + (int) (Math.random() * 140)) * (enraged() ? 0.6 : 1)); // nổi điên: tung chiêu dồn dập
+		skillCd = (int) Math.round((260 + (int) (Math.random() * 140)) * (enraged() ? 0.6 : 1) * cdMul); // nổi điên: tung chiêu dồn dập
 		Audio.play("alert");
 	}
 

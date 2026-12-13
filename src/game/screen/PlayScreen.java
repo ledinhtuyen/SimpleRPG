@@ -32,6 +32,9 @@ import game.world.Stages.StageDef;
 
 /** Màn chơi chính: điều phối các đợt quái, trùm, cổng ra và HUD. */
 public class PlayScreen extends Screen {
+	/** Hệ số số quái mỗi đợt theo ải: nhẹ ở đầu, nặng dần về sau. */
+	private static final double[] WAVE_MUL = { 1.6, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5 };
+
 	private enum State {
 		INTRO, FIGHT, BREAK, CLEARED, FADEOUT
 	}
@@ -423,7 +426,7 @@ public class PlayScreen extends Screen {
 		state = State.FIGHT;
 		stateTicks = 0;
 		boolean last = i == def.waves.length - 1;
-		int count = (int) Math.round(def.waves[i] * Math.min(4, 2.5 + 0.5 * run.stage)); // đông dần theo ải: x2,5 ở ải 1 tới x4 từ ải 4
+		int count = (int) Math.round(def.waves[i] * WAVE_MUL[Math.min(WAVE_MUL.length - 1, run.stage)]); // đông dần theo ải: x1,6 ở ải 1 tới x4,5 ở ải 7
 		Audio.play("alert");
 		showBanner("Đợt " + (i + 1) + "/" + def.waves.length, "", 90);
 

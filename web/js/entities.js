@@ -315,16 +315,18 @@ class Enemy extends Mob {
     this.state = 0; this.dirX = 0; this.dirY = 0; this.wanderTimer = 0; this.bounce = 0; this.leap = false; this.hunt = false;
     this.skill = type.skill; this.skillCd = 100 + Math.floor(Math.random() * 140);
     this.retaliateCd = 0; this.castPhase = -1; this.castTimer = 0; this.castTotal = 1; this.aimX = 0; this.aimY = 0;
-    this.mini = false; this.speedMul = 1; this.scale = 1; this.hpScale = 1;
+    this.mini = false; this.speedMul = 1; this.scale = 1; this.hpScale = 1; this.cdMul = 1;
     this.shield = 0; this.haste = 0; this.burst = 0; this.burstT = 0;
   }
   /** Tốc độ thực: quái dưới 35% máu nổi điên, chạy nhanh hơn. */
   get enraged() { return !this.mini && this.hp < this.maxHp * 0.35; }
   get spd() { return this.type.speed * this.speedMul * (this.enraged ? 1.3 : 1) * (this.haste > 0 ? 1.45 : 1); }
-  /** Độ khó theo ải: máu +20% mỗi ải, sát thương chạm +8% mỗi ải; ải 1-2 quái tung chiêu chậm và chưa có chiêu nổ / dịch chuyển. */
+  /** Độ khó theo ải: nhẹ ở đầu, nặng dần về sau. Máu x0,7 (ải 1) tới x2,8 (ải 7), sát thương chạm +12% mỗi ải;
+   *  ải 1-2 quái tung chiêu chậm và chưa có chiêu nổ / dịch chuyển; từ ải 5 quái tung chiêu dồn dập hơn. */
   applyStage(stage) {
-    this.hpScale = 1 + 0.2 * stage; this.maxHp = this.hp = Math.round(this.type.hp * this.hpScale);
-    this.contactDamage = Math.round(this.type.contactDamage * (1 + 0.08 * stage));
+    this.hpScale = 0.7 + 0.35 * stage; this.maxHp = this.hp = Math.max(8, Math.round(this.type.hp * this.hpScale));
+    this.contactDamage = Math.round(this.type.contactDamage * (1 + 0.12 * stage));
+    this.cdMul = stage < 2 ? 1.3 : stage >= 4 ? 0.8 : 1;
     if (stage < 2) {
       if (this.skill === 'DETONATE' || this.skill === 'BLINK') this.skill = 'NONE';
       this.skillCd = 300 + Math.floor(Math.random() * 160);
@@ -362,7 +364,7 @@ class Enemy extends Mob {
   }
   beginCast(windup) {
     this.castPhase = C_WIND; this.castTimer = this.castTotal = windup;
-    this.skillCd = Math.round((260 + Math.floor(Math.random() * 140)) * (this.enraged ? 0.6 : 1));   // nổi điên: tung chiêu dồn dập
+    this.skillCd = Math.round((260 + Math.floor(Math.random() * 140)) * (this.enraged ? 0.6 : 1) * this.cdMul);   // nổi điên: tung chiêu dồn dập
     Audio_.play('alert');
   }
   slamRadius() { return (this.type === EnemyType.CYCLOPE || this.type === EnemyType.BEAST) ? 84 : 62; }
