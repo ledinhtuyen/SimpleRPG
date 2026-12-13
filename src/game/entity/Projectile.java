@@ -75,6 +75,14 @@ public class Projectile extends Entity {
 		return p;
 	}
 
+	public static Projectile ranged(double x, double y, double angle, int damage, double range, String sprite,
+			int speed, int pierce) {
+		Projectile p = new Projectile(true, x, y, Math.cos(angle), Math.sin(angle), speed, damage, sprite,
+				16, 16, 1, false, 1 + (int) Math.ceil(range / speed));
+		p.pierce = pierce;
+		return p;
+	}
+
 	public static Projectile enemyShot(ShotKind k, double x, double y, double dx, double dy) {
 		Projectile p = new Projectile(false, x, y, dx, dy, k.speed, k.damage, k.sprite, 16, 16, 4, false, 240);
 		p.slow = k.slow;

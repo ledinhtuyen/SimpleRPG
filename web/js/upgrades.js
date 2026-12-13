@@ -1,5 +1,5 @@
 'use strict';
-/* Nâng cấp kiểu Vampire Survivors: chọn MỘT vũ khí khi bắt đầu và dùng nó tới hết game.
+/* Khởi đầu với Phi Tiêu.
    Mỗi cấp được chọn 1 trong 3 thẻ KỸ NĂNG (tăng cấp vũ khí / nội tại / tiến hoá).
    Tới các cấp nhất định (CORE_LEVELS) được chọn LÕI: 3 lõi, mỗi lõi có phẩm cấp Bạc / Vàng / Kim cương. */
 
@@ -28,6 +28,14 @@ const UPG = {
   slash: { kind: 'weapon', name: 'Kiếm Khí', icon: 'items/up/Sword.png', max: 5, tint3: true,
     blurb: 'Chém một nhát rộng về phía quái gần nhất.',
     desc: ['Chém hình quạt vào quái gần nhất.', '+2 sát thương, chém xa hơn.', 'Chém thêm một nhát phía sau.', '+2 sát thương, chém nhanh hơn.', 'Thêm nhát thứ ba, chém xa hơn.'] },
+  blade: { kind: 'weapon', name: 'Đao', icon: 'items/up/BladeIcon.png', max: 5,
+    desc: ['Chém mạnh quanh người.', 'Tăng sát thương và tầm đánh.', 'Tăng tầm và giảm hồi chiêu.', 'Tăng sát thương, đánh nhanh hơn.', 'Tăng sức mạnh và tầm đánh.'] },
+  sword: { kind: 'weapon', name: 'Kiếm', icon: 'items/up/SwordIcon.png', max: 5,
+    desc: ['Đâm xuyên một hàng địch.', 'Tăng sát thương và tầm đánh.', 'Tăng tầm và giảm hồi chiêu.', 'Tăng sát thương, đánh nhanh hơn.', 'Tăng sức mạnh và tầm đánh.'] },
+  fan: { kind: 'weapon', name: 'Quạt', icon: 'items/up/FanIcon.png', max: 5,
+    desc: ['Tung gió theo hình quạt.', 'Tăng sát thương và tầm đánh.', 'Tăng tầm và giảm hồi chiêu.', 'Tăng sát thương, đánh nhanh hơn.', 'Tăng sức mạnh và tầm đánh.'] },
+  bow: { kind: 'weapon', name: 'Cung', icon: 'items/up/BowIcon.png', max: 5,
+    desc: ['Bắn tên xuyên hàng địch.', 'Tăng sát thương và tầm đánh.', 'Tăng tầm và giảm hồi chiêu.', 'Tăng sát thương, đánh nhanh hơn.', 'Tăng sức mạnh và tầm đánh.'] },
   might: { kind: 'passive', name: 'Sức Mạnh', icon: 'items/up/Meat.png', max: 5, desc: ['+6% sát thương.'] },
   speed: { kind: 'passive', name: 'Giày Gió', icon: 'items/up/BootsWinged.png', max: 5, desc: ['+5% tốc độ chạy.'] },
   heart: { kind: 'passive', name: 'Tim Bền', icon: 'items/up/Heart.png', max: 5, desc: ['+12 máu tối đa (hồi luôn 12 máu).'] },
@@ -42,11 +50,15 @@ const UPG = {
   gold: { kind: 'extra', name: 'Túi Vàng', icon: 'items/up/MoneyBag.png', max: 99, desc: ['+100 điểm và +10 vàng.'] },
   food: { kind: 'extra', name: 'Cơm Nắm', icon: 'items/Onigiri.png', max: 99, desc: ['Hồi 50 máu.'] },
 };
-const WEAPONS = ['shuriken', 'kunai', 'orbit', 'aura', 'thunder', 'boomerang', 'bomb', 'slash'];
+const WEAPONS = ['shuriken', 'kunai', 'orbit', 'aura', 'thunder', 'boomerang', 'bomb', 'slash', 'blade', 'sword', 'fan', 'bow'];
 const MAX_PASSIVES = 5;
 
 /** Chỉ số từng cấp của vũ khí. Chỉ số [1..5] là cấp thường, [6] là dạng TIẾN HOÁ. Đã tiết chế để không phá game. */
 const WSTAT = {
+  blade: { dmg: [0, 26, 30, 34, 39, 45, 56], rng: [0, 65, 70, 76, 82, 90, 106], cd: [0, 84, 78, 72, 66, 60, 50] },
+  sword: { dmg: [0, 17, 19, 21, 24, 27, 32], rng: [0, 115, 130, 145, 160, 175, 210], cd: [0, 45, 42, 39, 36, 33, 27] },
+  fan: { dmg: [0, 9, 11, 12, 14, 15, 18], rng: [0, 195, 210, 230, 250, 270, 310], cd: [0, 68, 64, 61, 57, 54, 46], cnt: [0, 3, 3, 5, 5, 5, 7] },
+  bow: { dmg: [0, 23, 26, 29, 32, 36, 43], rng: [0, 420, 450, 480, 510, 540, 600], cd: [0, 62, 58, 54, 50, 46, 40], pierce: [0, 1, 1, 2, 2, 3, 5] },
   shuriken: { dmg: [0, 9, 10, 11, 12, 12, 14], cnt: [0, 1, 1, 1, 1, 2, 3], pierce: [0, 0, 0, 0, 1, 1, 2], cd: [0, 21, 20, 19, 18, 18, 16] },
   kunai:    { dmg: [0, 18, 19, 19, 21, 21, 23], cnt: [0, 1, 1, 2, 2, 3, 4], cd: [0, 52, 48, 46, 44, 42, 38] },
   orbit:    { dmg: [0, 18, 18, 19, 20, 21, 23], cnt: [0, 1, 2, 2, 3, 3, 5], r: [0, 58, 58, 64, 64, 70, 86] },
@@ -58,6 +70,10 @@ const WSTAT = {
 };
 /** Các cột hiển thị: [khoá, nhãn, kiểu] - d: sát thương (nhân Sức Mạnh), s: giây (nhân hồi chiêu), n: số. */
 const WCOLS = {
+  blade: [['dmg', 'Sát thương', 'd'], ['rng', 'Tầm đánh', 'n'], ['cd', 'Hồi', 's']],
+  sword: [['dmg', 'Sát thương', 'd'], ['rng', 'Tầm đánh', 'n'], ['cd', 'Hồi', 's']],
+  fan: [['dmg', 'Sát thương', 'd'], ['rng', 'Tầm đánh', 'n'], ['cd', 'Hồi', 's'], ['cnt', 'Số luồng', 'n']],
+  bow: [['dmg', 'Sát thương', 'd'], ['rng', 'Tầm đánh', 'n'], ['cd', 'Hồi', 's'], ['pierce', 'Xuyên', 'n']],
   shuriken: [['dmg', 'Sát thương', 'd'], ['cnt', 'Số tiêu', 'n'], ['pierce', 'Xuyên quái', 'n'], ['cd', 'Hồi', 's']],
   kunai: [['dmg', 'Sát thương', 'd'], ['cnt', 'Số kunai', 'n'], ['cd', 'Hồi', 's']],
   orbit: [['dmg', 'Sát thương', 'd'], ['cnt', 'Số cầu', 'n'], ['r', 'Bán kính', 'n']],
@@ -69,6 +85,10 @@ const WCOLS = {
 };
 /** Tiến hoá: vũ khí đạt cấp 5 + có nội tại ghép (bất kỳ cấp) -> thẻ TIẾN HOÁ khi lên cấp. */
 const EVO = {
+  blade: { passive: 'armor', name: 'Huyết Đao', desc: 'Vòng chém rộng và mạnh.' },
+  sword: { passive: 'crit', name: 'Kiếm Vô Ảnh', desc: 'Đâm xa và nhanh hơn.' },
+  fan: { passive: 'growth', name: 'Thiên Phong', desc: 'Bảy luồng gió xuyên địch.' },
+  bow: { passive: 'speed', name: 'Xuyên Vân', desc: 'Tên xuyên thêm nhiều mục tiêu.' },
   shuriken: { passive: 'might', name: 'Bão Phi Tiêu', desc: 'Tung 4 phi tiêu xuyên 2 quái, ném cực nhanh.' },
   kunai: { passive: 'tome', name: 'Kunai Vô Ảnh', desc: 'Mưa 4 kunai tự dẫn, phóng gần như liên tục.' },
   orbit: { passive: 'armor', name: 'Hỏa Long Hộ Giáp', desc: '5 cầu lửa xoay trên vòng rộng, đốt rất đau.' },
@@ -87,8 +107,6 @@ const PFMT = {
   area: l => '+' + 8 * l + '% tầm đánh', crit: l => '+' + 5 * l + '% chí mạng', growth: l => '+' + 8 * l + '% kinh nghiệm',
 };
 for (const k in EVO) UPG['evo_' + k] = { kind: 'evo', base: k, name: EVO[k].name, icon: UPG[k].icon, max: 1, tint: UPG[k].tint, tint2: UPG[k].tint2, tint3: UPG[k].tint3, desc: [EVO[k].desc] };
-const PARTNER = {};   // nội tại -> vũ khí ghép
-for (const k in EVO) PARTNER[EVO[k].passive] = k;
 
 // ---------- LÕI (chọn 4 lần: tới các cấp CORE_LEVELS) ----------
 const CORE_LEVELS = [4, 9, 15, 22];
@@ -98,9 +116,9 @@ const TIERS = [
   { name: 'VÀNG', main: '#ffd24a', dark: '#8a5a00', glow: 'rgba(255,210,74,0.16)' },
   { name: 'KIM CƯƠNG', main: '#7df3ff', dark: '#2a5bd7', glow: 'rgba(125,243,255,0.18)' },
 ];
-/** Mỗi lõi: v = giá trị [Bạc, Vàng, Kim cương]; d(v) = mô tả hiệu ứng. Hiệu ứng kéo dài tới hết game. */
+/** Mỗi lõi: v = giá trị [Bạc, Vàng, Kim cương]; d(v) = mô tả hiệu ứng. */
 const CORES = {
-  hp:     { name: 'Thân Thép', icon: 'items/up/Heart.png', v: [20, 32, 48], d: v => '+' + v + ' máu tối đa suốt game.' },
+  hp:     { name: 'Thân Thép', icon: 'items/up/Heart.png', v: [20, 32, 48], d: v => '+' + v + ' máu tối đa.' },
   atk:    { name: 'Lưỡi Sắc', icon: 'items/up/Meat.png', v: [8, 14, 22], d: v => '+' + v + '% sát thương của vũ khí.' },
   swift:  { name: 'Thần Tốc', icon: 'items/up/BootsWinged.png', v: [8, 13, 20], d: v => '+' + v + '% tốc độ chạy.' },
   time:   { name: 'Dòng Thời Gian', icon: 'items/up/Hourglass.png', v: [7, 12, 18], d: v => 'Vũ khí hồi chiêu nhanh hơn ' + v + '%.' },
@@ -119,7 +137,7 @@ const CORE_ODDS = [[0.62, 0.33, 0.05], [0.42, 0.45, 0.13], [0.25, 0.5, 0.25], [0
 
 const Build = {
   lv(run, k) { return run.build[k] || 0; },
-  weapon(run) { return run.weapon; },
+  extraLevel(run) { return [3, 7, 12].includes(run.level - Math.max(1, run.pending) + 1); },
   coreV(run, k) { const t = run.cores && run.cores[k]; return t === undefined ? 0 : CORES[k].v[t]; },
 
   stats(run) {
@@ -175,28 +193,33 @@ const Build = {
 
   /** 3 thẻ kỹ năng: nâng cấp vũ khí đang dùng, nội tại, hoặc tiến hoá. */
   choices(run, rnd, n = 3) {
-    const wk = run.weapon, wl = run.build[wk] || 0, pn = this.count(run, 'passive');
-    const pass = [], evos = [];
-    for (const k in UPG) {
-      const u = UPG[k], l = run.build[k] || 0;
-      if (u.kind !== 'passive' || l >= u.max) continue;
-      if (!l && pn >= MAX_PASSIVES) continue;
-      pass.push(k);
+    if (this.extraLevel(run)) {
+      const pool = WEAPONS.filter(k => !run.build[k]);
+      shuffle(pool, rnd);
+      return pool.slice(0, n);
     }
-    if (wl === 5 && (run.build[EVO[wk].passive] || 0) >= 1) evos.push('evo_' + wk);
+    const pn = this.count(run, 'passive');
+    const pass = Object.keys(UPG).filter(k => UPG[k].kind === 'passive' &&
+      (run.build[k] || pn < MAX_PASSIVES) && this.lv(run, k) < UPG[k].max);
+    const weapons = WEAPONS.filter(k => run.build[k]);
+    shuffle(weapons, rnd);
     shuffle(pass, rnd);
-    // gợi ý nội tại ghép tiến hoá khi vũ khí gần tối đa
-    if (wl >= 4 && !(run.build[EVO[wk].passive] || 0) && pass.includes(EVO[wk].passive)) {
-      pass.splice(pass.indexOf(EVO[wk].passive), 1); pass.unshift(EVO[wk].passive);
+    const out = [], upgrades = [];
+    for (const k of weapons) {
+      const l = run.build[k], p = EVO[k].passive;
+      if (l === 5 && run.build[p]) out.push('evo_' + k);
+      if (l < 5) upgrades.push(k);
+      if (l >= 4 && !run.build[p] && pass.includes(p)) {
+        pass.splice(pass.indexOf(p), 1);
+        pass.unshift(p);
+      }
     }
-    let out = evos.slice();
-    const wantWeapon = wl > 0 && wl < 5;   // luôn có đường nâng vũ khí (xác suất cao)
-    if (wantWeapon && (rnd.nextDouble() < 0.75 || !pass.length)) out.push(wk);
-    for (const k of pass) { if (out.length >= n) break; out.push(k); }
-    out = out.slice(0, n);
-    if (wantWeapon && !out.includes(wk) && rnd.nextDouble() < 0.5) out[out.length - 1] = wk;
+    if (upgrades.length) out.push(upgrades.shift());
+    if (pass.length) out.push(pass.shift());
+    out.push(...upgrades, ...pass);
+    out.splice(n);
     shuffle(out, rnd);
-    if (out.length === 0) out = ['gold', 'food'];
+    if (out.length === 0) return ['gold', 'food'];
     return out;
   },
 
@@ -245,7 +268,10 @@ const Build = {
   evoHint(run, k) {
     const u = UPG[k];
     if (u.kind === 'weapon' && EVO[k]) return 'Tiến hoá: cấp 5 + ' + UPG[EVO[k].passive].name;
-    if (u.kind === 'passive' && PARTNER[k] && PARTNER[k] === run.weapon) return 'Ghép ' + UPG[PARTNER[k]].name + ' cấp 5 → ' + EVO[PARTNER[k]].name;
+    if (u.kind === 'passive') {
+      const w = WEAPONS.find(w => run.build[w] && EVO[w].passive === k);
+      if (w) return 'Ghép ' + UPG[w].name + ' cấp 5 → ' + EVO[w].name;
+    }
     if (u.kind === 'evo') return 'Cần: ' + UPG[u.base].name + ' cấp 5 + ' + UPG[EVO[u.base].passive].name;
     return '';
   },
@@ -318,22 +344,19 @@ class Codex {
 
   renderOverview(g) {
     const run = this.run;
-    Ui.centered(g, 'Vũ khí bạn chọn đạt CẤP 5 + có nội tại ghép (cấp nào cũng được) → khi lên cấp sẽ có thẻ TIẾN HOÁ.', W / 2, 160, Ui.font(false, 17), '#fff');
+    Ui.centered(g, 'Vũ khí đạt CẤP 5 + có nội tại ghép (cấp nào cũng được) → khi lên cấp sẽ có thẻ TIẾN HOÁ.', W / 2, 160, Ui.font(false, 17), '#fff');
     let y = 178;
     for (const k in EVO) {
-      const e = EVO[k], have = run ? (run.build[k] || 0) : 0, hp = run ? (run.build[e.passive] || 0) : 0;
-      g.fillStyle = have === EVO_LEVEL ? 'rgba(255,215,90,0.14)' : k === (run && run.weapon) ? 'rgba(120,200,255,0.12)' : 'rgba(255,255,255,0.05)'; g.fillRect(130, y, 1020, 46);
-      this.icon(g, k, 140, y + 6, 32);
-      Ui.shadowText(g, UPG[k].name, 182, y + 21, Ui.font(true, 18), '#fff');
-      Ui.shadowText(g, 'cấp 5', 182, y + 39, Ui.font(false, 13), have >= 5 ? 'rgb(120,255,140)' : 'rgb(170,170,190)');
-      Ui.shadowText(g, '+', 380, y + 31, Ui.font(true, 26), GOLD);
-      this.icon(g, e.passive, 410, y + 6, 32);
-      Ui.shadowText(g, UPG[e.passive].name, 452, y + 21, Ui.font(true, 18), '#fff');
-      Ui.shadowText(g, hp ? 'đang có cấp ' + hp : 'cấp bất kỳ', 452, y + 39, Ui.font(false, 13), hp ? 'rgb(120,255,140)' : 'rgb(170,170,190)');
-      Ui.shadowText(g, '=', 640, y + 31, Ui.font(true, 26), GOLD);
-      Ui.shadowText(g, '★ ' + e.name, 672, y + 21, Ui.font(true, 18), 'rgb(255,200,255)');
-      Ui.shadowText(g, e.desc, 672, y + 39, Ui.font(false, 13), 'rgb(210,210,225)');
-      y += 50;
+      const e = EVO[k], have = run ? (run.build[k] || 0) : 0;
+      g.fillStyle = have === EVO_LEVEL ? 'rgba(255,215,90,0.14)' : have > 0 ? 'rgba(120,200,255,0.12)' : 'rgba(255,255,255,0.05)'; g.fillRect(130, y, 1020, 33);
+      this.icon(g, k, 140, y + 3, 26);
+      Ui.shadowText(g, UPG[k].name, 182, y + 23, Ui.font(true, 18), '#fff');
+      Ui.shadowText(g, '+', 380, y + 24, Ui.font(true, 26), GOLD);
+      this.icon(g, e.passive, 410, y + 3, 26);
+      Ui.shadowText(g, UPG[e.passive].name, 452, y + 23, Ui.font(true, 18), '#fff');
+      Ui.shadowText(g, '=', 640, y + 24, Ui.font(true, 26), GOLD);
+      Ui.shadowText(g, '★ ' + e.name, 672, y + 23, Ui.font(true, 18), 'rgb(255,200,255)');
+      y += 35;
     }
   }
 
@@ -381,15 +404,15 @@ class Codex {
       if (have) Ui.shadowText(g, 'cấp ' + have, 330, y + 24, Ui.font(false, 12), GOLD);
       Ui.shadowText(g, UPG[k].desc[0], 400, y + 24, Ui.font(false, 14), 'rgb(210,210,225)');
       Ui.shadowText(g, PFMT[k](UPG[k].max), 690, y + 24, Ui.font(true, 15), 'rgb(120,255,140)');
-      const w = PARTNER[k];
-      Ui.shadowText(g, w ? UPG[w].name + ' → ' + EVO[w].name : '- (chỉ tăng chỉ số)', 900, y + 24, Ui.font(false, 12), w ? 'rgb(255,200,255)' : 'rgb(150,150,170)');
+      const names = WEAPONS.filter(w => EVO[w].passive === k).map(w => UPG[w].name);
+      Ui.shadowText(g, names.join(' / '), 900, y + 24, Ui.font(false, 12), 'rgb(255,200,255)');
       y += 41;
     }
   }
 
   renderCores(g) {
     const run = this.run;
-    Ui.centered(g, 'Tới cấp ' + CORE_LEVELS.join(' / ') + ' bạn được chọn 1 trong 3 LÕI. Hiệu ứng kéo dài tới hết game.', W / 2, 160, Ui.font(false, 17), '#fff');
+    Ui.centered(g, 'Tới cấp ' + CORE_LEVELS.join(' / ') + ' bạn được chọn 1 trong 3 LÕI.', W / 2, 160, Ui.font(false, 17), '#fff');
     const hx = [190, 420, 690, 830, 960];
     ['Lõi', 'Hiệu ứng', 'Bạc', 'Vàng', 'Kim cương'].forEach((t, i) => Ui.shadowText(g, t, [190, 400, 760, 880, 1000][i], 192, Ui.font(true, 15), 'rgb(255,230,150)'));
     let y = 200;

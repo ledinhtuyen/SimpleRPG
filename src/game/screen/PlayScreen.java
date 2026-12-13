@@ -325,7 +325,7 @@ public class PlayScreen extends Screen {
 			g.drawImage(ic, cx - ic.getWidth() / 2, CARD_Y + 20, null);
 			Ui.centered(g, u.name, cx, CARD_Y + 128, Assets.ui(Font.BOLD, 25), evo ? new Color(255, 200, 255) : Color.WHITE);
 			String tag = evo ? "★ TIẾN HOÁ ★" : u.kind == Upgrades.Kind.WEAPON ? "Vũ khí" : u.kind == Upgrades.Kind.PASSIVE ? "Nội tại" : "Phần thưởng";
-			String lvl = u.kind == Upgrades.Kind.EXTRA || evo ? "" : lv == 0 ? "MỚI!" : "Cấp " + lv + " → " + (lv + 1);
+			String lvl = u.kind == Upgrades.Kind.EXTRA || evo ? "" : lv == 0 ? "" : "Cấp " + lv + " → " + (lv + 1);
 			boolean isNew = lv == 0 && u.kind != Upgrades.Kind.EXTRA && !evo;
 			Ui.centered(g, tag + (lvl.isEmpty() ? "" : "  ·  " + lvl), cx, CARD_Y + 156, Assets.ui(Font.BOLD, 17),
 					evo ? new Color(255, 150, 255) : isNew ? new Color(120, 255, 140) : new Color(255, 220, 120));
@@ -382,7 +382,7 @@ public class PlayScreen extends Screen {
 		BufferedImage ic = Upgrades.coreIcon(k, 72);
 		g.drawImage(ic, cx - ic.getWidth() / 2, CARD_Y + 20 + O, null);
 		Ui.centered(g, c.name, cx, CARD_Y + 128 + O, Assets.ui(Font.BOLD, 25), Color.WHITE);
-		Ui.centered(g, "LÕI  ·  tới hết game", cx, CARD_Y + 156 + O, Assets.ui(Font.BOLD, 16), main);
+		Ui.centered(g, "LÕI", cx, CARD_Y + 156 + O, Assets.ui(Font.BOLD, 16), main);
 		wrap(g, c.desc(c.val(tier)), cx, CARD_Y + 192 + O, 260, Assets.ui(Font.PLAIN, 18), new Color(230, 230, 245), 24);
 		int y0 = CARD_Y + CH - 96;
 		g.setColor(new Color(255, 255, 255, 46));

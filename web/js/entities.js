@@ -827,6 +827,8 @@ class RedSamurai extends Mob {
 }
 
 // ---------- Player ----------
+const SIDE_ARMS = ['blade', 'sword', 'fan', 'bow'];
+
 class Player extends Entity {
   constructor(skin, hp, x, y, run) {
     super();
@@ -839,6 +841,7 @@ class Player extends Entity {
     this.facing = DOWN; this.walkDist = 0; this.stepping = false; this.dashTicks = 0; this.dashX = 0; this.dashY = 0;
     this.shootCd = 0; this.hazardCd = 0; this.kx = 0; this.ky = 0;
     // trạng thái vũ khí tự động
+    this.sideCd = new Int32Array(SIDE_ARMS.length);
     this.kunaiCd = 50; this.orbitA = 0; this.orbs = []; this.orbitHit = new Map();
     this.auraCd = 0; this.auraR = 0; this.thunderCd = 80; this.regenT = 0; this.tick = 0;
     this.boomCd = 40; this.bombCd = 50; this.slashCd = 30; this.slow = 0; this.thunderR = 0; this.thunderShow = 0;
@@ -933,6 +936,7 @@ class Player extends Entity {
       if (this.hp < this.maxHp) this.hp++;
     }
     this.updateWeapons(w, st);
+    this.updateSideArms(w, st);
   }
 
   /** Kinh nghiệm: đủ thì lên cấp, mỗi cấp được chọn 1 nâng cấp. */
@@ -954,6 +958,39 @@ class Player extends Entity {
     const out = [];
     for (const m of w.mobs) if (m.targetable() && Math.hypot(m.x - this.x, m.y - this.y) < range) out.push(m);
     return out;
+  }
+
+  updateSideArms(w, st) {
+    let target;
+    for (let i = 0; i < SIDE_ARMS.length; i++) {
+      const k = SIDE_ARMS[i], lv = Build.lv(w.run, k);
+      if (!lv || --this.sideCd[i] > 0) continue;
+      if (!target || !target.targetable()) target = this.nearestTarget(w);
+      if (!target) return;
+      const t = WSTAT[k], range = t.rng[lv] * st.area;
+      const dx = target.x - this.x, dy = target.y - this.y;
+      if (Math.hypot(dx, dy) > range) { this.sideCd[i] = 6; continue; }
+      this.sideCd[i] = Math.round(t.cd[lv] * st.cd);
+      const damage = Math.round(t.dmg[lv] * st.dmg), angle = Math.atan2(dy, dx);
+      const fire = (a, sprite, speed, pierce) => {
+        const p = new Projectile(true, this.x, this.y, Math.cos(a), Math.sin(a), speed, damage,
+          sprite, 1, false, 1 + Math.ceil(range / speed));
+        p.pierce = pierce;
+        w.projectiles.push(p);
+      };
+      if (k === 'blade') {
+        for (let j = 0; j < 3; j++) w.fx.push(new SlashFx(this.x, this.y, angle + j * Math.PI * 2 / 3, range, lv === EVO_LEVEL));
+        for (const m of this.targets(w, range)) w.hit(m, damage, m.x - this.x, m.y - this.y, false);
+      } else if (k === 'fan') {
+        const half = Math.floor(t.cnt[lv] / 2);
+        for (let j = -half; j <= half; j++) fire(angle + j * 0.24, 'Gust.png', 7, 1);
+      } else if (k === 'bow') {
+        fire(angle, 'Arrow.png', 12, t.pierce[lv]);
+      } else {
+        fire(angle, 'Thrust.png', 14, Infinity);
+      }
+      Audio_.play(k === 'blade' || k === 'sword' ? 'slash' : 'throw');
+    }
   }
 
   updateWeapons(w, st) {

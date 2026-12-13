@@ -14,7 +14,7 @@ import game.core.Run;
 import game.gfx.Assets;
 
 /**
- * Nâng cấp kiểu Vampire Survivors: chọn MỘT vũ khí khi bắt đầu và dùng tới hết game. Mỗi cấp chọn 1 trong 3 thẻ
+ * Khởi đầu với Phi Tiêu.
  * KỸ NĂNG; tới các cấp CORE_LEVELS được chọn LÕI (3 lõi, phẩm cấp Bạc / Vàng / Kim cương).
  */
 public final class Upgrades {
@@ -59,7 +59,7 @@ public final class Upgrades {
 	}
 
 	public static final Map<String, Upg> ALL = new LinkedHashMap<String, Upg>();
-	public static final String[] WEAPONS = { "shuriken", "kunai", "orbit", "aura", "thunder", "boomerang", "bomb", "slash" };
+	public static final String[] WEAPONS = { "shuriken", "kunai", "orbit", "aura", "thunder", "boomerang", "bomb", "slash", "blade", "sword", "fan", "bow" };
 	public static final int MAX_PASSIVES = 5;
 
 	private static void add(Upg u) {
@@ -94,6 +94,26 @@ public final class Upgrades {
 		add(new Upg("slash", Kind.WEAPON, "Kiếm Khí", "items/up/Sword.png", 5, "Chém hình quạt vào quái gần nhất.",
 				"+2 sát thương, chém xa hơn.", "Chém thêm một nhát phía sau.", "+2 sát thương, chém nhanh hơn.",
 				"Thêm nhát thứ ba, chém xa hơn.").blurb("Chém một nhát rộng về phía quái gần nhất.").tint(3));
+		add(new Upg("blade", Kind.WEAPON, "Đao", "items/up/BladeIcon.png", 5, "Chém mạnh quanh người.",
+				"Tăng sát thương và tầm đánh.",
+				"Tăng tầm và giảm hồi chiêu.",
+				"Tăng sát thương, đánh nhanh hơn.",
+				"Tăng sức mạnh và tầm đánh."));
+		add(new Upg("sword", Kind.WEAPON, "Kiếm", "items/up/SwordIcon.png", 5, "Đâm xuyên một hàng địch.",
+				"Tăng sát thương và tầm đánh.",
+				"Tăng tầm và giảm hồi chiêu.",
+				"Tăng sát thương, đánh nhanh hơn.",
+				"Tăng sức mạnh và tầm đánh."));
+		add(new Upg("fan", Kind.WEAPON, "Quạt", "items/up/FanIcon.png", 5, "Tung gió theo hình quạt.",
+				"Tăng sát thương và tầm đánh.",
+				"Tăng tầm và giảm hồi chiêu.",
+				"Tăng sát thương, đánh nhanh hơn.",
+				"Tăng sức mạnh và tầm đánh."));
+		add(new Upg("bow", Kind.WEAPON, "Cung", "items/up/BowIcon.png", 5, "Bắn tên xuyên hàng địch.",
+				"Tăng sát thương và tầm đánh.",
+				"Tăng tầm và giảm hồi chiêu.",
+				"Tăng sát thương, đánh nhanh hơn.",
+				"Tăng sức mạnh và tầm đánh."));
 		add(new Upg("might", Kind.PASSIVE, "Sức Mạnh", "items/up/Meat.png", 5, "+6% sát thương."));
 		add(new Upg("speed", Kind.PASSIVE, "Giày Gió", "items/up/BootsWinged.png", 5, "+5% tốc độ chạy."));
 		add(new Upg("heart", Kind.PASSIVE, "Tim Bền", "items/up/Heart.png", 5, "+12 máu tối đa (hồi luôn 12 máu)."));
@@ -141,8 +161,6 @@ public final class Upgrades {
 
 	/** Tiến hoá: vũ khí đạt cấp 5 + có nội tại ghép (cấp bất kỳ) -> thẻ TIẾN HOÁ khi lên cấp. */
 	public static final Map<String, Evo> EVOS = new LinkedHashMap<String, Evo>();
-	/** Nội tại -> vũ khí ghép. */
-	public static final Map<String, String> PARTNER = new HashMap<String, String>();
 
 	private static String[] col(String k, String label, String type) {
 		return new String[] { k, label, type };
@@ -178,6 +196,20 @@ public final class Upgrades {
 		stat("slash", "cnt", 0, 1, 1, 2, 2, 3, 3);
 		stat("slash", "cd", 0, 54, 50, 46, 42, 38, 32);
 		stat("slash", "r", 0, 84, 92, 92, 98, 108, 140);
+		stat("blade", "dmg", 0, 26, 30, 34, 39, 45, 56);
+		stat("blade", "rng", 0, 65, 70, 76, 82, 90, 106);
+		stat("blade", "cd", 0, 84, 78, 72, 66, 60, 50);
+		stat("sword", "dmg", 0, 17, 19, 21, 24, 27, 32);
+		stat("sword", "rng", 0, 115, 130, 145, 160, 175, 210);
+		stat("sword", "cd", 0, 45, 42, 39, 36, 33, 27);
+		stat("fan", "dmg", 0, 9, 11, 12, 14, 15, 18);
+		stat("fan", "rng", 0, 195, 210, 230, 250, 270, 310);
+		stat("fan", "cd", 0, 68, 64, 61, 57, 54, 46);
+		stat("fan", "cnt", 0, 3, 3, 5, 5, 5, 7);
+		stat("bow", "dmg", 0, 23, 26, 29, 32, 36, 43);
+		stat("bow", "rng", 0, 420, 450, 480, 510, 540, 600);
+		stat("bow", "cd", 0, 62, 58, 54, 50, 46, 40);
+		stat("bow", "pierce", 0, 1, 1, 2, 2, 3, 5);
 		WCOLS.put("shuriken", new String[][] { col("dmg", "Sát thương", "d"), col("cnt", "Số tiêu", "n"),
 				col("pierce", "Xuyên quái", "n"), col("cd", "Hồi", "s") });
 		WCOLS.put("kunai", new String[][] { col("dmg", "Sát thương", "d"), col("cnt", "Số kunai", "n"), col("cd", "Hồi", "s") });
@@ -191,6 +223,14 @@ public final class Upgrades {
 				col("cd", "Hồi", "s") });
 		WCOLS.put("slash", new String[][] { col("dmg", "Sát thương", "d"), col("cnt", "Số nhát", "n"), col("r", "Tầm chém", "n"),
 				col("cd", "Hồi", "s") });
+		WCOLS.put("blade", new String[][] { col("dmg", "Sát thương", "d"), col("rng", "Tầm đánh", "n"), col("cd", "Hồi", "s") });
+		WCOLS.put("sword", new String[][] { col("dmg", "Sát thương", "d"), col("rng", "Tầm đánh", "n"), col("cd", "Hồi", "s") });
+		WCOLS.put("fan", new String[][] { col("dmg", "Sát thương", "d"), col("rng", "Tầm đánh", "n"), col("cd", "Hồi", "s"), col("cnt", "Số luồng", "n") });
+		WCOLS.put("bow", new String[][] { col("dmg", "Sát thương", "d"), col("rng", "Tầm đánh", "n"), col("cd", "Hồi", "s"), col("pierce", "Xuyên", "n") });
+		EVOS.put("blade", new Evo("armor", "Huyết Đao", "Vòng chém rộng và mạnh."));
+		EVOS.put("sword", new Evo("crit", "Kiếm Vô Ảnh", "Đâm xa và nhanh hơn."));
+		EVOS.put("fan", new Evo("growth", "Thiên Phong", "Bảy luồng gió xuyên địch."));
+		EVOS.put("bow", new Evo("speed", "Xuyên Vân", "Tên xuyên thêm nhiều mục tiêu."));
 		EVOS.put("shuriken", new Evo("might", "Bão Phi Tiêu", "Tung 4 phi tiêu xuyên 2 quái, ném cực nhanh."));
 		EVOS.put("kunai", new Evo("tome", "Kunai Vô Ảnh", "Mưa 4 kunai tự dẫn, phóng gần như liên tục."));
 		EVOS.put("orbit", new Evo("armor", "Hỏa Long Hộ Giáp", "5 cầu lửa xoay trên vòng rộng, đốt rất đau."));
@@ -202,7 +242,6 @@ public final class Upgrades {
 		for (Map.Entry<String, Evo> e : EVOS.entrySet()) {
 			Upg b = ALL.get(e.getKey());
 			add(new Upg("evo_" + e.getKey(), Kind.EVO, e.getValue().name, b.icon, 1, e.getValue().desc).tint(b.tint));
-			PARTNER.put(e.getValue().passive, e.getKey());
 		}
 	}
 
@@ -243,7 +282,7 @@ public final class Upgrades {
 	}
 
 	static {
-		core("hp", "Thân Thép", "items/up/Heart.png", "+{v} máu tối đa suốt game.", 20, 32, 48);
+		core("hp", "Thân Thép", "items/up/Heart.png", "+{v} máu tối đa.", 20, 32, 48);
 		core("atk", "Lưỡi Sắc", "items/up/Meat.png", "+{v}% sát thương của vũ khí.", 8, 14, 22);
 		core("swift", "Thần Tốc", "items/up/BootsWinged.png", "+{v}% tốc độ chạy.", 8, 13, 20);
 		core("time", "Dòng Thời Gian", "items/up/Hourglass.png", "Vũ khí hồi chiêu nhanh hơn {v}%.", 7, 12, 18);
@@ -329,8 +368,10 @@ public final class Upgrades {
 		Upg u = ALL.get(k);
 		if (u.kind == Kind.WEAPON && EVOS.containsKey(k))
 			return "Tiến hoá: cấp 5 + " + ALL.get(EVOS.get(k).passive).name;
-		if (u.kind == Kind.PASSIVE && PARTNER.containsKey(k) && PARTNER.get(k).equals(run.weapon))
-			return "Ghép " + ALL.get(PARTNER.get(k)).name + " cấp 5 → " + EVOS.get(PARTNER.get(k)).name;
+		if (u.kind == Kind.PASSIVE)
+			for (String w : WEAPONS)
+				if (lv(run, w) > 0 && EVOS.get(w).passive.equals(k))
+					return "Ghép " + ALL.get(w).name + " cấp 5 → " + EVOS.get(w).name;
 		if (u.kind == Kind.EVO) {
 			String b = k.substring(4);
 			return "Cần: " + ALL.get(b).name + " cấp 5 + " + ALL.get(EVOS.get(b).passive).name;
@@ -438,40 +479,47 @@ public final class Upgrades {
 		w.shake = 12;
 	}
 
+	public static boolean extraLevel(Run run) {
+		int level = run.level - Math.max(1, run.pending) + 1;
+		return level == 3 || level == 7 || level == 12;
+	}
+
 	/** 3 thẻ kỹ năng: nâng cấp vũ khí đang dùng, nội tại, hoặc tiến hoá. */
 	public static List<String> choices(Run run, Random rnd) {
-		String wk = run.weapon;
-		int wl = lv(run, wk), pn = count(run, Kind.PASSIVE);
-		List<String> pass = new ArrayList<String>(), out = new ArrayList<String>();
+		List<String> weapons = new ArrayList<String>(), out = new ArrayList<String>();
+		boolean extra = extraLevel(run);
+		for (String k : WEAPONS)
+			if ((lv(run, k) == 0) == extra)
+				weapons.add(k);
+		Collections.shuffle(weapons, rnd);
+		if (extra)
+			return weapons.subList(0, 3);
+		int pn = count(run, Kind.PASSIVE);
+		List<String> pass = new ArrayList<String>(), upgrades = new ArrayList<String>();
 		for (Upg u : ALL.values()) {
 			int l = lv(run, u.key);
-			if (u.kind != Kind.PASSIVE || l >= u.max)
-				continue;
-			if (l == 0 && pn >= MAX_PASSIVES)
-				continue;
-			pass.add(u.key);
+			if (u.kind == Kind.PASSIVE && l < u.max && (l > 0 || pn < MAX_PASSIVES))
+				pass.add(u.key);
 		}
-		Evo ev = EVOS.get(wk);
-		if (wl == 5 && lv(run, ev.passive) >= 1)
-			out.add("evo_" + wk);
 		Collections.shuffle(pass, rnd);
-		// gợi ý nội tại ghép tiến hoá khi vũ khí gần tối đa
-		if (wl >= 4 && lv(run, ev.passive) == 0 && pass.contains(ev.passive)) {
-			pass.remove(ev.passive);
-			pass.add(0, ev.passive);
+		for (String k : weapons) {
+			int l = lv(run, k);
+			String p = EVOS.get(k).passive;
+			if (l == 5 && lv(run, p) > 0)
+				out.add("evo_" + k);
+			if (l < 5)
+				upgrades.add(k);
+			if (l >= 4 && lv(run, p) == 0 && pass.remove(p))
+				pass.add(0, p);
 		}
-		boolean wantWeapon = wl > 0 && wl < 5;
-		if (wantWeapon && (rnd.nextDouble() < 0.75 || pass.isEmpty()))
-			out.add(wk);
-		for (String k : pass) {
-			if (out.size() >= 3)
-				break;
-			out.add(k);
-		}
-		while (out.size() > 3)
-			out.remove(out.size() - 1);
-		if (wantWeapon && !out.contains(wk) && rnd.nextDouble() < 0.5)
-			out.set(out.size() - 1, wk);
+		if (!upgrades.isEmpty())
+			out.add(upgrades.remove(0));
+		if (!pass.isEmpty())
+			out.add(pass.remove(0));
+		out.addAll(upgrades);
+		out.addAll(pass);
+		if (out.size() > 3)
+			out.subList(3, out.size()).clear();
 		Collections.shuffle(out, rnd);
 		if (out.isEmpty()) {
 			out.add("gold");

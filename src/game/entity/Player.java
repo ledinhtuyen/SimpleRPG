@@ -205,6 +205,7 @@ public class Player extends Entity {
 				hp++;
 		}
 		updateWeapons(w, st);
+		updateSideArms(w, st);
 	}
 
 	/** Kinh nghiệm: đủ thì lên cấp, mỗi cấp được chọn 1 nâng cấp. */
@@ -231,6 +232,46 @@ public class Player extends Entity {
 			if (m.targetable() && Math.hypot(m.x - x, m.y - y) < range)
 				out.add(m);
 		return out;
+	}
+
+	private static final String[] SIDE_ARMS = { "blade", "sword", "fan", "bow" };
+	private final int[] sideCd = new int[SIDE_ARMS.length];
+
+	private void updateSideArms(World w, Upgrades.Stats st) {
+		Mob target = null;
+		for (int i = 0; i < SIDE_ARMS.length; i++) {
+			String k = SIDE_ARMS[i];
+			int lv = Upgrades.lv(w.run, k);
+			if (lv == 0 || --sideCd[i] > 0)
+				continue;
+			if (target == null || !target.targetable())
+				target = nearestTarget(w);
+			if (target == null)
+				return;
+			double range = Upgrades.ws(k, "rng", lv) * st.area;
+			if (Math.hypot(target.x - x, target.y - y) > range) {
+				sideCd[i] = 6;
+				continue;
+			}
+			sideCd[i] = (int) Math.round(Upgrades.ws(k, "cd", lv) * st.cd);
+			int damage = (int) Math.round(Upgrades.ws(k, "dmg", lv) * st.dmg);
+			double angle = Math.atan2(target.y - y, target.x - x);
+			if ("blade".equals(k)) {
+				for (int j = 0; j < 3; j++)
+					w.fx.add(new SlashFx(x, y, angle + j * Math.PI * 2 / 3, range, lv == Upgrades.EVO_LEVEL));
+				for (Mob m : targets(w, range))
+					w.hit(m, damage, (int) (m.x - x), (int) (m.y - y), false);
+			} else if ("fan".equals(k)) {
+				int count = Upgrades.ws(k, "cnt", lv);
+				for (int j = -count / 2; j <= count / 2; j++)
+					w.projectiles.add(Projectile.ranged(x, y, angle + j * 0.24, damage, range, "Gust.png", 7, 1));
+			} else if ("bow".equals(k)) {
+				w.projectiles.add(Projectile.ranged(x, y, angle, damage, range, "Arrow.png", 12, Upgrades.ws(k, "pierce", lv)));
+			} else {
+				w.projectiles.add(Projectile.ranged(x, y, angle, damage, range, "Thrust.png", 14, Integer.MAX_VALUE));
+			}
+			Audio.play("blade".equals(k) || "sword".equals(k) ? "slash" : "throw");
+		}
 	}
 
 	private void updateWeapons(World w, Upgrades.Stats st) {
