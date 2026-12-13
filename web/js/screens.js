@@ -35,19 +35,18 @@ class BootScreen {
 
 // ======================= Menu =======================
 class MenuScreen {
-  constructor() { this.sel = 0; this.howTo = false; this.tick = 0; this.items = ['Bắt đầu', 'Sổ tay nâng cấp', 'Cách chơi']; this.codex = null; }
+  constructor() { this.sel = 0; this.howTo = false; this.items = ['Bắt đầu', 'Sổ tay nâng cấp', 'Cách chơi']; this.codex = null; }
   onEnter() {
     Game.input.uiRects = [MUTE_RECT_TOP]; Game.input.joysticks = false;
     this.backdrop = LevelGenerator.generate(Stages.get(0).theme, 424242, false).image;
     this.hero = SKINS.map((s, i) => Assets.cached('menuHero' + i, () =>
-      Assets.frames(Assets.img('actors/player/' + s + '/Walk.png'), 16, 16, 0, 4, 6)));
+      Assets.frames(Assets.img('actors/player/' + s + '/Walk.png'), 16, 16, 0, 1, 6)[0]));
     Audio_.playMusic('menu');
   }
   itemY(i) { return 400 + i * 62; }
   arrows() { return [{ x: W / 2 - 250, y: 322, w: 90, h: 50 }, { x: W / 2 + 160, y: 322, w: 90, h: 50 }]; }
 
   update() {
-    this.tick++;
     const inp = Game.input;
     if (inp.clickedIn(MUTE_RECT_TOP)) { Audio_.toggleMute(); return; }
     if (this.codex) { if (this.codex.update(inp)) this.codex = null; return; }
@@ -87,8 +86,7 @@ class MenuScreen {
     const cx = W / 2;
     Ui.centered(g, 'NINJA ADVENTURE', cx, 150, Ui.pixel(84), GOLD);
     Ui.centered(g, 'Truy Quét Yêu Quái', cx, 205, Ui.font(true, 34), '#fff');
-    const f = this.hero[Game.skin];
-    g.drawImage(f[Math.floor(this.tick / 8) % 4], cx - 48, 230);
+    g.drawImage(this.hero[Game.skin], cx - 48, 230);
     Ui.centered(g, SKIN_NAMES[Game.skin], cx, 355, Ui.font(true, 22), 'rgb(190,235,255)');
     const ar = this.arrows();
     Ui.centered(g, '◀', ar[0].x + 45, 358, Ui.font(true, 34), 'rgb(190,235,255)');

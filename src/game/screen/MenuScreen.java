@@ -17,19 +17,16 @@ import game.world.Stages;
 public class MenuScreen extends Screen {
 	private static final String[] ITEMS = { "Bắt đầu", "Sổ tay nâng cấp", "Cách chơi", "Thoát" };
 	private BufferedImage backdrop;
-	private BufferedImage[][] hero = new BufferedImage[Assets.SKINS.length][];
+	private final BufferedImage[] hero = new BufferedImage[Assets.SKINS.length];
 	private int sel = 0;
 	private boolean howTo = false;
 	private Codex codex;
-	private int tick;
 
 	@Override
 	public void onEnter() {
 		backdrop = LevelGenerator.generate(Stages.get(0).theme, 424242L, false).image;
 		for (int i = 0; i < hero.length; i++) {
-			BufferedImage[] f = Assets.frames(Assets.img("actors/player/" + Assets.SKINS[i] + "/Walk.png"), 16, 16, 0, 4,
-					6);
-			hero[i] = f;
+			hero[i] = Assets.frames(Assets.img("actors/player/" + Assets.SKINS[i] + "/Walk.png"), 16, 16, 0, 1, 6)[0];
 		}
 		Audio.playMusic("menu");
 	}
@@ -40,7 +37,6 @@ public class MenuScreen extends Screen {
 
 	@Override
 	public void update() {
-		tick++;
 		Input in = Game.get().input;
 		if (codex != null) {
 			if (codex.update(in))
@@ -106,9 +102,7 @@ public class MenuScreen extends Screen {
 		Ui.centered(g, "NINJA ADVENTURE", cx, 150, Assets.pixel(84), Ui.GOLD);
 		Ui.centered(g, "Truy Quét Yêu Quái", cx, 205, Assets.ui(Font.BOLD, 34), Color.WHITE);
 
-		// Ninja đang chọn chạy tại chỗ
-		BufferedImage[] f = hero[Game.get().skin];
-		g.drawImage(f[(tick / 8) % 4], cx - 48, 230, null);
+		g.drawImage(hero[Game.get().skin], cx - 48, 230, null);
 		Ui.centered(g, "<  " + Assets.SKIN_NAMES[Game.get().skin] + "  >", cx, 355, Assets.ui(Font.BOLD, 22),
 				new Color(190, 235, 255));
 
