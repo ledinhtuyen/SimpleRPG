@@ -13,7 +13,8 @@ public class GiantSlime extends Mob {
 
 	private static BufferedImage[] idleF, jumpF;
 
-	private int state; // 0 = nghỉ, 1 = nhảy
+	private int state; // 0 = nghỉ, 1 = nhảy, 2 = phun đạn
+	private int acts;
 	private int timer = 70;
 	private int t;
 	private double tx, ty; // vị trí dự định hạ cánh
@@ -27,8 +28,8 @@ public class GiantSlime extends Mob {
 		this.y = y;
 		hw = 42;
 		hh = 26;
-		hp = maxHp = 420;
-		contactDamage = 12;
+		hp = maxHp = 1500;
+		contactDamage = 14;
 		scoreValue = 300;
 		if (idleF == null) {
 			idleF = Assets.frames(Assets.img("actors/boss/GiantSlime/Idle.png"), 62, 52, 0, 5, Assets.S);
@@ -67,9 +68,28 @@ public class GiantSlime extends Mob {
 			spawnMinions(w);
 		}
 
-		if (state == 0) {
+		if (state == 2) { // phun đạn: nhắm vào người chơi sau một nhịp báo hiệu
 			lift = 0;
-			if (--timer <= 0) {
+			if (t == 36 || (enraged() && t == 52)) {
+				Audio.play("fireball");
+				double base = Math.atan2(p.y - y, p.x - x);
+				int n = enraged() ? 9 : 7;
+				for (int i = 0; i < n; i++) {
+					double a = base + (i - (n - 1) / 2.0) * 0.26;
+					w.projectiles.add(Projectile.enemyShot(ShotKind.WATER, x, y, Math.cos(a), Math.sin(a)));
+				}
+			}
+			if (t >= (enraged() ? 64 : 48)) {
+				state = 0;
+				timer = enraged() ? 25 : 45;
+			}
+		} else if (state == 0) {
+			lift = 0;
+			if (--timer <= 0 && ++acts % 3 == 0) {
+				state = 2;
+				t = 0;
+				Audio.play("alert");
+			} else if (timer <= 0) {
 				state = 1;
 				t = 0;
 				landed = false;
@@ -111,8 +131,8 @@ public class GiantSlime extends Mob {
 		if (d < 105)
 			p.hurt(w, 18, x, y);
 		if (enraged()) {
-			for (int i = 0; i < 8; i++) {
-				double a = i * Math.PI / 4 + 0.2;
+			for (int i = 0; i < 12; i++) {
+				double a = i * Math.PI / 6 + 0.2;
 				w.projectiles.add(Projectile.enemyShot(ShotKind.WATER, x, y, Math.cos(a), Math.sin(a)));
 			}
 		}
@@ -121,8 +141,13 @@ public class GiantSlime extends Mob {
 	private void spawnMinions(World w) {
 		Audio.play("boss_roar");
 		w.text(x, y - 70, "Slime con!", new Color(150, 220, 255));
-		for (int s = -1; s <= 1; s += 2) {
-			Enemy e = new Enemy(EnemyType.SLIME_B, x + s * 70, y + 20);
+		int n = spawned33 ? 4 : 2; // lần hai: gọi nhiều slime con hơn
+		for (int s = 0; s < n; s++) {
+			double a = s * Math.PI * 2 / n + 0.4;
+			Enemy e = new Enemy(EnemyType.SLIME_B, x + Math.cos(a) * 80, y + Math.sin(a) * 50);
+			e.hunt = true;
+			e.hpScale = 2.4;
+			e.maxHp = e.hp = (int) Math.round(e.hp * e.hpScale);
 			w.effect(Effect.Kind.SMOKE, e.x, e.y);
 			w.mobs.add(e);
 		}
@@ -131,11 +156,11 @@ public class GiantSlime extends Mob {
 	@Override
 	public void render(Graphics2D g, int offY) {
 		BufferedImage img;
-		if (state == 0)
+		if (state == 0 || state == 2)
 			img = idleF[(t / 10) % idleF.length];
 		else
 			img = jumpF[Math.min(jumpF.length - 1, t / 4)];
-		if (flash > 0 && (flash / 2) % 2 == 0)
+		if ((flash > 0 && (flash / 2) % 2 == 0) || (state == 2 && t < 36 && (t / 3) % 2 == 0))
 			img = Assets.whiten(img);
 		g.setColor(new Color(0, 0, 0, 90));
 		int sw = (int) (96 - lift * 0.8);

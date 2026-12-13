@@ -315,10 +315,11 @@ class Enemy extends Mob {
     this.skill = type.skill; this.skillCd = 100 + Math.floor(Math.random() * 140);
     this.retaliateCd = 0; this.castPhase = -1; this.castTimer = 0; this.castTotal = 1; this.aimX = 0; this.aimY = 0;
     this.mini = false; this.speedMul = 1; this.scale = 1; this.hpScale = 1;
+    this.shield = 0; this.haste = 0; this.burst = 0; this.burstT = 0;
   }
   /** Tốc độ thực: quái dưới 35% máu nổi điên, chạy nhanh hơn. */
   get enraged() { return !this.mini && this.hp < this.maxHp * 0.35; }
-  get spd() { return this.type.speed * this.speedMul * (this.enraged ? 1.3 : 1); }
+  get spd() { return this.type.speed * this.speedMul * (this.enraged ? 1.3 : 1) * (this.haste > 0 ? 1.45 : 1); }
   /** Quái con tách ra từ slime: nhỏ, nhanh, yếu. */
   makeMini() {
     this.mini = true; this.maxHp = this.hp = Math.max(8, Math.round(this.type.hp * 0.35)); this.speedMul = 1.4;
@@ -331,7 +332,7 @@ class Enemy extends Mob {
     return false;
   }
   canUse(d, w) {
-    const aimed = this.skill === 'FAN' || this.skill === 'FIRE_FAN' || this.skill === 'LUNGE';
+    const aimed = this.skill === 'FAN' || this.skill === 'FIRE_FAN' || this.skill === 'LUNGE' || this.skill === 'BARRAGE';
     if (aimed && !this.los) return false;   // chỉ tung chiêu nhắm khi nhìn thấy người chơi
     switch (this.skill) {
       case 'SLAM': return d < 95;
@@ -343,12 +344,15 @@ class Enemy extends Mob {
       case 'DETONATE': return d < 80;
       case 'BLINK': return d > 130 && d < 480;
       case 'HEAL': return d < 600 && this.hasWoundedAlly(w);
+      case 'SHIELD': return d < 340 && this.shield <= 0;
+      case 'RALLY': return d < 520 && w.mobs.some(m => m !== this && m.alive && !m.isBoss() && m.haste <= 0 && Math.hypot(m.x - this.x, m.y - this.y) < 240);
+      case 'BARRAGE': return d < 440;
     }
     return false;
   }
   beginCast(windup) {
     this.castPhase = C_WIND; this.castTimer = this.castTotal = windup;
-    this.skillCd = 260 + Math.floor(Math.random() * 140);
+    this.skillCd = Math.round((260 + Math.floor(Math.random() * 140)) * (this.enraged ? 0.6 : 1));   // nổi điên: tung chiêu dồn dập
     Audio_.play('alert');
   }
   slamRadius() { return (this.type === EnemyType.CYCLOPE || this.type === EnemyType.BEAST) ? 84 : 62; }
@@ -382,16 +386,17 @@ class Enemy extends Mob {
         const r = this.slamRadius();
         for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; w.effect('SMOKE', this.x + Math.cos(a) * r * 0.7, this.y + Math.sin(a) * r * 0.7); }
         if (Math.hypot(p.x - this.x, p.y - this.y) < r + p.hw) p.hurt(w, Math.round(this.contactDamage * 1.3), this.x, this.y);
+        if (this.enraged) for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.5; w.projectiles.push(Projectile.enemyShot(ShotKind.WATER, this.x, this.y, Math.cos(a), Math.sin(a))); }
         break;
       }
       case 'SPORES':
         Audio_.play('magic');
-        for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.3; w.projectiles.push(Projectile.enemyShot(ShotKind.WATER, this.x, this.y, Math.cos(a), Math.sin(a))); }
+        for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + 0.3; w.projectiles.push(Projectile.enemyShot(ShotKind.WATER, this.x, this.y, Math.cos(a), Math.sin(a))); }
         break;
       case 'FAN': case 'FIRE_FAN': {
         Audio_.play('fireball');
         const k = this.type.shot || ShotKind.WATER, fire = this.skill === 'FIRE_FAN';
-        const n = fire ? 5 : 3, spread = fire ? 0.5 : 0.32, base = Math.atan2(this.aimY, this.aimX);
+        const n = fire ? (this.enraged ? 7 : 5) : 3, spread = fire ? 0.5 : 0.32, base = Math.atan2(this.aimY, this.aimX);
         for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * spread; w.projectiles.push(Projectile.enemyShot(k, this.x, this.y, Math.cos(a), Math.sin(a))); }
         break;
       }
@@ -427,21 +432,42 @@ class Enemy extends Mob {
         }
         break;
       }
+      case 'SHIELD':
+        Audio_.play('powerup'); this.shield = 170;
+        w.vfx('sanctuary', this.x, this.y + 6, 0.7, 0.8);
+        break;
+      case 'RALLY':
+        Audio_.play('boss_roar'); w.shake = Math.max(w.shake, 5);
+        w.vfx('ring', this.x, this.y + 6, 4.4, 0.6);
+        for (const m of w.mobs) if (m.alive && !m.isBoss() && Math.hypot(m.x - this.x, m.y - this.y) < 240) { m.haste = 420; w.text(m.x, m.y - 24, '⚡', 'rgb(255,220,90)'); }
+        break;
+      case 'BARRAGE':
+        // ba loạt đạn lửa liên tiếp (loạt đầu bắn ngay, hai loạt sau theo hướng mới)
+        this.fireVolley(w); this.burst = this.enraged ? 3 : 2; this.burstT = 12;
+        break;
       case 'SUMMON':
         Audio_.play('boss_roar');
-        if (w.liveMobs() < 60) for (let s = -1; s <= 1; s += 2) {
-          const e = new Enemy(EnemyType.BAT, this.x + s * 26, this.y + 6);
+        if (w.liveMobs() < 90) for (let s = -2; s <= 2; s++) {
+          if (!s) continue;
+          const e = new Enemy(EnemyType.BAT, this.x + s * 22, this.y + 6);
           w.effect('SMOKE', e.x, e.y); w.mobs.push(e);
         }
         break;
     }
   }
 
+  fireVolley(w) {
+    Audio_.play('fireball');
+    const p = w.player, base = Math.atan2(p.y - this.y, p.x - this.x);
+    for (let i = -1; i <= 1; i++) { const a = base + i * 0.2; w.projectiles.push(Projectile.enemyShot(this.type.shot || ShotKind.FIRE, this.x, this.y, Math.cos(a), Math.sin(a))); }
+  }
+
   /** Bị trúng đòn thì có thể phản công ngay bằng chiêu thức của mình. */
   damage(w, dmg, dirX, dirY, provoke = true, crit = false) {
     const could = this.targetable();
+    if (this.shield > 0) { dmg = Math.max(1, Math.round(dmg * 0.35)); w.vfx('hit_spark', this.x, this.y, 0.7, 0.7); }
     super.damage(w, dmg, dirX, dirY, provoke, crit);
-    if (!provoke || !could || !this.alive || this.castPhase >= 0 || this.skill === 'NONE' || this.skill === 'HEAL' || this.retaliateCd > 0 || !w.player.alive) return;
+    if (!provoke || !could || !this.alive || this.castPhase >= 0 || this.skill === 'NONE' || this.skill === 'HEAL' || this.skill === 'SHIELD' || this.skill === 'RALLY' || this.retaliateCd > 0 || !w.player.alive) return;
     const d = Math.hypot(w.player.x - this.x, w.player.y - this.y);
     if ((this.skill === 'LUNGE' && d > 300) || (!['SLAM', 'SPORES', 'SUMMON', 'DETONATE', 'BLINK'].includes(this.skill) && !this.los)) return;
     if (d < 80 || w.rnd.nextDouble() < 0.3) {
@@ -487,6 +513,9 @@ class Enemy extends Mob {
 
     if (this.skillCd > 0) this.skillCd--;
     if (this.retaliateCd > 0) this.retaliateCd--;
+    if (this.shield > 0) this.shield--;
+    if (this.haste > 0) this.haste--;
+    if (this.burst > 0 && --this.burstT <= 0) { this.fireVolley(w); this.burst--; this.burstT = 12; }
     if (this.castPhase >= 0) {
       this.runCast(w, p, ux, uy);
       if (p.alive && this.overlaps(p)) p.hurt(w, this.contactDamage, this.x, this.y);
@@ -596,9 +625,11 @@ class Enemy extends Mob {
       const f = 1 - this.castTimer / this.castTotal, sk = this.skill;
       g.fillStyle = 'rgba(255,70,50,' + ((50 + 90 * f) / 255).toFixed(2) + ')';
       g.strokeStyle = 'rgba(255,90,60,0.8)';
-      if (sk === 'SLAM' || sk === 'SPORES' || sk === 'SUMMON' || sk === 'DETONATE' || sk === 'BLINK' || sk === 'HEAL') {
-        const r = sk === 'SLAM' ? this.slamRadius() : sk === 'DETONATE' ? 74 : sk === 'HEAL' ? 170 : sk === 'BLINK' ? 30 : 52;
-        if (sk === 'HEAL') { g.fillStyle = 'rgba(80,255,120,' + ((30 + 70 * f) / 255).toFixed(2) + ')'; g.strokeStyle = 'rgba(120,255,160,0.8)'; }
+      if (sk === 'SLAM' || sk === 'SPORES' || sk === 'SUMMON' || sk === 'DETONATE' || sk === 'BLINK' || sk === 'HEAL' || sk === 'SHIELD' || sk === 'RALLY') {
+        const r = sk === 'SLAM' ? this.slamRadius() : sk === 'DETONATE' ? 74 : sk === 'HEAL' ? 170 : sk === 'RALLY' ? 240 : sk === 'BLINK' ? 30 : sk === 'SHIELD' ? 36 : 52;
+        if (sk === 'SHIELD') { g.fillStyle = 'rgba(90,170,255,' + ((40 + 80 * f) / 255).toFixed(2) + ')'; g.strokeStyle = 'rgba(140,200,255,0.8)'; }
+        else if (sk === 'RALLY') { g.fillStyle = 'rgba(255,200,60,' + ((25 + 60 * f) / 255).toFixed(2) + ')'; g.strokeStyle = 'rgba(255,220,100,0.8)'; }
+        else if (sk === 'HEAL') { g.fillStyle = 'rgba(80,255,120,' + ((30 + 70 * f) / 255).toFixed(2) + ')'; g.strokeStyle = 'rgba(120,255,160,0.8)'; }
         else if (sk === 'BLINK') { g.fillStyle = 'rgba(190,90,255,' + ((50 + 90 * f) / 255).toFixed(2) + ')'; g.strokeStyle = 'rgba(210,130,255,0.8)'; }
         g.beginPath(); g.arc(this.x, offY + this.y + 6, Math.max(1, r * f), 0, Math.PI * 2); g.fill();
         g.lineWidth = 2; g.beginPath(); g.arc(this.x, offY + this.y + 6, r, 0, Math.PI * 2); g.stroke();
@@ -614,6 +645,8 @@ class Enemy extends Mob {
     const blink = Math.floor(this.tick / 3) % 2 === 0;
     const telegraph = (this.castPhase === C_WIND && blink) || (type.ai === AI.CHARGER && this.state === WINDUP && blink) || (type.ai === AI.HOPPER && this.state === WINDUP && blink) || (type.ai === AI.SHOOTER && this.shootTimer < 14 && blink);
     if ((this.flash > 0 && Math.floor(this.flash / 2) % 2 === 0) || telegraph) img = Assets.whiten(img);
+    else if (this.shield > 0) img = Assets.tint(img, 0.7, 0.95, 1.6);
+    else if (this.haste > 0) img = Assets.tint(img, 1.4, 1.25, 0.7);
     else if (this.enraged) img = Assets.tint(img, 1.45, 0.7, 0.7);
     if (this.flying) drawY -= 10 + Math.trunc(Math.sin(this.tick / 8) * 3);
     if (this.scale !== 1) {
@@ -633,7 +666,7 @@ class GiantSlime extends Mob {
   constructor(x, y) {
     super();
     this.x = x; this.y = y; this.hw = 42; this.hh = 26;
-    this.hp = this.maxHp = 420; this.contactDamage = 12; this.scoreValue = 300;
+    this.hp = this.maxHp = 1500; this.contactDamage = 14; this.scoreValue = 300; this.acts = 0;
     this.JUMP = 52; this.AIR_FROM = 12; this.AIR_TO = 40; this.LAND_AT = 44;
     this.state = 0; this.timer = 70; this.t = 0; this.tx = 0; this.ty = 0; this.stepX = 0; this.stepY = 0;
     this.landed = false; this.s66 = false; this.s33 = false; this.lift = 0;
@@ -652,9 +685,18 @@ class GiantSlime extends Mob {
     if (!this.s66 && this.hp <= this.maxHp * 0.66) { this.s66 = true; this.spawnMinions(w); }
     if (!this.s33 && this.hp <= this.maxHp * 0.33) { this.s33 = true; this.spawnMinions(w); }
 
-    if (this.state === 0) {
+    if (this.state === 2) {   // phun đạn: nhắm vào người chơi sau một nhịp báo hiệu
       this.lift = 0;
-      if (--this.timer <= 0) {
+      if (this.t === 36 || (this.enraged() && this.t === 52)) {
+        Audio_.play('fireball');
+        const base = Math.atan2(p.y - this.y, p.x - this.x), n = this.enraged() ? 9 : 7;
+        for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * 0.26; w.projectiles.push(Projectile.enemyShot(ShotKind.WATER, this.x, this.y, Math.cos(a), Math.sin(a))); }
+      }
+      if (this.t >= (this.enraged() ? 64 : 48)) { this.state = 0; this.timer = this.enraged() ? 25 : 45; }
+    } else if (this.state === 0) {
+      this.lift = 0;
+      if (--this.timer <= 0 && ++this.acts % 3 === 0) { this.state = 2; this.t = 0; Audio_.play('alert'); }
+      else if (this.timer <= 0) {
         this.state = 1; this.t = 0; this.landed = false;
         const dx = p.x - this.x, dy = p.y - this.y, d = Math.max(1, Math.hypot(dx, dy));
         const reach = Math.min(d, this.enraged() ? 300 : 240);
@@ -678,8 +720,8 @@ class GiantSlime extends Mob {
     w.effect('SMOKE', this.x - 40, this.y + 10); w.effect('SMOKE', this.x + 40, this.y + 10);
     if (Math.hypot(p.x - this.x, p.y - this.y) < 105) p.hurt(w, 18, this.x, this.y);
     if (this.enraged()) {
-      for (let i = 0; i < 8; i++) {
-        const a = i * Math.PI / 4 + 0.2;
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6 + 0.2;
         w.projectiles.push(Projectile.enemyShot(ShotKind.WATER, this.x, this.y, Math.cos(a), Math.sin(a)));
       }
     }
@@ -688,17 +730,19 @@ class GiantSlime extends Mob {
   spawnMinions(w) {
     Audio_.play('boss_roar');
     w.text(this.x, this.y - 70, 'Slime con!', 'rgb(150,220,255)');
-    for (let s = -1; s <= 1; s += 2) {
-      const e = new Enemy(EnemyType.SLIME_B, this.x + s * 70, this.y + 20);
+    const n = this.s33 ? 4 : 2;   // lần hai: gọi nhiều slime con hơn
+    for (let s = 0; s < n; s++) {
+      const a = s * Math.PI * 2 / n + 0.4, e = new Enemy(EnemyType.SLIME_B, this.x + Math.cos(a) * 80, this.y + Math.sin(a) * 50);
+      e.hunt = true; e.hpScale = 2.4; e.maxHp = e.hp = Math.round(e.hp * e.hpScale);
       w.effect('SMOKE', e.x, e.y);
       w.mobs.push(e);
     }
   }
 
   render(g, offY) {
-    let img = this.state === 0 ? this.idleF[Math.floor(this.t / 10) % this.idleF.length]
+    let img = this.state === 0 || this.state === 2 ? this.idleF[Math.floor(this.t / 10) % this.idleF.length]
       : this.jumpF[Math.min(this.jumpF.length - 1, Math.floor(this.t / 4))];
-    if (this.flash > 0 && Math.floor(this.flash / 2) % 2 === 0) img = Assets.whiten(img);
+    if ((this.flash > 0 && Math.floor(this.flash / 2) % 2 === 0) || (this.state === 2 && this.t < 36 && Math.floor(this.t / 3) % 2 === 0)) img = Assets.whiten(img);
     g.fillStyle = 'rgba(0,0,0,0.35)';
     const sw = 96 - this.lift * 0.8;
     g.beginPath(); g.ellipse(this.x, offY + this.y + 17, sw / 2, 9, 0, 0, Math.PI * 2); g.fill();
@@ -711,7 +755,8 @@ class RedSamurai extends Mob {
   constructor(x, y) {
     super();
     this.x = x; this.y = y; this.hw = 34; this.hh = 28;
-    this.hp = this.maxHp = 650; this.contactDamage = 14; this.scoreValue = 600;
+    this.hp = this.maxHp = 2600; this.contactDamage = 16; this.scoreValue = 600;
+    this.combo = false; this.s66 = false; this.s33 = false;
     this.st = 'CHASE'; this.timer = 90; this.t = 0; this.facing = 1; this.dirX = 0; this.dirY = 0; this.hitDone = false; this.attacks = 0;
     const d = 'actors/boss/GiantRedSamurai/';
     this.walk = Assets.cached('rsWalk', () => Assets.frames(Assets.img(d + 'Walk.png'), 96, 48, 0, 6, S));
@@ -733,6 +778,8 @@ class RedSamurai extends Mob {
     const dx = p.x - this.x, dy = p.y - this.y, dist = Math.max(0.001, Math.hypot(dx, dy));
     const ux = dx / dist, uy = dy / dist;
     const spd = this.enraged() ? 1.5 : 1.15;
+    if (!this.s66 && this.hp <= this.maxHp * 0.66) { this.s66 = true; this.summon(w); }
+    if (!this.s33 && this.hp <= this.maxHp * 0.33) { this.s33 = true; this.summon(w); }
 
     switch (this.st) {
       case 'CHASE':
@@ -750,7 +797,23 @@ class RedSamurai extends Mob {
           w.effect('CUT', this.x + this.facing * 60, this.y);
           if (Math.hypot(p.x - (this.x + this.facing * 40), p.y - this.y) < 120) p.hurt(w, 22, this.x, this.y);
         }
-        if (--this.timer <= 0) this.enter('CHASE', this.enraged() ? 50 : 80);
+        if (--this.timer <= 0) {
+          if (this.enraged() && !this.combo) { this.combo = true; this.enter('SLASH_WIND', 12); }   // chém liên hoàn
+          else { this.combo = false; this.enter('CHASE', this.enraged() ? 50 : 80); }
+        }
+        break;
+      case 'STOMP_WIND':
+        if (--this.timer <= 0) this.enter('STOMP', 24);
+        break;
+      case 'STOMP':
+        if (!this.hitDone && this.t >= 4) {
+          this.hitDone = true; w.shake = 22; Audio_.play('explode');
+          w.vfx('ring', this.x, this.y + 6, 4.2, 0.9); w.effect('SMOKE', this.x - 50, this.y + 10); w.effect('SMOKE', this.x + 50, this.y + 10);
+          if (Math.hypot(p.x - this.x, p.y - this.y) < 135) p.hurt(w, 24, this.x, this.y);
+          const off = w.rnd.nextDouble();
+          for (let i = 0; i < 10; i++) { const a = off + i * Math.PI / 5; w.projectiles.push(Projectile.bossShot(this.x, this.y, Math.cos(a), Math.sin(a), 14)); }
+        }
+        if (--this.timer <= 0) this.enter('CHASE', 60);
         break;
       case 'CHARGE_WIND':
         this.dirX = ux; this.dirY = uy;
@@ -776,16 +839,46 @@ class RedSamurai extends Mob {
             w.projectiles.push(Projectile.bossShot(this.x, this.y, Math.cos(a), Math.sin(a), 14));
           }
         }
+        if (this.enraged() && this.timer === 8) {   // vòng đạn thứ hai lệch nhịp
+          Audio_.play('magic');
+          for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + Math.PI / 12; w.projectiles.push(Projectile.bossShot(this.x, this.y, Math.cos(a), Math.sin(a), 14)); }
+        }
         if (this.timer <= 0) this.enter('CHASE', 70);
         break;
     }
     if (p.alive && this.st !== 'CHARGE' && this.overlaps(p)) p.hurt(w, this.contactDamage, this.x, this.y);
   }
 
+  /** Dịch chuyển ra sát người chơi rồi chém. */
+  blinkStrike(w) {
+    const p = w.player;
+    for (let i = 0; i < 12; i++) {
+      const a = w.rnd.nextDouble() * Math.PI * 2, nx = p.x + Math.cos(a) * 95, ny = p.y + Math.sin(a) * 95;
+      if (this.blockedAt(w, nx, ny)) continue;
+      w.effect('SMOKE', this.x, this.y); this.x = nx; this.y = ny; w.effect('SMOKE', nx, ny); Audio_.play('dash');
+      break;
+    }
+    this.enter('SLASH_WIND', 24);
+  }
+
+  /** Gọi quân tiếp viện từ bóng tối. */
+  summon(w) {
+    Audio_.play('boss_roar');
+    w.text(this.x, this.y - 70, 'Quân tiếp viện!', 'rgb(255,150,120)');
+    const types = [EnemyType.SKULL, EnemyType.SPIRIT, EnemyType.SKULL_B, EnemyType.SPIRIT];
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2 + 0.7, e = new Enemy(types[i], this.x + Math.cos(a) * 90, this.y + Math.sin(a) * 60);
+      e.hunt = true; e.hpScale = 3; e.maxHp = e.hp = Math.round(e.hp * e.hpScale);
+      w.effect('SMOKE', e.x, e.y); w.mobs.push(e);
+    }
+  }
+
   pickAttack(dist) {
     this.attacks++;
     Audio_.play('alert');
     if (this.enraged() && this.attacks % 3 === 0) this.enter('RING', 50);
+    else if (this.attacks % 5 === 0) this.enter('STOMP_WIND', 40);
+    else if (dist > 200 && this.attacks % 4 === 1) this.blinkStrike(w);
     else if (dist < 140) this.enter('SLASH_WIND', 28);
     else this.enter('CHARGE_WIND', 38);
   }
@@ -794,13 +887,13 @@ class RedSamurai extends Mob {
     let img, shakeX = 0;
     const R = this.facing > 0;
     switch (this.st) {
-      case 'SLASH': img = (R ? this.atkR : this.atkL)[Math.min(3, Math.floor(this.t / 5))]; break;
+      case 'SLASH': case 'STOMP': img = (R ? this.atkR : this.atkL)[Math.min(3, Math.floor(this.t / 5))]; break;
       case 'CHARGE': img = (R ? this.chgR : this.chgL)[Math.floor(this.t / 6) % 3]; break;
-      case 'CHARGE_WIND': case 'SLASH_WIND':
+      case 'CHARGE_WIND': case 'SLASH_WIND': case 'STOMP_WIND':
         img = this.walk[0]; shakeX = Math.floor(this.t / 2) % 2 === 0 ? 2 : -2; break;
       default: img = this.walk[Math.floor(this.t / 8) % this.walk.length];
     }
-    const warn = (this.st === 'CHARGE_WIND' || this.st === 'SLASH_WIND' || this.st === 'RING') && Math.floor(this.t / 3) % 2 === 0;
+    const warn = (this.st === 'CHARGE_WIND' || this.st === 'SLASH_WIND' || this.st === 'STOMP_WIND' || this.st === 'RING') && Math.floor(this.t / 3) % 2 === 0;
     if ((this.flash > 0 && Math.floor(this.flash / 2) % 2 === 0) || warn) img = Assets.whiten(img);
     g.fillStyle = 'rgba(0,0,0,0.35)';
     g.beginPath(); g.ellipse(this.x, offY + this.y + 22, 50, 10, 0, 0, Math.PI * 2); g.fill();

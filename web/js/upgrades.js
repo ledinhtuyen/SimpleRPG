@@ -1,5 +1,5 @@
 'use strict';
-/* Chọn một vũ khí chính, sau đó nhận tối đa hai vũ khí phụ và nâng chỉ số.
+/* Chọn một vũ khí chính, sau đó nhận tối đa ba vũ khí phụ và nâng chỉ số.
    Mỗi cấp được chọn 1 trong 3 thẻ KỸ NĂNG (tăng cấp vũ khí / nội tại / tiến hoá).
    Tới các cấp nhất định (CORE_LEVELS) được chọn LÕI: 3 lõi, mỗi lõi có phẩm cấp Bạc / Vàng / Kim cương. */
 
@@ -62,6 +62,8 @@ const STARTERS = {
 };
 const WEAPONS = ['shuriken', 'kunai', 'orbit', 'aura', 'thunder', 'boomerang', 'bomb', 'slash', 'blade', 'sword', 'fan', 'bow'];
 const MAX_PASSIVES = 5;
+/** Vũ khí phụ: tối đa 3, chọn ở các cấp này. */
+const MAX_EFFECTS = 3, EFFECT_LEVELS = [3, 7, 12];
 
 /** Chỉ số từng cấp của vũ khí. Chỉ số [1..5] là cấp thường, [6] là dạng TIẾN HOÁ. Đã tiết chế để không phá game. */
 const WSTAT = {
@@ -150,7 +152,7 @@ const Build = {
   lv(run, k) { return run.build[k] || 0; },
   extraLevel(run) {
     const level = run.level - Math.max(1, run.pending) + 1;
-    return (level === 3 || level === 7) && this.count(run, 'effect') < 2;
+    return EFFECT_LEVELS.includes(level) && this.count(run, 'effect') < MAX_EFFECTS;
   },
   coreV(run, k) { const t = run.cores && run.cores[k]; return t === undefined ? 0 : CORES[k].v[t]; },
 
@@ -241,7 +243,7 @@ const Build = {
   apply(run, player, k, w) {
     if (k === 'gold') { run.score += 100; run.coins += 10; return; }
     if (k === 'food') { player.heal(w, 50); return; }
-    if (UPG[k].kind === 'effect' && !run.build[k] && this.count(run, 'effect') >= 2) return;
+    if (UPG[k].kind === 'effect' && !run.build[k] && this.count(run, 'effect') >= MAX_EFFECTS) return;
     if (UPG[k].kind === 'evo') { run.build[UPG[k].base] = EVO_LEVEL; player.hp = Math.min(player.maxHp, player.hp + 30); w.text(player.x, player.y - 34, 'TIẾN HOÁ!', 'rgb(255,140,255)'); w.shake = 14; return; }
     run.build[k] = (run.build[k] || 0) + 1;
     if (k === 'heart') {

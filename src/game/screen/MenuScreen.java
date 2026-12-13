@@ -127,7 +127,7 @@ public class MenuScreen extends Screen {
 		Ui.centered(g, "CÁCH CHƠI", Config.W / 2, y + 56, Assets.ui(Font.BOLD, 34), Ui.GOLD);
 		String[] lines = { "W A S D / Phím mũi tên  -  Di chuyển      Space / Shift  -  Lướt né",
 				"P hoặc Esc  -  Tạm dừng      M  -  Tắt/bật âm thanh", "",
-				"Chọn 1 vũ khí chính đầu trận và tối đa 2 vũ khí phụ ở cấp 3 và 7.",
+				"Chọn 1 vũ khí chính đầu trận và tối đa 3 vũ khí phụ ở cấp 3, 7 và 12.",
 				"Mỗi cấp được chọn 1 trong 3 KỸ NĂNG: nâng vũ khí chính, phụ hoặc chỉ số.",
 				"Tới cấp 4 / 9 / 15 / 22 chọn LÕI (Bạc / Vàng / Kim cương).",
 				"Vũ khí cấp 5 + nội tại ghép = TIẾN HOÁ! Xem công thức ở Sổ tay.",

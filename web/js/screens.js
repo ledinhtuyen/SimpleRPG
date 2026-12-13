@@ -115,7 +115,7 @@ class MenuScreen {
       'W A S D / Phím mũi tên  -  Di chuyển      Space / Shift  -  Lướt né',
       'P hoặc Esc  -  Tạm dừng      M  -  Tắt/bật âm thanh',
     ];
-    lines.push('Chọn 1 vũ khí chính đầu trận và tối đa 2 vũ khí phụ ở cấp 3 và 7.');
+    lines.push('Chọn 1 vũ khí chính đầu trận và tối đa 3 vũ khí phụ ở cấp 3, 7 và 12.');
     lines.push('Mỗi cấp được chọn 1 trong 3 KỸ NĂNG: nâng vũ khí chính, phụ hoặc chỉ số.');
     lines.push('Tới cấp 4 / 9 / 15 / 22 chọn LÕI (Bạc / Vàng / Kim cương).');
     lines.push('Vũ khí cấp 5 + nội tại ghép = TIẾN HOÁ! Xem công thức ở Sổ tay.');
@@ -575,7 +575,7 @@ class PlayScreen {
         placed.push(c); left--;
         const t = world.rnd.nextDouble() < 0.75 ? packType : def.roster[world.rnd.nextInt(def.roster.length)];
         const e = new Enemy(t, c[0], c[1]);
-        e.hunt = true; e.hpScale = 1 + 0.1 * this.run.stage; e.maxHp = e.hp = Math.round(e.hp * e.hpScale);
+        e.hunt = true; e.hpScale = 1.5 * (1 + 0.15 * this.run.stage); e.maxHp = e.hp = Math.round(e.hp * e.hpScale);
         world.mobs.push(e);
       }
     });

@@ -43,6 +43,7 @@ public class Enemy extends Mob {
 	private boolean mini;
 	public double hpScale = 1;
 	private double speedMul = 1, scale = 1;
+	private int shield, haste, burst, burstT;
 
 	/** Quái dưới 35% máu nổi điên, chạy nhanh hơn. */
 	private boolean enraged() {
@@ -50,7 +51,7 @@ public class Enemy extends Mob {
 	}
 
 	private double spd() {
-		return type.speed * speedMul * (enraged() ? 1.3 : 1);
+		return type.speed * speedMul * (enraged() ? 1.3 : 1) * (haste > 0 ? 1.45 : 1);
 	}
 
 	/** Quái con tách ra từ slime: nhỏ, nhanh, yếu. */
@@ -118,6 +119,15 @@ public class Enemy extends Mob {
 
 		if (skillCd > 0)
 			skillCd--;
+		if (shield > 0)
+			shield--;
+		if (haste > 0)
+			haste--;
+		if (burst > 0 && --burstT <= 0) {
+			fireVolley(w);
+			burst--;
+			burstT = 12;
+		}
 		if (retaliateCd > 0)
 			retaliateCd--;
 		if (castPhase >= 0) {
@@ -287,7 +297,8 @@ public class Enemy extends Mob {
 	}
 
 	private boolean canUse(double d, World w) {
-		boolean aimed = skill == EnemyType.Skill.FAN || skill == EnemyType.Skill.FIRE_FAN || skill == EnemyType.Skill.LUNGE;
+		boolean aimed = skill == EnemyType.Skill.FAN || skill == EnemyType.Skill.FIRE_FAN || skill == EnemyType.Skill.LUNGE
+				|| skill == EnemyType.Skill.BARRAGE;
 		if (aimed && !los)
 			return false; // chỉ tung chiêu nhắm khi nhìn thấy người chơi
 		switch (skill) {
@@ -309,6 +320,17 @@ public class Enemy extends Mob {
 			return d > 130 && d < 480;
 		case HEAL:
 			return d < 600 && hasWoundedAlly(w);
+		case SHIELD:
+			return d < 340 && shield <= 0;
+		case RALLY:
+			if (d >= 520)
+				return false;
+			for (Mob m : w.mobs)
+				if (m != this && m.alive && !m.isBoss() && m instanceof Enemy && ((Enemy) m).haste <= 0 && Math.hypot(m.x - x, m.y - y) < 240)
+					return true;
+			return false;
+		case BARRAGE:
+			return d < 440;
 		default:
 			return false;
 		}
@@ -317,7 +339,7 @@ public class Enemy extends Mob {
 	private void beginCast(int windup) {
 		castPhase = C_WIND;
 		castTimer = castTotal = windup;
-		skillCd = 260 + (int) (Math.random() * 140);
+		skillCd = (int) Math.round((260 + (int) (Math.random() * 140)) * (enraged() ? 0.6 : 1)); // nổi điên: tung chiêu dồn dập
 		Audio.play("alert");
 	}
 
@@ -360,12 +382,17 @@ public class Enemy extends Mob {
 			}
 			if (Math.hypot(p.x - x, p.y - y) < r + p.hw)
 				p.hurt(w, (int) Math.round(contactDamage * 1.3), x, y);
+			if (enraged())
+				for (int i = 0; i < 6; i++) {
+					double a = i * Math.PI / 3 + 0.5;
+					w.projectiles.add(Projectile.enemyShot(ShotKind.WATER, x, y, Math.cos(a), Math.sin(a)));
+				}
 			break;
 		}
 		case SPORES:
 			Audio.play("magic");
-			for (int i = 0; i < 8; i++) {
-				double a = i * Math.PI / 4 + 0.3;
+			for (int i = 0; i < 12; i++) {
+				double a = i * Math.PI / 6 + 0.3;
 				w.projectiles.add(Projectile.enemyShot(ShotKind.WATER, x, y, Math.cos(a), Math.sin(a)));
 			}
 			break;
@@ -373,7 +400,7 @@ public class Enemy extends Mob {
 		case FIRE_FAN: {
 			Audio.play("fireball");
 			ShotKind k = type.shot != null ? type.shot : ShotKind.WATER;
-			int n = skill == EnemyType.Skill.FIRE_FAN ? 5 : 3;
+			int n = skill == EnemyType.Skill.FIRE_FAN ? (enraged() ? 7 : 5) : 3;
 			double base = Math.atan2(aimY, aimX), spread = skill == EnemyType.Skill.FIRE_FAN ? 0.5 : 0.32;
 			for (int i = 0; i < n; i++) {
 				double a = base + (i - (n - 1) / 2.0) * spread;
@@ -427,11 +454,33 @@ public class Enemy extends Mob {
 			}
 			break;
 		}
+		case SHIELD:
+			Audio.play("powerup");
+			shield = 170;
+			w.vfx("sanctuary", x, y + 6, 0.7, 0.8f);
+			break;
+		case RALLY:
+			Audio.play("boss_roar");
+			w.shake = Math.max(w.shake, 5);
+			w.vfx("ring", x, y + 6, 4.4, 0.6f);
+			for (Mob m : w.mobs)
+				if (m instanceof Enemy && m.alive && !m.isBoss() && Math.hypot(m.x - x, m.y - y) < 240) {
+					((Enemy) m).haste = 420;
+					w.text(m.x, m.y - 24, "⚡", new Color(255, 220, 90));
+				}
+			break;
+		case BARRAGE: // ba loạt đạn lửa liên tiếp
+			fireVolley(w);
+			burst = enraged() ? 3 : 2;
+			burstT = 12;
+			break;
 		case SUMMON:
 			Audio.play("boss_roar");
-			if (w.liveMobs() < 60) {
-				for (int s = -1; s <= 1; s += 2) {
-					Enemy e = new Enemy(EnemyType.BAT, x + s * 26, y + 6);
+			if (w.liveMobs() < 90) {
+				for (int s = -2; s <= 2; s++) {
+					if (s == 0)
+						continue;
+					Enemy e = new Enemy(EnemyType.BAT, x + s * 22, y + 6);
 					w.effect(Effect.Kind.SMOKE, e.x, e.y);
 					w.mobs.add(e);
 				}
@@ -442,13 +491,27 @@ public class Enemy extends Mob {
 		}
 	}
 
+	private void fireVolley(World w) {
+		Audio.play("fireball");
+		Player p = w.player;
+		double base = Math.atan2(p.y - y, p.x - x);
+		for (int i = -1; i <= 1; i++) {
+			double a = base + i * 0.2;
+			w.projectiles.add(Projectile.enemyShot(type.shot != null ? type.shot : ShotKind.FIRE, x, y, Math.cos(a), Math.sin(a)));
+		}
+	}
+
 	/** Bị trúng đòn thì có thể phản công ngay bằng chiêu thức của mình. */
 	@Override
 	public void damage(World w, int dmg, double dirX, double dirY, boolean provoke, boolean crit) {
 		boolean could = targetable();
+		if (shield > 0) {
+			dmg = Math.max(1, (int) Math.round(dmg * 0.35));
+			w.vfx("hit_spark", x, y, 0.7, 0.7f);
+		}
 		super.damage(w, dmg, dirX, dirY, provoke, crit);
 		if (!provoke || !could || !alive || castPhase >= 0 || skill == EnemyType.Skill.NONE || skill == EnemyType.Skill.HEAL
-				|| retaliateCd > 0 || !w.player.alive)
+				|| skill == EnemyType.Skill.SHIELD || skill == EnemyType.Skill.RALLY || retaliateCd > 0 || !w.player.alive)
 			return;
 		double d = Math.hypot(w.player.x - x, w.player.y - y);
 		if (skill == EnemyType.Skill.LUNGE && d > 300)
@@ -505,10 +568,15 @@ public class Enemy extends Mob {
 				g.setColor(new Color(80, 255, 120, (int) (30 + 70 * f)));
 			else if (sk == EnemyType.Skill.BLINK)
 				g.setColor(new Color(190, 90, 255, (int) (50 + 90 * f)));
+			else if (sk == EnemyType.Skill.SHIELD)
+				g.setColor(new Color(90, 170, 255, (int) (40 + 80 * f)));
+			else if (sk == EnemyType.Skill.RALLY)
+				g.setColor(new Color(255, 200, 60, (int) (25 + 60 * f)));
 			if (sk == EnemyType.Skill.SLAM || sk == EnemyType.Skill.SPORES || sk == EnemyType.Skill.SUMMON || sk == EnemyType.Skill.DETONATE
-					|| sk == EnemyType.Skill.BLINK || sk == EnemyType.Skill.HEAL) {
+					|| sk == EnemyType.Skill.BLINK || sk == EnemyType.Skill.HEAL || sk == EnemyType.Skill.SHIELD || sk == EnemyType.Skill.RALLY) {
 				double r = sk == EnemyType.Skill.SLAM ? slamRadius()
-						: sk == EnemyType.Skill.DETONATE ? 74 : sk == EnemyType.Skill.HEAL ? 170 : sk == EnemyType.Skill.BLINK ? 30 : 52;
+						: sk == EnemyType.Skill.DETONATE ? 74 : sk == EnemyType.Skill.HEAL ? 170
+						: sk == EnemyType.Skill.RALLY ? 240 : sk == EnemyType.Skill.BLINK ? 30 : sk == EnemyType.Skill.SHIELD ? 36 : 52;
 				int rr = (int) (r * f);
 				g.fillOval((int) x - rr, offY + (int) y + 6 - rr, rr * 2, rr * 2);
 				g.setColor(new Color(255, 90, 60, 200));
@@ -529,6 +597,10 @@ public class Enemy extends Mob {
 				|| (type.ai == EnemyType.Ai.SHOOTER && shootTimer < 14 && (tick / 3) % 2 == 0);
 		if (flash > 0 && (flash / 2) % 2 == 0 || telegraph)
 			img = Assets.whiten(img);
+		else if (shield > 0)
+			img = Assets.tint(img, 0.7f, 0.95f, 1.6f);
+		else if (haste > 0)
+			img = Assets.tint(img, 1.4f, 1.25f, 0.7f);
 		else if (enraged())
 			img = Assets.tint(img, 1.45f, 0.7f, 0.7f);
 		if (flying)

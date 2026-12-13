@@ -484,7 +484,7 @@ public class PlayScreen extends Screen {
 				EnemyType t = world.rnd.nextDouble() < 0.75 ? packType : def.roster[world.rnd.nextInt(def.roster.length)];
 				Enemy e = new Enemy(t, c[0], c[1]);
 				e.hunt = true;
-				e.hpScale = 1 + 0.1 * run.stage;
+				e.hpScale = 1.5 * (1 + 0.15 * run.stage);
 				e.maxHp = e.hp = (int) Math.round(e.hp * e.hpScale);
 				world.mobs.add(e);
 			}

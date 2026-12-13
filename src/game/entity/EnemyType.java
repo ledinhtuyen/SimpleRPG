@@ -24,7 +24,7 @@ public enum EnemyType {
 
 	/** Chiêu thức riêng: quái báo hiệu rồi tung chiêu, và dùng lại để phản đòn khi bị trúng. */
 	public enum Skill {
-		NONE, SLAM, SPORES, FAN, FIRE_FAN, LUNGE, SUMMON, DETONATE, BLINK, HEAL
+		NONE, SLAM, SPORES, FAN, FIRE_FAN, LUNGE, SUMMON, DETONATE, BLINK, HEAL, SHIELD, RALLY, BARRAGE
 	}
 
 	public Skill skill() {
@@ -33,11 +33,13 @@ public enum EnemyType {
 		case SLIME_B:
 		case SNAKE:
 		case SKULL_B:
+			return Skill.SLAM;
 		case MOLE:
 		case RACOON:
+			return Skill.SHIELD; // dựng khiên giảm 65% sát thương
 		case CYCLOPE:
 		case BEAST:
-			return Skill.SLAM;
+			return Skill.RALLY; // gầm thét: đồng bọn xung quanh chạy nhanh hơn
 		case MUSHROOM:
 			return Skill.SPORES;
 		case MUSHROOM_B:
@@ -50,8 +52,9 @@ public enum EnemyType {
 		case OCTOPUS:
 			return Skill.FAN;
 		case FLAM:
-		case DRAGON:
 			return Skill.FIRE_FAN;
+		case DRAGON:
+			return Skill.BARRAGE; // ba loạt đạn lửa liên tiếp
 		case BAT:
 			return Skill.LUNGE;
 		case LANTERN:

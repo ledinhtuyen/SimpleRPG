@@ -285,13 +285,16 @@ const EnemyType = {
 
 // Chiêu thức riêng của từng loại quái (cũng dùng để phản đòn khi bị trúng)
 const SKILLS = {
-  SLAM: ['SLIME', 'SLIME_B', 'SNAKE', 'SKULL_B', 'MOLE', 'RACOON', 'CYCLOPE', 'BEAST'],
+  SLAM: ['SLIME', 'SLIME_B', 'SNAKE', 'SKULL_B'],
+  SHIELD: ['RACOON', 'MOLE'],  // dựng khiên giảm 65% sát thương
+  RALLY: ['CYCLOPE', 'BEAST'], // gầm thét: đồng bọn xung quanh chạy nhanh hơn
   SPORES: ['MUSHROOM'],
   HEAL: ['MUSHROOM_B'],        // chữa lành quái xung quanh
   DETONATE: ['SKULL'],         // kamikaze tự nổ
   BLINK: ['SPIRIT'],           // dịch chuyển sát người chơi
   FAN: ['KAPPA', 'OCTOPUS'],
-  FIRE_FAN: ['FLAM', 'DRAGON'],
+  FIRE_FAN: ['FLAM'],
+  BARRAGE: ['DRAGON'],         // ba loạt đạn lửa liên tiếp
   LUNGE: ['BAT'],
   SUMMON: ['LANTERN'],
 };

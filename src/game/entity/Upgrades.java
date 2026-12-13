@@ -14,7 +14,7 @@ import game.core.Run;
 import game.gfx.Assets;
 
 /**
- * Chọn một vũ khí chính, sau đó nhận tối đa hai vũ khí phụ và nâng chỉ số.
+ * Chọn một vũ khí chính, sau đó nhận tối đa ba vũ khí phụ và nâng chỉ số.
  * KỸ NĂNG; tới các cấp CORE_LEVELS được chọn LÕI (3 lõi, phẩm cấp Bạc / Vàng / Kim cương).
  */
 public final class Upgrades {
@@ -90,6 +90,8 @@ public final class Upgrades {
 		STARTERS.put("kunai", new Profile(96, 0, 0, 7, 0));
 	}
 
+	/** Vũ khí phụ: tối đa 3, chọn ở cấp 3, 7 và 12. */
+	public static final int MAX_EFFECTS = 3;
 	public static final String[] WEAPONS = { "shuriken", "kunai", "orbit", "aura", "thunder", "boomerang", "bomb", "slash", "blade", "sword", "fan", "bow" };
 	public static final int MAX_PASSIVES = 5;
 
@@ -519,7 +521,7 @@ public final class Upgrades {
 
 	public static boolean extraLevel(Run run) {
 		int level = run.level - Math.max(1, run.pending) + 1;
-		return (level == 3 || level == 7) && count(run, Kind.EFFECT) < 2;
+		return (level == 3 || level == 7 || level == 12) && count(run, Kind.EFFECT) < MAX_EFFECTS;
 	}
 
 	/** 3 thẻ kỹ năng: nâng cấp vũ khí đang dùng, nội tại, hoặc tiến hoá. */
@@ -576,7 +578,7 @@ public final class Upgrades {
 			player.heal(w, 50);
 			return;
 		}
-		if (ALL.get(k).kind == Kind.EFFECT && lv(run, k) == 0 && count(run, Kind.EFFECT) >= 2)
+		if (ALL.get(k).kind == Kind.EFFECT && lv(run, k) == 0 && count(run, Kind.EFFECT) >= MAX_EFFECTS)
 			return;
 		if (ALL.get(k).kind == Kind.EVO) {
 			run.build.put(k.substring(4), EVO_LEVEL);

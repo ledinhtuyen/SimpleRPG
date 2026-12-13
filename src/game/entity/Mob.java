@@ -79,6 +79,10 @@ public abstract class Mob extends Entity {
 		return moved;
 	}
 
+	protected boolean blockedAt(World w, double nx, double ny) {
+		return hit(w, nx, ny);
+	}
+
 	private boolean hit(World w, double nx, double ny) {
 		return flying ? w.level.wallBlocked(nx, ny, hw, hh) : w.level.blocked(nx, ny, hw, hh);
 	}
