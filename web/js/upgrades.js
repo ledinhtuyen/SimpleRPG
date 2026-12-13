@@ -53,12 +53,12 @@ const UPG = {
   food: { kind: 'extra', name: 'Cơm Nắm', icon: 'items/Onigiri.png', max: 99, desc: ['Hồi 50 máu.'] },
 };
 const STARTERS = {
-  shuriken: { hp: 100, speed: 6, crit: 0, haste: 0, area: 0 },
-  bow: { hp: 92, speed: 0, crit: 10, haste: 0, area: 0 },
-  fan: { hp: 98, speed: 0, crit: 0, haste: 0, area: 10 },
-  blade: { hp: 120, speed: -4, crit: 0, haste: 0, area: 0 },
-  sword: { hp: 110, speed: 4, crit: 0, haste: 0, area: 0 },
-  kunai: { hp: 96, speed: 0, crit: 0, haste: 7, area: 0 },
+  shuriken: { hp: 120, speed: 6, crit: 0, haste: 0, area: 0 },
+  bow: { hp: 110, speed: 0, crit: 10, haste: 0, area: 0 },
+  fan: { hp: 118, speed: 0, crit: 0, haste: 0, area: 10 },
+  blade: { hp: 145, speed: -4, crit: 0, haste: 0, area: 0 },
+  sword: { hp: 132, speed: 4, crit: 0, haste: 0, area: 0 },
+  kunai: { hp: 115, speed: 0, crit: 0, haste: 7, area: 0 },
 };
 const WEAPONS = ['shuriken', 'kunai', 'orbit', 'aura', 'thunder', 'boomerang', 'bomb', 'slash', 'blade', 'sword', 'fan', 'bow'];
 const MAX_PASSIVES = 5;
@@ -68,11 +68,11 @@ const MAX_EFFECTS = 1, EFFECT_LEVELS = [3], EFFECT_MAX = 2;   // vũ khí phụ 
 /** Chỉ số từng cấp của vũ khí. Chỉ số [1..5] là cấp thường, [6] là dạng TIẾN HOÁ. Đã tiết chế để không phá game. */
 const WSTAT = {
   blade: { dmg: [0, 26, 30, 34, 39, 45, 56], rng: [0, 125, 135, 145, 155, 168, 200], cd: [0, 84, 78, 72, 66, 60, 50] },
-  sword: { dmg: [0, 17, 19, 21, 24, 27, 32], rng: [0, 160, 180, 200, 220, 240, 290], cd: [0, 45, 42, 39, 36, 33, 27] },
-  fan: { dmg: [0, 9, 11, 12, 14, 15, 18], rng: [0, 310, 335, 365, 400, 430, 495], cd: [0, 68, 64, 61, 57, 54, 46], cnt: [0, 3, 3, 5, 5, 5, 7] },
+  sword: { dmg: [0, 16, 17, 19, 22, 25, 29], rng: [0, 160, 180, 200, 220, 240, 290], cd: [0, 47, 44, 41, 38, 35, 28] },
+  fan: { dmg: [0, 10, 13, 14, 16, 17, 21], rng: [0, 310, 335, 365, 400, 430, 495], cd: [0, 68, 64, 61, 57, 54, 46], cnt: [0, 3, 3, 5, 5, 5, 7] },
   bow: { dmg: [0, 23, 26, 29, 32, 36, 43], rng: [0, 420, 450, 480, 510, 540, 600], cd: [0, 62, 58, 54, 50, 46, 40], pierce: [0, 1, 1, 2, 2, 3, 5] },
   shuriken: { dmg: [0, 9, 10, 11, 12, 12, 14], cnt: [0, 1, 1, 1, 1, 2, 3], pierce: [0, 0, 0, 0, 1, 1, 2], cd: [0, 21, 20, 19, 18, 18, 16] },
-  kunai:    { dmg: [0, 18, 19, 14, 16, 13, 13], cnt: [0, 1, 1, 2, 2, 3, 4], cd: [0, 52, 48, 46, 44, 42, 38] },
+  kunai:    { dmg: [0, 21, 22, 16, 18, 15, 15], cnt: [0, 1, 1, 2, 2, 3, 4], cd: [0, 48, 44, 42, 40, 39, 35] },
   orbit:    { dmg: [0, 8, 8, 9, 9, 10, 11], cnt: [0, 1, 2, 2, 3, 3, 5], r: [0, 58, 58, 64, 64, 70, 86] },
   aura:     { dmg: [0, 4, 5, 5, 6, 7, 9], r: [0, 48, 54, 60, 66, 74, 100], cd: [0, 36, 34, 32, 30, 28, 24] },
   thunder:  { dmg: [0, 14, 16, 16, 19, 20, 22], cnt: [0, 1, 1, 2, 2, 3, 4], cd: [0, 82, 76, 72, 68, 64, 56], rng: [0, 140, 155, 165, 175, 190, 230] },
@@ -179,7 +179,8 @@ const Build = {
   },
 
   /** Kinh nghiệm cần để lên từ `level` lên level+1. */
-  xpNeed(level) { return Math.round((4 + level * 3) * 1.25); },
+  /** Kinh nghiệm cần: từ cấp 10 trở đi tăng thêm 10% mỗi cấp để build không đầy quá sớm. */
+  xpNeed(level) { return Math.round((4 + level * 3) * 1.25 * (1 + 0.1 * Math.max(0, level - 10))); },
 
   count(run, kind) { return Object.keys(run.build).filter(k => UPG[k].kind === kind).length; },
 

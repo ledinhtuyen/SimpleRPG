@@ -545,7 +545,7 @@ class PlayScreen {
     const world = this.world, def = this.def;
     this.wave = i; this.state = 'FIGHT'; this.stateTicks = 0;
     const last = i === def.waves.length - 1;
-    const count = Math.round(def.waves[i] * 4);   // rất đông: 48-80 quái mỗi đợt
+    const count = Math.round(def.waves[i] * Math.min(4, 2.5 + 0.5 * this.run.stage));   // đông dần theo ải: x2,5 ở ải 1 tới x4 từ ải 4
     Audio_.play('alert');
     this.showBanner('Đợt ' + (i + 1) + '/' + def.waves.length, '', 90);
 
@@ -575,7 +575,8 @@ class PlayScreen {
         placed.push(c); left--;
         const t = world.rnd.nextDouble() < 0.75 ? packType : def.roster[world.rnd.nextInt(def.roster.length)];
         const e = new Enemy(t, c[0], c[1]);
-        e.hunt = true; e.hpScale = 1.5 * (1 + 0.15 * this.run.stage); e.maxHp = e.hp = Math.round(e.hp * e.hpScale);
+        e.hunt = true; e.applyStage(this.run.stage);
+        e.spawnTimer = 36 + i * 150;   // các đàn kéo tới lần lượt, cách nhau 2,5 giây
         world.mobs.push(e);
       }
     });

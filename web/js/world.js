@@ -357,7 +357,7 @@ const Stages = {
     const cave2 = caveTheme([0.85, 0.62, 0.7], true);
 
     d.push({ name: 'Hang Dơi', story: 'Lối tắt xuyên núi tối đen như mực... chỉ thấy đường quanh mình.', music: 'cave', theme: cave1,
-      roster: [EnemyType.BAT, EnemyType.MOLE, EnemyType.SNAKE, EnemyType.SLIME_B], waves: [14, 18], boss: 'NONE' });
+      roster: [EnemyType.BAT, EnemyType.MOLE, EnemyType.SNAKE, EnemyType.SLIME_B, EnemyType.OCTOPUS], waves: [14, 18], boss: 'NONE' });
 
     const desert = theme();
     const sand = t('Floor', 1, 1);

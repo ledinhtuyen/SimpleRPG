@@ -54,6 +54,18 @@ public class Enemy extends Mob {
 		return type.speed * speedMul * (enraged() ? 1.3 : 1) * (haste > 0 ? 1.45 : 1);
 	}
 
+	/** Độ khó theo ải: máu +20% mỗi ải, sát thương chạm +8% mỗi ải; ải 1-2 quái tung chiêu chậm và chưa có chiêu nổ / dịch chuyển. */
+	public void applyStage(int stage) {
+		hpScale = 1 + 0.2 * stage;
+		maxHp = hp = (int) Math.round(type.hp * hpScale);
+		contactDamage = (int) Math.round(type.contactDamage * (1 + 0.08 * stage));
+		if (stage < 2) {
+			if (skill == EnemyType.Skill.DETONATE || skill == EnemyType.Skill.BLINK)
+				skill = EnemyType.Skill.NONE;
+			skillCd = 300 + (int) (Math.random() * 160);
+		}
+	}
+
 	/** Quái con tách ra từ slime: nhỏ, nhanh, yếu. */
 	public void makeMini() {
 		mini = true;

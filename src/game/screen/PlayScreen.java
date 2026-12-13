@@ -423,7 +423,7 @@ public class PlayScreen extends Screen {
 		state = State.FIGHT;
 		stateTicks = 0;
 		boolean last = i == def.waves.length - 1;
-		int count = (int) Math.round(def.waves[i] * 4); // rất đông: 48-80 quái mỗi đợt
+		int count = (int) Math.round(def.waves[i] * Math.min(4, 2.5 + 0.5 * run.stage)); // đông dần theo ải: x2,5 ở ải 1 tới x4 từ ải 4
 		Audio.play("alert");
 		showBanner("Đợt " + (i + 1) + "/" + def.waves.length, "", 90);
 
@@ -461,8 +461,9 @@ public class PlayScreen extends Screen {
 		for (double[] c : ring)
 			if (centers.size() < nPacks)
 				centers.add(c); // map chật: cho phép đàn gần nhau
-		int left = count;
+		int left = count, pack = -1;
 		for (double[] ctr : centers) {
+			pack++;
 			EnemyType packType = def.roster[world.rnd.nextInt(def.roster.length)];
 			List<double[]> near = new ArrayList<double[]>();
 			for (double[] c : all)
@@ -484,8 +485,8 @@ public class PlayScreen extends Screen {
 				EnemyType t = world.rnd.nextDouble() < 0.75 ? packType : def.roster[world.rnd.nextInt(def.roster.length)];
 				Enemy e = new Enemy(t, c[0], c[1]);
 				e.hunt = true;
-				e.hpScale = 1.5 * (1 + 0.15 * run.stage);
-				e.maxHp = e.hp = (int) Math.round(e.hp * e.hpScale);
+				e.applyStage(run.stage);
+				e.spawnTimer = 36 + pack * 150; // các đàn kéo tới lần lượt, cách nhau 2,5 giây
 				world.mobs.add(e);
 			}
 		}

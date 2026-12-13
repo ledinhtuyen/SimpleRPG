@@ -321,6 +321,15 @@ class Enemy extends Mob {
   /** Tốc độ thực: quái dưới 35% máu nổi điên, chạy nhanh hơn. */
   get enraged() { return !this.mini && this.hp < this.maxHp * 0.35; }
   get spd() { return this.type.speed * this.speedMul * (this.enraged ? 1.3 : 1) * (this.haste > 0 ? 1.45 : 1); }
+  /** Độ khó theo ải: máu +20% mỗi ải, sát thương chạm +8% mỗi ải; ải 1-2 quái tung chiêu chậm và chưa có chiêu nổ / dịch chuyển. */
+  applyStage(stage) {
+    this.hpScale = 1 + 0.2 * stage; this.maxHp = this.hp = Math.round(this.type.hp * this.hpScale);
+    this.contactDamage = Math.round(this.type.contactDamage * (1 + 0.08 * stage));
+    if (stage < 2) {
+      if (this.skill === 'DETONATE' || this.skill === 'BLINK') this.skill = 'NONE';
+      this.skillCd = 300 + Math.floor(Math.random() * 160);
+    }
+  }
   /** Quái con tách ra từ slime: nhỏ, nhanh, yếu. */
   makeMini() {
     this.mini = true; this.maxHp = this.hp = Math.max(8, Math.round(this.type.hp * 0.35)); this.speedMul = 1.4;

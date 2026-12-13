@@ -107,7 +107,7 @@ public class Stages {
 		// ---- Hang động: nền đá xanh sẫm, khối đá đen viền nâu (TilesetHole), chỉ nhìn thấy quanh nhân vật ----
 		Theme cave1 = caveTheme(0.62f, 0.7f, 0.95f, false);
 		defs[2] = new StageDef("Hang Dơi", "Lối tắt xuyên núi tối đen như mực... chỉ thấy đường quanh mình.", "cave",
-				cave1, new EnemyType[] { EnemyType.BAT, EnemyType.MOLE, EnemyType.SNAKE, EnemyType.SLIME_B },
+				cave1, new EnemyType[] { EnemyType.BAT, EnemyType.MOLE, EnemyType.SNAKE, EnemyType.SLIME_B, EnemyType.OCTOPUS },
 				new int[] { 14, 18 }, Boss.NONE);
 		Theme cave2 = caveTheme(0.85f, 0.62f, 0.7f, true);
 		defs[5] = new StageDef("Hang Dung Nham", "Sâu dưới lòng đất, dung nham rực đỏ le lói trong bóng tối.", "crypt",

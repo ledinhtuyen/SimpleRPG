@@ -82,12 +82,12 @@ public final class Upgrades {
 
 	public static final Map<String, Profile> STARTERS = new LinkedHashMap<String, Profile>();
 	static {
-		STARTERS.put("shuriken", new Profile(100, 6, 0, 0, 0));
-		STARTERS.put("bow", new Profile(92, 0, 10, 0, 0));
-		STARTERS.put("fan", new Profile(98, 0, 0, 0, 10));
-		STARTERS.put("blade", new Profile(120, -4, 0, 0, 0));
-		STARTERS.put("sword", new Profile(110, 4, 0, 0, 0));
-		STARTERS.put("kunai", new Profile(96, 0, 0, 7, 0));
+		STARTERS.put("shuriken", new Profile(120, 6, 0, 0, 0));
+		STARTERS.put("bow", new Profile(110, 0, 10, 0, 0));
+		STARTERS.put("fan", new Profile(118, 0, 0, 0, 10));
+		STARTERS.put("blade", new Profile(145, -4, 0, 0, 0));
+		STARTERS.put("sword", new Profile(132, 4, 0, 0, 0));
+		STARTERS.put("kunai", new Profile(115, 0, 0, 7, 0));
 	}
 
 	/** Vũ khí phụ: chỉ 1, chọn một lần ở cấp 3. */
@@ -206,9 +206,9 @@ public final class Upgrades {
 		stat("shuriken", "cnt", 0, 1, 1, 1, 1, 2, 3);
 		stat("shuriken", "pierce", 0, 0, 0, 0, 1, 1, 2);
 		stat("shuriken", "cd", 0, 21, 20, 19, 18, 18, 16);
-		stat("kunai", "dmg", 0, 18, 19, 14, 16, 13, 13);
+		stat("kunai", "dmg", 0, 21, 22, 16, 18, 15, 15);
 		stat("kunai", "cnt", 0, 1, 1, 2, 2, 3, 4);
-		stat("kunai", "cd", 0, 52, 48, 46, 44, 42, 38);
+		stat("kunai", "cd", 0, 48, 44, 42, 40, 39, 35);
 		stat("orbit", "dmg", 0, 8, 8, 9, 9, 10, 11);
 		stat("orbit", "cnt", 0, 1, 2, 2, 3, 3, 5);
 		stat("orbit", "r", 0, 58, 58, 64, 64, 70, 86);
@@ -234,10 +234,10 @@ public final class Upgrades {
 		stat("blade", "dmg", 0, 26, 30, 34, 39, 45, 56);
 		stat("blade", "rng", 0, 125, 135, 145, 155, 168, 200);
 		stat("blade", "cd", 0, 84, 78, 72, 66, 60, 50);
-		stat("sword", "dmg", 0, 17, 19, 21, 24, 27, 32);
+		stat("sword", "dmg", 0, 16, 17, 19, 22, 25, 29);
 		stat("sword", "rng", 0, 160, 180, 200, 220, 240, 290);
-		stat("sword", "cd", 0, 45, 42, 39, 36, 33, 27);
-		stat("fan", "dmg", 0, 9, 11, 12, 14, 15, 18);
+		stat("sword", "cd", 0, 47, 44, 41, 38, 35, 28);
+		stat("fan", "dmg", 0, 10, 13, 14, 16, 17, 21);
 		stat("fan", "rng", 0, 310, 335, 365, 400, 430, 495);
 		stat("fan", "cd", 0, 68, 64, 61, 57, 54, 46);
 		stat("fan", "cnt", 0, 3, 3, 5, 5, 5, 7);
@@ -456,7 +456,8 @@ public final class Upgrades {
 
 	/** Kinh nghiệm cần để lên từ level lên level+1. */
 	public static int xpNeed(int level) {
-		return (int) Math.round((4 + level * 3) * 1.25);
+		// từ cấp 10 trở đi tăng thêm 10% mỗi cấp để build không đầy quá sớm
+		return (int) Math.round((4 + level * 3) * 1.25 * (1 + 0.1 * Math.max(0, level - 10)));
 	}
 
 	public static int count(Run run, Kind kind) {
