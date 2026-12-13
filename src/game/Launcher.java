@@ -1,8 +1,9 @@
 package game;
 
+import game.core.Game;
+
 public class Launcher {
 	public static void main(String[] args) {
-		Game game = new Game("Simple RPG", 1200, 720);
-		game.start();
+		new Game("Ninja Adventure - Truy Quét Yêu Quái").start();
 	}
 }

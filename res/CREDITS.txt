@@ -1,0 +1,11 @@
+Tile map (res/maps/ninjachip.png) được ghép từ gói "Ninja Adventure - Asset Pack"
+của pixel-boy (https://pixel-boy.itch.io/ninja-adventure-asset-pack), giấy phép CC0 1.0.
+Cách tạo lại: python3 tools/mkatlas.py <thư mục gói đã giải nén> res/maps/ninjachip.png
+
+tiles/GateBars.png: cánh cổng sắt cắt từ Backgrounds/Tilesets/TilesetTemple.png (Ninja Adventure Asset Pack, CC0).
+fx/Thunder.png, fx/AuraCircle.png, fx/Kunai.png, items/Gem{Green,Purple,Red}.png và các biểu tượng nâng cấp trong
+items/up/ (Shuriken, Kunai, BookFire, Sun, ScrollThunder, Meat, BootsWinged, Heart, ArmorNinja, Hourglass,
+PendantBlue, Medipack, MoneyBag): lấy từ Ninja Adventure Asset Pack (CC0).
+
+PVFX Foundry by nerijs (CC0) - https://nerijs.itch.io/pvfx-foundry
+  Skill effects in res/fx/vfx/ and web/res/fx/vfx/ (imported with tools/pvfx_import.py)

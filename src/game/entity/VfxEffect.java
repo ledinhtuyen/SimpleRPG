@@ -1,0 +1,43 @@
+package game.entity;
+
+import java.awt.AlphaComposite;
+import java.awt.Composite;
+import java.awt.Graphics2D;
+
+import game.gfx.Vfx;
+
+/** Hiệu ứng PVFX chạy một lần (sét, nổ, vòng sóng...). */
+public class VfxEffect extends Entity {
+	private final String name;
+	private final double scale;
+	private final float alpha;
+	private int t;
+
+	public VfxEffect(String name, double x, double y, double scale, float alpha) {
+		this.name = name;
+		this.x = x;
+		this.y = y;
+		this.scale = scale;
+		this.alpha = alpha;
+	}
+
+	@Override
+	public void update(World w) {
+		if (++t >= Vfx.totalTicks(name))
+			alive = false;
+	}
+
+	@Override
+	public void render(Graphics2D g, int offY) {
+		Composite oc = g.getComposite();
+		if (alpha < 1f)
+			g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
+		Vfx.draw(g, name, Math.min(Vfx.count(name) - 1, (int) (t * 1000.0 / 60 / Vfx.frameMs(name))), x, offY + y, scale, 0);
+		g.setComposite(oc);
+	}
+
+	@Override
+	public double depth() {
+		return y + 1000;
+	}
+}
