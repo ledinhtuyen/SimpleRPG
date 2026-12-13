@@ -63,13 +63,13 @@ const STARTERS = {
 const WEAPONS = ['shuriken', 'kunai', 'orbit', 'aura', 'thunder', 'boomerang', 'bomb', 'slash', 'blade', 'sword', 'fan', 'bow'];
 const MAX_PASSIVES = 5;
 /** Vũ khí phụ: chỉ 1, chọn một lần ở cấp 3. */
-const MAX_EFFECTS = 1, EFFECT_LEVELS = [3];
+const MAX_EFFECTS = 1, EFFECT_LEVELS = [3], EFFECT_MAX = 2;   // vũ khí phụ tối đa cấp 2 (chọn + 1 lần nâng)
 
 /** Chỉ số từng cấp của vũ khí. Chỉ số [1..5] là cấp thường, [6] là dạng TIẾN HOÁ. Đã tiết chế để không phá game. */
 const WSTAT = {
   blade: { dmg: [0, 26, 30, 34, 39, 45, 56], rng: [0, 150, 162, 174, 186, 200, 240], cd: [0, 84, 78, 72, 66, 60, 50] },
   sword: { dmg: [0, 17, 19, 21, 24, 27, 32], rng: [0, 160, 180, 200, 220, 240, 290], cd: [0, 45, 42, 39, 36, 33, 27] },
-  fan: { dmg: [0, 9, 11, 12, 14, 15, 18], rng: [0, 195, 210, 230, 250, 270, 310], cd: [0, 68, 64, 61, 57, 54, 46], cnt: [0, 3, 3, 5, 5, 5, 7] },
+  fan: { dmg: [0, 9, 11, 12, 14, 15, 18], rng: [0, 310, 335, 365, 400, 430, 495], cd: [0, 68, 64, 61, 57, 54, 46], cnt: [0, 3, 3, 5, 5, 5, 7] },
   bow: { dmg: [0, 23, 26, 29, 32, 36, 43], rng: [0, 420, 450, 480, 510, 540, 600], cd: [0, 62, 58, 54, 50, 46, 40], pierce: [0, 1, 1, 2, 2, 3, 5] },
   shuriken: { dmg: [0, 9, 10, 11, 12, 12, 14], cnt: [0, 1, 1, 1, 1, 2, 3], pierce: [0, 0, 0, 0, 1, 1, 2], cd: [0, 21, 20, 19, 18, 18, 16] },
   kunai:    { dmg: [0, 18, 19, 14, 16, 13, 13], cnt: [0, 1, 1, 2, 2, 3, 4], cd: [0, 52, 48, 46, 44, 42, 38] },
@@ -224,6 +224,7 @@ const Build = {
     const out = [], upgrades = [];
     for (const k of weapons) {
       const l = run.build[k], p = EVO[k].passive;
+      if (UPG[k].kind === 'effect') { if (l < EFFECT_MAX) upgrades.push(k); continue; }   // vũ khí phụ: chỉ nâng 1 lần
       if (l === 5 && run.build[p]) out.push('evo_' + k);
       if (l < 5) upgrades.push(k);
       if (l >= 4 && !run.build[p] && pass.includes(p)) {

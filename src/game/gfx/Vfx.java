@@ -51,14 +51,19 @@ public final class Vfx {
 
 	/** Vẽ khung `frame`, neo tại (x, y), phóng to `scale`, xoay `angle` radian. */
 	public static void draw(Graphics2D g, String name, int frame, double x, double y, double scale, double angle) {
+		draw(g, name, frame, x, y, scale, angle, 1);
+	}
+
+	/** Như trên, nhưng kéo giãn thêm theo chiều dọc `scaleY` lần. */
+	public static void draw(Graphics2D g, String name, int frame, double x, double y, double scale, double angle, double scaleY) {
 		int[] i = info(name);
 		BufferedImage im = frames(name)[Math.min(i[2] - 1, frame)];
 		AffineTransform old = g.getTransform();
 		g.translate(x, y);
 		if (angle != 0)
 			g.rotate(angle);
-		g.drawImage(im, (int) Math.round(-i[4] * scale), (int) Math.round(-i[5] * scale), (int) Math.round(i[0] * scale),
-				(int) Math.round(i[1] * scale), null);
+		g.drawImage(im, (int) Math.round(-i[4] * scale), (int) Math.round(-i[5] * scale * scaleY), (int) Math.round(i[0] * scale),
+				(int) Math.round(i[1] * scale * scaleY), null);
 		g.setTransform(old);
 	}
 }

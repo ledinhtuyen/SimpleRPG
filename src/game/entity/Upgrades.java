@@ -91,7 +91,7 @@ public final class Upgrades {
 	}
 
 	/** Vũ khí phụ: chỉ 1, chọn một lần ở cấp 3. */
-	public static final int MAX_EFFECTS = 1;
+	public static final int MAX_EFFECTS = 1, EFFECT_MAX = 2; // vũ khí phụ tối đa cấp 2 (chọn + 1 lần nâng)
 	public static final String[] WEAPONS = { "shuriken", "kunai", "orbit", "aura", "thunder", "boomerang", "bomb", "slash", "blade", "sword", "fan", "bow" };
 	public static final int MAX_PASSIVES = 5;
 
@@ -238,7 +238,7 @@ public final class Upgrades {
 		stat("sword", "rng", 0, 160, 180, 200, 220, 240, 290);
 		stat("sword", "cd", 0, 45, 42, 39, 36, 33, 27);
 		stat("fan", "dmg", 0, 9, 11, 12, 14, 15, 18);
-		stat("fan", "rng", 0, 195, 210, 230, 250, 270, 310);
+		stat("fan", "rng", 0, 310, 335, 365, 400, 430, 495);
 		stat("fan", "cd", 0, 68, 64, 61, 57, 54, 46);
 		stat("fan", "cnt", 0, 3, 3, 5, 5, 5, 7);
 		stat("bow", "dmg", 0, 23, 26, 29, 32, 36, 43);
@@ -545,6 +545,11 @@ public final class Upgrades {
 		for (String k : weapons) {
 			int l = lv(run, k);
 			String p = EVOS.get(k).passive;
+			if (ALL.get(k).kind == Kind.EFFECT) { // vũ khí phụ: chỉ nâng 1 lần
+				if (l < EFFECT_MAX)
+					upgrades.add(k);
+				continue;
+			}
 			if (l == 5 && lv(run, p) > 0)
 				out.add("evo_" + k);
 			if (l < 5)

@@ -46,20 +46,21 @@ function vfxFrames(name) {
   return Assets.cached('vfx_' + name, () => Assets.frames(Assets.img('fx/vfx/' + name + '.png'), VFX[name].w, VFX[name].h, 0, VFX[name].n, 1));
 }
 /** Vẽ khung `frame` của hiệu ứng `name`, neo tại (x,y), có thể phóng to và xoay. */
-function drawVfx(g, name, frame, x, y, scale, angle) {
+function drawVfx(g, name, frame, x, y, scale, angle, sy) {
   const v = VFX[name], fr = vfxFrames(name)[Math.min(v.n - 1, frame)];
   g.save(); g.translate(x, y);
   if (angle) g.rotate(angle);
-  g.drawImage(fr, -v.px * scale, -v.py * scale, v.w * scale, v.h * scale);
+  const syy = scale * (sy || 1);
+  g.drawImage(fr, -v.px * scale, -v.py * syy, v.w * scale, v.h * syy);
   g.restore();
 }
 /** Hiệu ứng chạy một lần (sét, nổ, vòng sóng...). */
 class VfxEffect extends Entity {
-  constructor(name, x, y, scale, alpha, angle) { super(); this.name = name; this.x = x; this.y = y; this.scale = scale || 1; this.alpha = alpha == null ? 1 : alpha; this.angle = angle || 0; this.t = 0; }
+  constructor(name, x, y, scale, alpha, angle, sy) { super(); this.sy = sy || 1; this.name = name; this.x = x; this.y = y; this.scale = scale || 1; this.alpha = alpha == null ? 1 : alpha; this.angle = angle || 0; this.t = 0; }
   update() { this.t++; if (this.t * 16.667 >= VFX[this.name].ms * VFX[this.name].n) this.alive = false; }
   render(g, offY) {
     g.save(); g.globalAlpha = this.alpha;
-    drawVfx(g, this.name, Math.floor(this.t * 16.667 / VFX[this.name].ms), this.x, offY + this.y, this.scale, this.angle);
+    drawVfx(g, this.name, Math.floor(this.t * 16.667 / VFX[this.name].ms), this.x, offY + this.y, this.scale, this.angle, this.sy);
     g.restore();
   }
   depth() { return this.y + 1000; }
@@ -1054,7 +1055,7 @@ class Player extends Entity {
         w.projectiles.push(p);
       };
       if (k === 'blade') {
-        w.vfx('spin_slash', this.x, this.y + 6, range / 40 * (lv === EVO_LEVEL ? 1.15 : 1), 0.95);   // vòng chém: bán kính vệt = tầm đánh
+        w.vfx('spin_slash', this.x, this.y + 6, range / 40 * (lv === EVO_LEVEL ? 1.15 : 1), 0.95, 0, 40 / 21.5);   // vòng chém tròn: kéo dọc để vòng elip thành hình tròn, bán kính = tầm đánh
         for (const m of this.targets(w, range)) w.hit(m, damage, m.x - this.x, m.y - this.y, false);
       } else if (k === 'fan') {
         const half = Math.floor(t.cnt[lv] / 2);

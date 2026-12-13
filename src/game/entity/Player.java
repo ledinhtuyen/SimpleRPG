@@ -257,7 +257,7 @@ public class Player extends Entity {
 			int damage = (int) Math.round(Upgrades.ws(k, "dmg", lv) * st.dmg);
 			double angle = Math.atan2(target.y - y, target.x - x);
 			if ("blade".equals(k)) {
-				w.vfx("spin_slash", x, y + 6, range / 40 * (lv == Upgrades.EVO_LEVEL ? 1.15 : 1), 0.95f); // vòng chém: bán kính vệt = tầm đánh
+				w.fx.add(new VfxEffect("spin_slash", x, y + 6, range / 40 * (lv == Upgrades.EVO_LEVEL ? 1.15 : 1), 0.95f, 0).stretchY(40 / 21.5)); // vòng chém tròn: bán kính = tầm đánh
 				for (Mob m : targets(w, range))
 					w.hit(m, damage, (int) (m.x - x), (int) (m.y - y), false);
 			} else if ("fan".equals(k)) {

@@ -13,7 +13,7 @@ const VFX = {
   sanctuary: { w: 132, h: 114, n: 40, ms: 60, px: 66, py: 80, loop: true },
   ring: { w: 120, h: 52, n: 16, ms: 70, px: 60, py: 30, loop: false },
   nova: { w: 128, h: 108, n: 25, ms: 70, px: 64, py: 48, loop: false },
-  spin_slash: { w: 120, h: 72, n: 14, ms: 60, px: 60, py: 34, loop: false },
+  spin_slash: { w: 120, h: 72, n: 14, ms: 60, px: 62, py: 38, loop: false },
   thrust: { w: 72, h: 32, n: 10, ms: 60, px: 12, py: 16, loop: false },
   wave: { w: 84, h: 64, n: 14, ms: 60, px: 14, py: 32, loop: false },
 };
