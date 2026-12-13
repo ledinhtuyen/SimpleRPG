@@ -786,7 +786,7 @@ class RedSamurai extends Mob {
       case 'CHASE':
         if (Math.abs(dx) > 8) this.facing = dx < 0 ? -1 : 1;
         { const nav = w.pathDir(this); this.moveBy(w, (nav ? nav.x : ux) * spd, (nav ? nav.y : uy) * spd); }
-        if (--this.timer <= 0) this.pickAttack(dist);
+        if (--this.timer <= 0) this.pickAttack(dist, w);
         break;
       case 'SLASH_WIND':
         if (--this.timer <= 0) this.enter('SLASH', 20);
@@ -874,7 +874,7 @@ class RedSamurai extends Mob {
     }
   }
 
-  pickAttack(dist) {
+  pickAttack(dist, w) {
     this.attacks++;
     Audio_.play('alert');
     if (this.enraged() && this.attacks % 3 === 0) this.enter('RING', 50);
