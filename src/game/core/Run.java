@@ -25,6 +25,7 @@ public class Run {
 	public int mainDamage, sideDamage, totalDamage, taken, healed, dashes, elites, loops;
 	public String cause = "";
 	public final int[] times = new int[7];
+	public int shield, shieldTicks, guardCd;
 	public int rerolls = 3;
 	public boolean reviveUsed = false;
 	/** Cổng ra của ải vừa tạo (-1: chưa có): ải sau đặt cổng vào ở tường đối diện. */

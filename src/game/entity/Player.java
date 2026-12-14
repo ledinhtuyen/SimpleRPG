@@ -47,6 +47,9 @@ public class Player extends Entity {
 	private double walkDist;
 	private boolean stepping;
 	private int dashTicks;
+	private final java.util.Set<Mob> voltHits = new java.util.HashSet<Mob>();
+	private double rage;
+	private boolean volt;
 	private double dashX, dashY;
 	private int shootCd;
 	private int hazardCd;
@@ -95,6 +98,12 @@ public class Player extends Entity {
 		tick++;
 		Upgrades.Stats st = w.stats;
 		maxHp = st.maxHp;
+		if (w.run.guardCd > 0) w.run.guardCd--;
+		if (w.run.shieldTicks > 0 && --w.run.shieldTicks == 0) w.run.shield = 0;
+		checkGuard(w);
+		volt = st.volt > 0;
+		rage = st.rage * (1 - (double) hp / maxHp);
+		st.cd /= 1 + rage / 100;
 		Input in = Game.get().input;
 		if (invuln > 0)
 			invuln--;
@@ -145,6 +154,7 @@ public class Player extends Entity {
 			double[] d = moving ? new double[] { ix, iy } : dirVector(facing);
 			dashX = d[0];
 			dashY = d[1];
+			voltHits.clear();
 			w.run.dashes++;
 			dashTicks = DASH_TICKS;
 			dashCd = (int) Math.round(DASH_COOLDOWN * st.dashCd);
@@ -156,6 +166,16 @@ public class Player extends Entity {
 		if (dashTicks > 0) {
 			dashTicks--;
 			step(w, dashX * DASH_SPEED, dashY * DASH_SPEED);
+			if (volt) {
+				if (dashTicks % 2 == 0) w.vfx("hit_spark", x, y, 0.55, 0.8f);
+				for (int index = 0; index < w.mobs.size(); index++) {
+					Mob m = w.mobs.get(index);
+					if (!m.targetable() || voltHits.contains(m)) continue;
+					if (Math.hypot(m.x - x, m.y - y) > 16 + Math.max(m.hw, m.hh)) continue;
+					voltHits.add(m);
+					m.damage(w, st.volt, dashX, dashY, false);
+				}
+			}
 			if (dashTicks % 3 == 0)
 				w.effect(Effect.Kind.SMOKE, x, y + 6);
 		} else {
@@ -478,6 +498,16 @@ public class Player extends Entity {
 		Audio.play("throw");
 	}
 
+	private void checkGuard(World w) {
+		Run r = w.run;
+		if (w.stats.guard == 0 || r.guardCd > 0 || hp <= 0 || hp >= maxHp * 0.35) return;
+		r.shield = w.stats.guard;
+		r.shieldTicks = 300;
+		r.guardCd = 1800;
+		w.vfx("ring", x, y, 1, 0.9f);
+		w.text(x, y - 34, "Bất Khuất!", Color.CYAN);
+	}
+
 	/** Nhận sát thương. Trả về true nếu thật sự bị trúng (không đang bất tử). */
 	public boolean hurt(World w, int dmg, double fromX, double fromY) {
 		return hurt(w, dmg, fromX, fromY, "Quái áp sát");
@@ -487,8 +517,12 @@ public class Player extends Entity {
 		if (dead || invuln > 0)
 			return false;
 		dmg = Math.max(1, dmg - w.stats.armor);
+		int absorbed = Math.min(w.run.shield, dmg);
+		w.run.shield -= absorbed;
+		dmg -= absorbed;
 		w.run.taken += Math.min(hp, dmg);
 		hp -= dmg;
+		checkGuard(w);
 		invuln = INVULN_TICKS;
 		double d = Math.hypot(x - fromX, y - fromY);
 		if (d > 0.5) {
@@ -496,7 +530,7 @@ public class Player extends Entity {
 			ky = (y - fromY) / d * 3.5;
 		}
 		w.shake = 10;
-		w.text(x, y - 18, "-" + dmg, new Color(255, 90, 90));
+		w.text(x, y - 18, dmg > 0 ? "-" + dmg : "Chặn!", dmg > 0 ? new Color(255, 90, 90) : Color.CYAN);
 		Audio.play("player_hurt");
 		int th = w.stats.thorns;
 		if (th > 0) {
@@ -579,6 +613,20 @@ public class Player extends Entity {
 		if (dead) {
 			g.drawImage(dead_img, dx, dy + 8, null);
 			return;
+		}
+		if (rage > 0) {
+			int radius = 22 + (int) (Math.sin(tick / 5.0) * 2);
+			g.setColor(new Color(255, 40, 20, (int) Math.min(140, rage * 3.4)));
+			g.fillOval((int) x - radius, offY + (int) y - radius, radius * 2, radius * 2);
+		}
+		if (dashTicks > 0 && volt) {
+			Graphics2D bolt = (Graphics2D) g.create();
+			bolt.translate(x, offY + y);
+			bolt.rotate(Math.atan2(dashY, dashX));
+			bolt.setStroke(new java.awt.BasicStroke(3));
+			bolt.setColor(Color.CYAN);
+			bolt.drawPolyline(new int[] {0, -24, -19, -48}, new int[] {0, -5, 4, 0}, 4);
+			bolt.dispose();
 		}
 		boolean blinkOff = invuln > 0 && dashTicks <= 0 && (invuln / 4) % 2 == 0; // nhấp nháy khi vừa bị đánh
 		if (!blinkOff) {

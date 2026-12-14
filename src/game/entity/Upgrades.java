@@ -54,6 +54,7 @@ public final class Upgrades {
 
 	/** Chỉ số tổng hợp từ nội tại + lõi. */
 	public static final class Stats {
+		public int rage, burst, volt, guard;
 		public double dmg = 1, cd = 1, speed = 1, magnet = 80, area = 1, crit = 0, xp = 1, vamp = 0, revive = 0, dashCd = 1;
 		public int maxHp = Run.MAX_HP, armor, regenEvery, thorns;
 	}
@@ -319,17 +320,17 @@ public final class Upgrades {
 	static {
 		core("hp", "Thân Thép", "items/up/Heart.png", "+{v} máu tối đa.", 20, 32, 48);
 		core("atk", "Lưỡi Sắc", "items/up/Meat.png", "+{v}% sát thương của vũ khí.", 8, 14, 22);
-		core("swift", "Thần Tốc", "items/up/BootsWinged.png", "+{v}% tốc độ chạy.", 8, 13, 20);
+		core("rage", "Cuồng Chiến", "items/up/BladeIcon.png", "Máu càng thấp, tốc đánh càng tăng (tối đa {v}%).", 20, 35, 50);
 		core("time", "Dòng Thời Gian", "items/up/Hourglass.png", "Vũ khí hồi chiêu nhanh hơn {v}%.", 7, 12, 18);
 		core("armor", "Da Đá", "items/up/ArmorNinja.png", "Giảm {v} sát thương mỗi đòn nhận vào.", 1, 2, 3);
 		core("crit", "Mắt Sát Thủ", "items/up/Kunai.png", "+{v}% chí mạng (sát thương x1,8).", 10, 17.5, 27.5);
 		core("vamp", "Khát Máu", "items/LifePot.png", "Hạ gục quái có {v}% hồi 2 máu.", 15, 25, 40);
 		core("revive", "Thiên Thần Hộ Mệnh", "items/Heart.png", "Hồi sinh 1 lần khi chết, với {v}% máu.", 18, 28, 42);
-		core("wisdom", "Trí Tuệ", "items/up/MoneyBag.png", "+{v}% kinh nghiệm nhận được.", 12, 21, 32);
+		core("burst", "Bùng Nổ", "items/GemRed.png", "Hạ quái có {v}% nổ, gây 20 sát thương trong 90 px.", 15, 25, 40);
 		core("thorns", "Gai Phản Đòn", "items/up/BookFire.png", "Khi bị đánh, gây {v} sát thương lên quái quanh bạn.", 12, 22, 36);
-		core("dash", "Bước Chớp", "items/up/ScrollThunder.png", "Hồi chiêu lướt nhanh hơn {v}%.", 15, 25, 35);
+		core("volt", "Lướt Sét", "items/up/ScrollThunder.png", "Lướt gây {v} sát thương mỗi mục tiêu một lần.", 15, 25, 40);
 		core("reach", "Tầm Xa", "items/up/Sun.png", "+{v}% tầm / vùng đánh của vũ khí.", 8, 13, 20);
-		core("mend", "Sinh Lực", "items/up/Medipack.png", "Hồi 1 máu mỗi {v} giây.", 5, 3, 2);
+		core("guard", "Bất Khuất", "items/up/PendantBlue.png", "Dưới 35% máu nhận {v} khiên trong 5 giây, hồi 30 giây.", 20, 35, 50);
 	}
 
 	/** Giá trị ngắn của nội tại theo cấp l (dùng cho thẻ và sổ tay). */
@@ -445,22 +446,26 @@ public final class Upgrades {
 		Profile profile = STARTERS.get(run.weapon);
 		s.dmg = (run.skin == 3 ? 0.1 : 0) + 1 + 0.06 * lv(run, "might") + coreV(run, "atk") / 100;
 		s.cd = Math.max(0.45, 1 - profile.haste / 100.0 - 0.05 * lv(run, "tome") - coreV(run, "time") / 100);
-		s.speed = (run.skin == 4 ? 0.1 : 0) + 1 + profile.speed / 100.0 + 0.05 * lv(run, "speed") + coreV(run, "swift") / 100;
+		s.speed = (run.skin == 4 ? 0.1 : 0) + 1 + profile.speed / 100.0 + 0.05 * lv(run, "speed");
 		s.maxHp = profile.hp + 12 * lv(run, "heart") + (int) coreV(run, "hp");
 		s.armor = lv(run, "armor") + (int) coreV(run, "armor");
 		if (lv(run, "heart") > 0 && lv(run, "armor") > 0) s.armor += 1;
 		s.magnet = 80 * (1 + 0.25 * lv(run, "magnet"));
 		int r = lv(run, "regen");
-		int rg = r > 0 ? Math.max(110, 360 - 50 * r) : 0, mend = coreV(run, "mend") > 0 ? (int) (coreV(run, "mend") * 60) : 0;
-		s.regenEvery = rg > 0 && mend > 0 ? (int) Math.round((double) rg * mend / (rg + mend)) : Math.max(rg, mend);
+		int rg = r > 0 ? Math.max(110, 360 - 50 * r) : 0;
+		s.regenEvery = rg;
+		s.rage = (int) coreV(run, "rage");
+		s.burst = (int) coreV(run, "burst");
+		s.volt = (int) coreV(run, "volt");
+		s.guard = (int) coreV(run, "guard");
 		s.area = 1 + profile.area / 100.0 + 0.08 * lv(run, "area") + coreV(run, "reach") / 100;
 		s.crit = (run.skin == 2 ? 0.08 : 0) + profile.crit / 100.0 + 0.05 * lv(run, "crit") + coreV(run, "crit") / 100;
 		if (lv(run, "might") > 0 && lv(run, "crit") > 0) s.crit += 0.05;
-		s.xp = (run.skin == 0 ? 0.1 : 0) + 1 + 0.08 * lv(run, "growth") + coreV(run, "wisdom") / 100;
+		s.xp = (run.skin == 0 ? 0.1 : 0) + 1 + 0.08 * lv(run, "growth");
 		s.vamp = 0.05 * lv(run, "drain") + coreV(run, "vamp") / 100;
 		s.revive = coreV(run, "revive") / 100;
 		s.thorns = (int) coreV(run, "thorns");
-		s.dashCd = (run.skin == 1 ? -0.15 : 0) + 1 - 0.06 * lv(run, "agility") - coreV(run, "dash") / 100;
+		s.dashCd = (run.skin == 1 ? -0.15 : 0) + 1 - 0.06 * lv(run, "agility");
 		if (lv(run, "speed") > 0 && lv(run, "agility") > 0) s.dashCd -= 0.10;
 		return s;
 	}
