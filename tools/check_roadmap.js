@@ -54,6 +54,28 @@ const { chromium } = require('playwright');
       Game.screen.render(Game.ctx);
     });
     if (process.env.SCREENSHOTS) await page.screenshot({path: 'docs/screenshots/report.png'});
+    await page.evaluate(() => {
+      const r = Game.screen.run;
+      r.stage = 6;
+      Game.setScreen(new EndScreen(r, true));
+      Game.screen.tick = 32;
+      Game.input.pending.add('KeyV'); Game.input.poll(); Game.screen.update();
+      if (!r.endless || r.stage !== 0 || r.loops !== 1 || !(Game.screen instanceof PlayScreen)) throw Error('continue');
+      r.stage = 6; Game.screen.nextStage();
+      if (r.stage !== 0 || r.loops !== 2 || r.build.thunder !== 2) throw Error('loop');
+    });
+    await page.reload();
+    await page.waitForFunction(() => Game.screen?.ready, null, {polling: 100});
+    await page.evaluate(() => {
+      if (!(Medals.bits & 4)) throw Error('unlock');
+      Game.setScreen(new MenuScreen());
+      Game.screen.render(Game.ctx);
+    });
+    if (process.env.SCREENSHOTS) await page.screenshot({path: 'docs/screenshots/menu.png'});
+    await page.evaluate(() => {
+      Game.input.pending.add('KeyV'); Game.input.poll(); Game.screen.update();
+      if (!(Game.screen instanceof WeaponScreen) || !Game.endless) throw Error('menu');
+    });
     if (errors.length) throw Error(errors.join('; '));
     console.log('OK: ninja, tinh anh, rương, sát thương, cửa hàng, tổng kết');
   } finally {

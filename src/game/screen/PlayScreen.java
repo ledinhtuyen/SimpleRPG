@@ -80,11 +80,11 @@ public class PlayScreen extends Screen {
 		def = Stages.get(run.stage);
 		// cổng vào của ải này ở tường đối diện cổng ra của ải trước
 		int[] prev = run.exitSide >= 0 ? new int[] { run.exitSide, run.exitA } : null;
-		Level lv = LevelGenerator.generate(def.theme, run.seed + run.stage * 7919L + 13, Stages.hasArena(run.stage), prev);
+		Level lv = LevelGenerator.generate(def.theme, run.seed + run.loops * 104729 + run.stage * 7919L + 13, Stages.hasArena(run.stage), prev);
 		run.exitSide = lv.exit.side;
 		run.exitA = lv.exit.a;
 		world = new World(lv, run);
-		if (run.stage > 0) {
+		if (run.stage > 0 || run.loops > 0) {
 			int restored = Math.min(30, Upgrades.stats(run).maxHp - run.hp);
 			run.hp += restored;
 			run.healed += restored;
@@ -200,7 +200,7 @@ public class PlayScreen extends Screen {
 		case FADEOUT:
 			fade = Math.min(60, stateTicks * 2);
 			if (stateTicks >= 30 && choices == null) {
-				if (run.stage == Stages.COUNT - 1) nextStage();
+				if (!run.endless && run.stage == Stages.COUNT - 1) nextStage();
 				else shop = new Shop(world);
 			}
 			break;
@@ -527,7 +527,7 @@ public class PlayScreen extends Screen {
 				EnemyType t = world.rnd.nextDouble() < 0.75 ? packType : def.roster[world.rnd.nextInt(def.roster.length)];
 				Enemy e = new Enemy(t, c[0], c[1]);
 				e.hunt = true;
-				e.applyStage(run.stage);
+				e.applyStage(run.stage + 7 * run.loops);
 				if (run.stage >= 1 && left == count - 1) e.promote(1 + (run.stage + wave - 1) % 5);
 				e.spawnTimer = 36 + pack * 150; // các đàn kéo tới lần lượt, cách nhau 2,5 giây
 				world.mobs.add(e);
@@ -537,6 +537,7 @@ public class PlayScreen extends Screen {
 		if (last && def.boss != Stages.Boss.NONE) {
 			double bx = world.level.arenaC * Level.T, by = world.level.arenaR * Level.T;
 			Mob boss = def.boss == Stages.Boss.GIANT_SLIME ? new GiantSlime(bx, by) : new RedSamurai(bx, by);
+			boss.hp = boss.maxHp = (int) Math.round(boss.hp * (1 + run.loops * 0.5));
 			world.mobs.add(boss);
 			world.effect(Effect.Kind.SMOKE, bx, by);
 			world.shake = 20;
@@ -569,10 +570,12 @@ public class PlayScreen extends Screen {
 	private void nextStage() {
 		run.hp = world.player.hp;
 		if (run.stage >= Stages.COUNT - 1) {
-			Game.get().setScreen(new EndScreen(run, true));
-			return;
-		}
-		run.stage++;
+			if (!run.endless) {
+				Game.get().setScreen(new EndScreen(run, true));
+				return;
+			}
+			run.nextLoop();
+		} else run.stage++;
 		buildStage();
 	}
 
@@ -628,7 +631,7 @@ public class PlayScreen extends Screen {
 		}
 
 		int cx = Config.W / 2 + 20;
-		Ui.centered(g, "Ải " + (run.stage + 1) + "/" + Stages.COUNT + " · " + def.name, cx, 30,
+		Ui.centered(g, (run.endless ? "∞ " + (run.loops + 1) + " · " : "") + "Ải " + (run.stage + 1) + "/" + Stages.COUNT + " · " + def.name, cx, 30,
 				Assets.ui(Font.BOLD, 22), Color.WHITE);
 		String w = wave < 0 ? "Chuẩn bị..." : "Đợt " + (wave + 1) + "/" + def.waves.length;
 		String left = state == State.CLEARED ? "Đã dọn sạch!" : "Quái còn: " + world.liveMobs();

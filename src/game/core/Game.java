@@ -29,6 +29,7 @@ public class Game implements Runnable {
 	private volatile boolean running = true;
 
 	/** Kỹ năng/ninja đang chọn ở menu (chỉ số trong Assets.SKINS). */
+	public boolean endless;
 	public int skin = 0;
 	public int bestScore = 0;
 

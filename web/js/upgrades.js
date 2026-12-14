@@ -266,7 +266,7 @@ const Build = {
     if (UPG[k].kind === 'evo') {
       const base = UPG[k].base;
       if (run.build[base] !== UPG[base].max || !run.build[EVO[base].passive]) return;
-      run.build[base] = EVO_LEVEL;
+      run.build[base] = EVO_LEVEL; Medals.earn(2);
       player.heal(w, 30, true);
       w.vfx('nova', player.x, player.y, 1.4, 0.85);
       w.text(player.x, player.y - 34, 'TIẾN HOÁ!', 'rgb(255,140,255)');

@@ -73,7 +73,9 @@ public class WeaponScreen extends Screen {
 			pick = sel;
 		if (pick >= 0 && tick > 5) {
 			Audio.play("accept");
-			Game.get().setScreen(new PlayScreen(new Run(skin, weapons[pick])));
+			Run run = new Run(skin, weapons[pick]);
+			run.endless = Game.get().endless;
+			Game.get().setScreen(new PlayScreen(run));
 		}
 	}
 

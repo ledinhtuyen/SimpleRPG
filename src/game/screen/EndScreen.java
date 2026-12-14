@@ -35,6 +35,7 @@ public class EndScreen extends Screen {
 	@Override
 	public void onEnter() {
 		backdrop = LevelGenerator.generate(Stages.get(win ? Stages.COUNT - 1 : Math.min(run.stage, Stages.COUNT - 1)).theme, 99L, false).image;
+		if (win) game.core.Medals.earn(game.core.Medals.VICTORY);
 		Game g = Game.get();
 		if (run.score > g.bestScore) {
 			g.bestScore = run.score;
@@ -48,6 +49,13 @@ public class EndScreen extends Screen {
 	public void update() {
 		tick++;
 		Input in = Game.get().input;
+		if (tick > 30 && win && (in.wasPressed(KeyEvent.VK_V) ||
+				(in.mouseClicked && new java.awt.Rectangle(480, 631, 320, 54).contains(in.mouseX, in.mouseY)))) {
+			run.nextLoop();
+			Game.get().endless = true;
+			Game.get().setScreen(new PlayScreen(run));
+			return;
+		}
 		if (tick > 30 && (in.confirmPressed() || in.wasPressed(KeyEvent.VK_R)))
 			Game.get().setScreen(new StoryScreen(run.skin));
 		else if (tick > 30 && in.pausePressed())
@@ -106,6 +114,12 @@ public class EndScreen extends Screen {
 			if (run.times[i] > 0) times.add(String.format("Ải %d  %d:%02d", i + 1, s / 60, s % 60));
 		}
 		Ui.centered(g, String.join("    ·    ", times), cx, 510, Assets.ui(Font.BOLD, 17), Color.WHITE);
+		if (win) {
+			Ui.panel(g, 480, 631, 320, 54);
+			Ui.centered(g, "Tiếp tục vô tận (V)", cx, 666, Assets.ui(Font.BOLD, 21), Ui.GOLD);
+		}
+		if (run.endless)
+			Ui.centered(g, "Vô tận · Vòng " + (run.loops + 1) + " · Thời gian cộng dồn", cx, 540, Assets.ui(Font.BOLD, 16), Ui.GOLD);
 		if ((tick / 30) % 2 == 0 || tick < 30)
 			Ui.centered(g, "Enter / R - Chơi lại        Esc - Về menu", cx, 590, Assets.ui(Font.BOLD, 24), Color.WHITE);
 	}

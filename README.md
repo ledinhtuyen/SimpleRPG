@@ -19,3 +19,36 @@ Mỗi cặp kích hoạt một lần khi có cả hai nội tại, không cần 
 | Sức Mạnh + Bạo Kích | +5 điểm phần trăm chí mạng |
 | Giáp Ninja + Tim Bền | Giảm 1 sát thương mỗi đòn |
 | Giày Gió + Linh Hoạt | Giảm 10% thời gian hồi lướt cơ bản |
+
+## Ninja và lõi
+
+Dùng A/D hoặc hai mũi tên ở menu để đổi ninja. Lá Xanh nhận thêm 10% EXP, Lam Thủy giảm 15% hồi lướt, Hắc Ảnh thêm 8 điểm phần trăm chí mạng, Hỏa Long thêm 10% sát thương và Thanh Phong thêm 10% tốc độ chạy.
+
+Chọn lõi ở các cấp 4, 9, 15 và 22. Mỗi lượt có ba thẻ cùng phẩm cấp. Bốn lõi mới có thể thử ở `/?demo=cores` trên Web. Nhấn **T** để chọn lại. Chế độ thử không lưu điểm hoặc thành tựu.
+
+| Lõi | Hiệu ứng | Bạc / Vàng / Kim cương |
+|---|---|---|
+| Lướt Sét | Gây sát thương một lần mỗi mục tiêu trong một lần lướt | 15 / 25 / 40 |
+| Bùng Nổ | Xác suất hạ quái gây nổ 20 sát thương trong bán kính 90 px, không nổ dây chuyền | 15% / 25% / 40% |
+| Cuồng Chiến | Tăng tốc đánh theo lượng máu đã mất | Tối đa 20% / 35% / 50% |
+| Bất Khuất | Dưới 35% máu nhận khiên trong 5 giây, hồi sau 30 giây | 20 / 35 / 50 |
+
+## Tinh anh và trạm nghỉ
+
+Từ ải 2, mỗi đợt có một tinh anh. Cuồng Nộ tăng tốc khi yếu máu, Băng Giá làm chậm, Hộ Vệ tạo khiên, Hư Không dịch chuyển và Sinh Trưởng hồi máu. Rương của tinh anh chứa 12 vàng và hồi tối đa 15 máu.
+
+Giữa các ải, bấm phím **1–5** hoặc chọn từng món ở trạm. Mỗi món mua được một lần mỗi trạm. Nhấn **Enter** để đi tiếp. Vàng dư giữ đến hết ván.
+
+| Món | Giá | Tác dụng |
+|---|---:|---|
+| Cơm nắm | 15 | Hồi 25% máu tối đa |
+| Đổi vận | 20 | Thêm một lượt đổi thẻ |
+| Ngọc kinh nghiệm | 25 | Nhận 20 EXP cơ bản |
+| Tu luyện | 40 | Nâng một nội tại ngẫu nhiên đang có và chưa tối đa |
+| Bí kíp | 60 | Nhận một lượt chọn thẻ |
+
+## Thành tựu và Vô tận
+
+Hạ tinh anh, tiến hóa vũ khí và vượt 7 ải để đạt ba thành tựu. Chiến thắng ải 7 mở **Vô tận**. Nhấn **V** ở màn chiến thắng để giữ trang bị và sang vòng mới, hoặc chọn **Vô tận** từ menu để bắt đầu ván mới. Mỗi vòng đổi bản đồ, tăng sức mạnh của quái và máu trùm. Thời gian từng ải được cộng dồn qua các vòng.
+
+Thành tựu được lưu tại máy chơi trong `medals.dat` trên Java và bộ nhớ cục bộ của trình duyệt trên Web. Không lưu giữa ván.

@@ -10,6 +10,7 @@ import game.audio.Audio;
 import game.core.Config;
 import game.core.Game;
 import game.core.Input;
+import game.core.Medals;
 import game.gfx.Assets;
 import game.world.LevelGenerator;
 import game.world.Stages;
@@ -50,6 +51,12 @@ public class MenuScreen extends Screen {
 			}
 			return;
 		}
+		if (Medals.has(Medals.VICTORY) && (in.wasPressed(KeyEvent.VK_V) ||
+				(in.mouseClicked && new java.awt.Rectangle(912, 438, 272, 54).contains(in.mouseX, in.mouseY)))) {
+			Game.get().endless = true;
+			Game.get().setScreen(new WeaponScreen(Game.get().skin));
+			return;
+		}
 		if (in.wasPressed(KeyEvent.VK_UP) || in.wasPressed(KeyEvent.VK_W)) {
 			sel = (sel + ITEMS.length - 1) % ITEMS.length;
 			Audio.play("move");
@@ -85,8 +92,10 @@ public class MenuScreen extends Screen {
 	private void choose(int i) {
 		Audio.play("accept");
 		Game game = Game.get();
-		if (i == 0)
+		if (i == 0) {
+			game.endless = false;
 			game.setScreen(new StoryScreen(game.skin));
+		}
 		else if (i == 1)
 			codex = new Codex(null);
 		else if (i == 2)
@@ -113,6 +122,17 @@ public class MenuScreen extends Screen {
 			Ui.centered(g, (on ? "▶ " : "") + ITEMS[i], cx, itemY(i), Assets.ui(Font.BOLD, on ? 34 : 30),
 					on ? Ui.GOLD : new Color(220, 220, 230));
 		}
+		Ui.panel(g, 890, 227, 316, 288);
+		Ui.centered(g, "THÀNH TỰU", 1048, 271, Assets.ui(Font.BOLD, 23), Ui.GOLD);
+		String[] labels = {"Hạ quái tinh anh", "Tiến hoá vũ khí", "Vượt 7 ải"};
+		for (int i = 0; i < labels.length; i++) {
+			boolean done = Medals.has(1 << i);
+			Ui.shadowText(g, (done ? "★  " : "○  ") + labels[i], 930, 318 + 40 * i, Assets.ui(Font.BOLD, 19),
+					done ? new Color(0x89f4ce) : Color.LIGHT_GRAY);
+		}
+		if (Medals.has(Medals.VICTORY)) Ui.panel(g, 912, 438, 272, 54);
+		Ui.centered(g, Medals.has(Medals.VICTORY) ? "Vô tận (V)" : "Vượt 7 ải để mở Vô tận", 1048, 471,
+				Assets.ui(Font.BOLD, 17), Ui.GOLD);
 		Ui.centered(g, "Điểm cao nhất: " + Game.get().bestScore, cx, 640, Assets.ui(Font.BOLD, 20),
 				new Color(255, 230, 150));
 		Ui.centered(g, "W/S chọn · A/D đổi ninja · Enter xác nhận · M tắt/bật tiếng", cx, 690, Assets.ui(Font.PLAIN, 16),
@@ -133,8 +153,8 @@ public class MenuScreen extends Screen {
 				"Mỗi cấp được chọn 1 trong 3 KỸ NĂNG: nâng vũ khí chính, phụ hoặc chỉ số.",
 				"Tới cấp 4 / 9 / 15 / 22 chọn LÕI (Bạc / Vàng / Kim cương).",
 				"Tiến hoá cần nội tại ghép và vũ khí chính cấp 5 hoặc phụ cấp 2.",
-				"Diệt khoảng 70% quái để mở cổng; mũi tên vàng chỉ đường ra.",
-				"Quái rất đông và khó chịu: nổ liều, dịch chuyển, tự chữa lành, bắn làm chậm..." };
+				"Hạ đủ quái và trùm để mở cổng. Theo mũi tên vàng để đi tiếp.",
+				"Hạ tinh anh để nhặt rương. Mua đồ giữa các ải bằng vàng." };
 		int ly = y + 110;
 		for (String s : lines) {
 			Ui.centered(g, s, Config.W / 2, ly, Assets.ui(Font.PLAIN, 21), Color.WHITE);

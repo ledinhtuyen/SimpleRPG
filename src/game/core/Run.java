@@ -22,6 +22,15 @@ public class Run {
 	public int level = 1;
 	/** Số lần lên cấp chưa chọn kỹ năng; số lần chọn lõi đang chờ; số lõi đã chọn. */
 	public int pending = 0, pendingCore = 0, corePicked = 0;
+	public boolean endless;
+
+	public void nextLoop() {
+		endless = true;
+		loops++;
+		stage = 0;
+		exitSide = -1;
+	}
+
 	public int mainDamage, sideDamage, totalDamage, taken, healed, dashes, elites, loops;
 	public String cause = "";
 	public final int[] times = new int[7];

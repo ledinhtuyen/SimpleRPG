@@ -56,7 +56,7 @@ public class GiantSlime extends Mob {
 		t++;
 		if (flash > 0)
 			flash--;
-		applyKnockback(w);
+		if (state != 1) applyKnockback(w);
 		Player p = w.player;
 
 		if (!spawned66 && hp <= maxHp * 0.66) {
@@ -97,13 +97,26 @@ public class GiantSlime extends Mob {
 				double reach = Math.min(d, enraged() ? 300 : 240);
 				tx = dx / d * reach;
 				ty = dy / d * reach;
+				// Chỉ đáp xuống vùng đủ chỗ. Khi bị ngăn bởi tường, ưu tiên phía người chơi.
+				if (blockedAt(w, x + tx, y + ty) || !w.lineClear(x, y, p.x, p.y, 0)) {
+					double best = Double.POSITIVE_INFINITY;
+					tx = ty = 0;
+					for (int i = -10; i <= 10; i++) for (int k = -10; k <= 10; k++) {
+						double nx = p.x + 16 * i, ny = p.y + 16 * k;
+						double distance = Math.hypot(nx - x, ny - y);
+						if (distance > Math.max(480, d) || blockedAt(w, nx, ny) || w.flowDist(nx, ny) < 0) continue;
+						double cost = Math.hypot(nx - p.x, ny - p.y) + (w.lineClear(nx, ny, p.x, p.y, 0) ? 0 : 200);
+						if (cost < best) { best = cost; tx = nx - x; ty = ny - y; }
+					}
+				}
 				stepX = tx / (AIR_TO - AIR_FROM);
 				stepY = ty / (AIR_TO - AIR_FROM);
 				Audio.play("bounce");
 			}
 		} else {
 			if (t >= AIR_FROM && t < AIR_TO) {
-				moveBy(w, stepX, stepY);
+				x += stepX;
+				y += stepY;
 				lift = Math.sin((t - AIR_FROM) / (double) (AIR_TO - AIR_FROM) * Math.PI) * 34;
 			} else {
 				lift = 0;

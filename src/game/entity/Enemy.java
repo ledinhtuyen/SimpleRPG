@@ -42,7 +42,7 @@ public class Enemy extends Mob {
 	/** Quái con tách từ slime / hệ số máu theo ải / hệ số tốc độ / tỉ lệ vẽ. */
 	private boolean mini;
 	public double hpScale = 1;
-	private int elite;
+	private int elite, summons;
 	private static final String[] TITLES = {"", "Cuồng Nộ", "Băng Giá", "Hộ Vệ", "Hư Không", "Sinh Trưởng"};
 	private static final int[] COLORS = {0xff8179, 0xff5252, 0x66cfff, 0xffca4d, 0xd18aff, 0x54f499};
 
@@ -525,11 +525,13 @@ public class Enemy extends Mob {
 			break;
 		case SUMMON:
 			Audio.play("boss_roar");
-			if (w.liveMobs() < 90) {
+			if (summons < 2 && w.liveMobs() < 90) {
+				summons++;
 				for (int s = -2; s <= 2; s++) {
 					if (s == 0)
 						continue;
 					Enemy e = new Enemy(EnemyType.BAT, x + s * 22, y + 6);
+					if (e.blockedAt(w, e.x, e.y)) continue;
 					w.effect(Effect.Kind.SMOKE, e.x, e.y);
 					w.mobs.add(e);
 				}
@@ -580,6 +582,7 @@ public class Enemy extends Mob {
 		super.die(w);
 		if (elite > 0) {
 			w.run.elites++;
+			game.core.Medals.earn(game.core.Medals.ELITE);
 			w.pickups.add(new Pickup(Pickup.Kind.CHEST, x, y));
 		}
 		// slime vỡ ra thành 2 con nhỏ, nhanh

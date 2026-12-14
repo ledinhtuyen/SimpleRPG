@@ -126,7 +126,8 @@ public class Projectile extends Entity {
 		} else {
 			Player p = w.player;
 			if (p.alive && overlaps(p)) {
-				if (p.hurt(w, damage, x - vx, y - vy, "Đạn của quái")) {
+				double scale = w.run.loops > 0 || w.run.stage > 1 ? 1 : w.run.stage == 0 ? 0.7 : 0.85;
+				if (p.hurt(w, (int) Math.round(damage * scale), x - vx, y - vy, "Đạn của quái")) {
 					alive = false;
 					if (slow > 0)
 						p.slow = Math.max(p.slow, slow);

@@ -625,6 +625,7 @@ public final class Upgrades {
 			String base = k.substring(4);
 			if (lv(run, base) != ALL.get(base).max || lv(run, EVOS.get(base).passive) == 0) return;
 			run.build.put(base, EVO_LEVEL);
+			game.core.Medals.earn(game.core.Medals.EVOLUTION);
 			player.heal(w, 30, true);
 			w.vfx("nova", player.x, player.y, 1.4, 0.85f);
 			w.text(player.x, player.y - 34, "TIẾN HOÁ!", new Color(255, 140, 255));
