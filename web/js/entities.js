@@ -299,7 +299,7 @@ function danger(g, x, y, radius, dx = 0, dy = 0) {
 class Mob extends Entity {
   constructor() {
     super();
-    this.root = this.freeze = 0;
+    this.root = this.freeze = this.chill = this.burn = 0;
     this.hp = 0; this.maxHp = 0; this.contactDamage = 0; this.scoreValue = 0;
     this.flying = false; this.spawnTimer = 0; this.flash = 0; this.kx = 0; this.ky = 0;
   }
@@ -325,6 +325,8 @@ class Mob extends Entity {
     w.dropLoot(this.x, this.y, this.isBoss());
     w.dropXp(this.x, this.y, this.isBoss() ? 40 : Math.max(1, Math.round(this.scoreValue / 8)));
     w.run.score += this.scoreValue; w.run.kills++;
+    if (!w.run.skin && w.run.kills % 10 === 0 && !w.player.dead)
+      w.player.heal(w, Math.round(w.player.maxHp * 0.02), true);
     w.text(this.x, this.y - 24, '+' + this.scoreValue, 'rgb(255,230,120)');
     Audio_.play('explode');
     w.shake = this.isBoss() ? 30 : 6;
@@ -337,11 +339,11 @@ class Mob extends Entity {
       }
       w.burstActive = false;
     }
-    if (w.stats.vamp > 0 && w.player.alive && w.rnd.nextDouble() < w.stats.vamp) w.player.heal(w, 2, true);
   }
   blockedAt(w, nx, ny) { return this.flying ? w.level.wallBlocked(nx, ny, this.hw, this.hh) : w.level.blocked(nx, ny, this.hw, this.hh); }
   moveBy(w, dx, dy) {
     if (this.root || this.freeze) return false;
+    if (this.chill) { dx *= 0.6; dy *= 0.6; }
     let moved = false;
     if (dx !== 0 && !this.blockedAt(w, this.x + dx, this.y)) { this.x += dx; moved = true; }
     if (dy !== 0 && !this.blockedAt(w, this.x, this.y + dy)) { this.y += dy; moved = true; }
@@ -405,11 +407,11 @@ class Enemy extends Mob {
 
   get enraged() { return !this.mini && this.hp < this.maxHp * 0.35; }
   get spd() { return this.type.speed * this.speedMul * (this.enraged ? 1.3 : 1) * (this.haste > 0 ? 1.45 : 1); }
-  /** Độ khó theo ải: nhẹ ở đầu, nặng dần về sau. Máu x0,7 (ải 1) tới x2,8 (ải 7), sát thương chạm +12% mỗi ải;
+  /** Độ khó theo ải: nhẹ ở đầu, nặng dần về sau. Máu x0,7 (ải 1) tới x2,86 (ải 10), sát thương chạm +8% mỗi ải;
    *  ải 1-2 quái tung chiêu chậm và chưa có chiêu nổ / dịch chuyển; từ ải 5 quái tung chiêu dồn dập hơn. */
   applyStage(stage) {
-    this.hpScale = 0.7 + 0.35 * stage; this.maxHp = this.hp = Math.max(8, Math.round(this.type.hp * this.hpScale));
-    this.contactDamage = Math.round(this.type.contactDamage * (stage < 2 ? 0.85 + 0.15 * stage : 1 + 0.12 * stage));
+    this.hpScale = 0.7 + 0.24 * stage; this.maxHp = this.hp = Math.max(8, Math.round(this.type.hp * this.hpScale));
+    this.contactDamage = Math.round(this.type.contactDamage * (stage < 2 ? 0.85 + 0.15 * stage : 1 + 0.08 * stage));
     this.cdMul = stage < 2 ? 1.3 : stage >= 4 ? 0.8 : 1;
     if (stage < 2) {
       if (this.skill === 'DETONATE' || this.skill === 'BLINK') this.skill = 'NONE';
@@ -1039,7 +1041,7 @@ class RedSamurai extends Mob {
 }
 
 // ---------- Player ----------
-const SIDE_ARMS = ['blade', 'sword', 'fan', 'bow'];
+const AUTO_ARMS = ['blade', 'fan', 'bow'];
 
 const JUTSU_FULL = 1200;
 const JUTSU_NAMES = ['Vạn Mộc', 'Thủy Ngục', 'Ảnh Phân Thân', 'Hỏa Long', 'Bão Kiếm'];
@@ -1059,7 +1061,7 @@ class Jutsu {
       if (m.targetable() && d < near) { target = m; near = d; }
     }
     if (!target) { this.ticks = 0; return; }
-    if (run.energy < JUTSU_FULL) run.energy++;
+    if (run.energy < JUTSU_FULL) run.energy += run.cores.focus && run.energy % 3 === 0 ? 2 : 1;
     if (pressed && run.energy === JUTSU_FULL) {
       if (near > (skin === 3 ? 600 : skin === 2 ? 420 : 280)) {
         w.text(p.x, p.y - 44, 'Ngoài tầm', '#fff'); return;
@@ -1125,10 +1127,10 @@ class Player extends Entity {
     this.facing = DOWN; this.walkDist = 0; this.stepping = false; this.dashTicks = 0; this.dashX = 0; this.dashY = 0;
     this.shootCd = 0; this.hazardCd = 0; this.kx = 0; this.ky = 0;
     // trạng thái vũ khí tự động
-    this.sideCd = new Int32Array(SIDE_ARMS.length);
+    this.sideCd = new Int32Array(AUTO_ARMS.length);
     this.kunaiCd = 50; this.orbitA = 0; this.orbs = []; this.orbitHit = new Map();
-    this.auraCd = 0; this.auraR = 0; this.thunderCd = 80; this.regenT = 0; this.tick = 0;
-    this.boomCd = 40; this.bombCd = 50; this.slashCd = 30; this.slow = 0; this.thunderR = 0; this.thunderShow = 0;
+    this.hasteTicks = this.echoTicks = 0; this.thunderCd = 80; this.tick = 0;
+    this.boomCd = 40; this.bombCd = 50; this.slow = 0; this.thunderR = 0; this.thunderShow = 0;
   }
 
   /** Tự đi tới (x,y), bỏ qua điều khiển cho tới khi tới nơi. */
@@ -1180,6 +1182,8 @@ class Player extends Entity {
       this.dashX = d[0]; this.dashY = d[1];
       this.voltHits.clear();
       w.run.dashes++;
+      if (w.run.skin === 4) this.hasteTicks = 120;
+      if (w.run.cores.echo) { this.echoX = this.x; this.echoY = this.y; this.echoTicks = 60; }
       this.dashTicks = DASH_TICKS; this.dashCd = DASH_CD;
       this.invuln = Math.max(this.invuln, DASH_TICKS + 4);
       Audio_.play('dash');
@@ -1205,6 +1209,12 @@ class Player extends Entity {
       this.step(w, this.kx, this.ky); this.kx *= 0.8; this.ky *= 0.8;
     }
 
+    if (this.hasteTicks > 0) { this.hasteTicks--; st.cd /= 1.4; }
+    if (this.echoTicks > 0 && --this.echoTicks % 20 === 0) {
+      for (const m of w.mobs.slice()) if (m.targetable() && Math.hypot(m.x - this.echoX, m.y - this.echoY) <= 100)
+        m.damage(w, 10, 0, 0, false);
+      w.vfx('spin_slash', this.echoX, this.echoY, 2.5, 0.6);
+    }
     // ngắm & bắn: cần bắn cảm ứng (tự ngắm quái gần nhất nếu chạm không kéo) hoặc chuột
     let firing = false, aimX = 0, aimY = 0;
     if (inp.aim) {
@@ -1219,6 +1229,10 @@ class Player extends Entity {
       firing = true; aimX = inp.mouseX + w.camX - this.x; aimY = inp.mouseY - HUD_H + w.camY - this.y;
     }
 
+    if (!firing && w.run.skin === 4) {
+      const t = this.nearestTarget(w);
+      if (t) { firing = true; aimX = t.x - this.x; aimY = t.y - this.y; }
+    }
     // Hướng nhìn đi theo bước chân: đang đi thì quay theo hướng đi (lên/xuống/trái/phải),
     // chỉ quay theo hướng ngắm khi đứng yên.
     if (md > 0.3) { this.stepping = true; this.walkDist += md; this.facing = faceOfH(mdx, mdy, this.facing); }
@@ -1233,10 +1247,6 @@ class Player extends Entity {
       if (--this.hazardCd <= 0) { this.hazardCd = 30; this.hurt(w, 6, this.x, this.y, "Dung nham"); }
     } else this.hazardCd = 0;
 
-    if (st.regenEvery && ++this.regenT >= st.regenEvery) {
-      this.regenT = 0;
-      if (this.hp < this.maxHp) { this.hp++; w.run.healed++; }
-    }
     this.updateWeapons(w, st);
     this.updateSideArms(w, st);
   }
@@ -1244,13 +1254,10 @@ class Player extends Entity {
   /** Kinh nghiệm: đủ thì lên cấp, mỗi cấp được chọn 1 nâng cấp. */
   gainXp(w, v) {
     const run = w.run;
-    run.xpHundredths = (run.xpHundredths || 0) + Math.round(100 * v * w.stats.xp);
-    run.xp += Math.floor(run.xpHundredths / 100);
-    run.xpHundredths %= 100;
+    run.xp += v;
     while (run.xp >= Build.xpNeed(run.level)) {
       run.xp -= Build.xpNeed(run.level);
       run.level++; run.pending++;
-      if (CORE_LEVELS.includes(run.level)) run.pendingCore++;
       w.text(this.x, this.y - 34, 'LÊN CẤP!', GOLD);
       Audio_.play('powerup');
     }
@@ -1264,8 +1271,8 @@ class Player extends Entity {
 
   updateSideArms(w, st) {
     let target;
-    for (let i = 0; i < SIDE_ARMS.length; i++) {
-      const k = SIDE_ARMS[i], lv = Build.lv(w.run, k);
+    for (let i = 0; i < AUTO_ARMS.length; i++) {
+      const k = AUTO_ARMS[i], lv = Build.lv(w.run, k);
       if (!lv || --this.sideCd[i] > 0) continue;
       if (!target || !target.targetable()) target = this.nearestTarget(w);
       if (!target) return;
@@ -1280,19 +1287,35 @@ class Player extends Entity {
         p.pierce = pierce;
         w.projectiles.push(p);
       };
+      const branch = w.run.branch;
       if (k === 'blade') {
+        const before = w.run.mainDamage;
         w.vfx('spin_slash', this.x, this.y + 6, range / 40 * (lv === EVO_LEVEL ? 1.15 : 1), 0.95, 0, 40 / 21.5);   // vòng chém tròn: kéo dọc để vòng elip thành hình tròn, bán kính = tầm đánh
         for (const m of this.targets(w, range)) w.hit(m, damage, m.x - this.x, m.y - this.y, false);
+        if (branch === 'bladeA') this.heal(w, Math.min(5, Math.round((w.run.mainDamage - before) * 0.02)), true);
+        if (branch === 'bladeB') this.pulse(w, target, false);
       } else if (k === 'fan') {
+        if (branch === 'fanB') this.pulse(w, target, true);
         const half = Math.floor(t.cnt[lv] / 2);
         for (let j = -half; j <= half; j++) fire(angle + j * 0.24, 'Gust.png', 7, 1, j === 0 ? damage * 2 : damage);
       } else if (k === 'bow') {
-        fire(angle, 'Arrow.png', 12, t.pierce[lv]);
-      } else {
-        w.vfx('thrust', this.x, this.y, range / 60, 0.95, angle);   // nhát đâm dài bằng tầm đánh
-        fire(angle, 'Thrust.png', 14, Infinity);
+        const spread = branch === 'bowB' ? 1 : 0;
+        const pierce = spread ? 2 : branch === 'bowA' ? Infinity : t.pierce[lv];
+        for (let j = -spread; j <= spread; j++)
+          fire(angle + j * 0.24, 'Arrow.png', 12, pierce, branch === 'bowA' ? Math.round(damage * 1.35) : damage);
       }
-      Audio_.play(({blade: 'slash', sword: 'hit', fan: 'magic', bow: 'bounce'})[k]);
+      Audio_.play(({blade: 'slash', fan: 'magic', bow: 'bounce'})[k]);
+    }
+  }
+
+  pulse(w, target, wind) {
+    const cx = target.x, cy = target.y;
+    w.vfx(wind ? 'spin_slash' : 'fireball_hit', cx, cy, wind ? 3.6 : 2.5, 0.8);
+    for (const m of w.mobs.slice()) {
+      const dx = cx - m.x, dy = cy - m.y;
+      if (!m.targetable() || Math.hypot(dx, dy) > (wind ? 150 : 100)) continue;
+      if (wind && !m.isBoss()) for (let i = 0; i < 6; i++) m.moveBy(w, dx * 0.06, dy * 0.06);
+      m.damage(w, wind ? 14 : 24, 0, 0, false);
     }
   }
 
@@ -1302,12 +1325,12 @@ class Player extends Entity {
     const kl = L('kunai');
     if (kl && --this.kunaiCd <= 0) {
       const T = WSTAT.kunai, cnt = T.cnt[kl], dm = Math.round(T.dmg[kl] * st.dmg);
-      const ts = this.targets(w, 520).sort((a, b) => Math.hypot(a.x - this.x, a.y - this.y) - Math.hypot(b.x - this.x, b.y - this.y));
+      const ts = this.targets(w, 520 * st.area).sort((a, b) => Math.hypot(a.x - this.x, a.y - this.y) - Math.hypot(b.x - this.x, b.y - this.y));
       if (ts.length) {
         this.kunaiCd = Math.round(T.cd[kl] * st.cd);
         for (let i = 0; i < cnt; i++) {
-          const t = ts[i % ts.length];
-          w.projectiles.push(Projectile.kunai(this.x, this.y, t, dm, kl >= EVO_LEVEL));
+          const t = ts[w.run.branch === 'kunaiB' ? 0 : i % ts.length];
+          w.projectiles.push(Projectile.kunai(this.x, this.y, t, w.run.branch === 'kunaiB' ? Math.round(dm * 1.35) : dm, w.run.branch === 'kunaiA'));
         }
         Audio_.play('fireball');
       } else this.kunaiCd = 10;
@@ -1317,7 +1340,7 @@ class Player extends Entity {
     this.orbs.length = 0;
     if (ol) {
       const T = WSTAT.orbit, cnt = T.cnt[ol], dm = Math.round(T.dmg[ol] * st.dmg), R = T.r[ol] * st.area;
-      this.orbitA += 0.075;
+      this.orbitA += ol === 3 ? 0.11 : 0.075;
       for (let i = 0; i < cnt; i++) {
         const a = this.orbitA + i * Math.PI * 2 / cnt;
         this.orbs.push({ x: this.x + Math.cos(a) * R, y: this.y + Math.sin(a) * R, a });
@@ -1336,19 +1359,6 @@ class Player extends Entity {
         }
       }
       if (this.tick % 120 === 0) for (const m of this.orbitHit.keys()) if (!m.alive) this.orbitHit.delete(m);
-    }
-    // --- Hào quang ---
-    const al = L('aura');
-    this.auraR = al ? WSTAT.aura.r[al] * st.area : 0;
-    if (al && --this.auraCd <= 0) {
-      this.auraCd = Math.round(WSTAT.aura.cd[al] * st.cd);
-      const dm = Math.round(WSTAT.aura.dmg[al] * st.dmg);
-      let hit = 0;
-      for (const m of w.mobs)
-        if (m.targetable() && Math.hypot(m.x - this.x, m.y - this.y) < this.auraR + m.hw) { w.hit(m, dm, m.x - this.x, m.y - this.y, false, true); hit++; }
-      if (al >= EVO_LEVEL && hit && this.hp < this.maxHp) { this.hp++; w.run.healed++; }   // Thái Dương: hút sinh lực
-      const evo = al >= EVO_LEVEL;
-      w.vfx(evo ? 'nova' : 'ring', this.x, this.y + 6, this.auraR * 2 / (evo ? 118 : 110), evo ? 0.9 : 0.8);
     }
     // --- Sấm sét: chỉ đánh quái trong vòng tròn quanh người chơi ---
     const tl = L('thunder');
@@ -1376,7 +1386,7 @@ class Player extends Entity {
         const base = Math.atan2(t.y - this.y, t.x - this.x);
         for (let i = 0; i < cnt; i++) {
           const a = cnt === 1 ? base : base + (i - (cnt - 1) / 2) * 0.55;
-          w.fx.push(new Boomerang(this.x, this.y, Math.cos(a), Math.sin(a), dm, rng, bl >= EVO_LEVEL));
+          w.fx.push(new Boomerang(this.x, this.y, Math.cos(a), Math.sin(a), dm, rng, bl === 3));
         }
         Audio_.play('throw');
       } else this.boomCd = 10;
@@ -1394,28 +1404,6 @@ class Player extends Entity {
         }
         Audio_.play('bounce');
       } else this.bombCd = 12;
-    }
-    // --- Kiếm khí ---
-    const sl = L('slash');
-    if (sl && --this.slashCd <= 0) {
-      const T = WSTAT.slash, cnt = T.cnt[sl], dm = Math.round(T.dmg[sl] * st.dmg), R = T.r[sl] * st.area;
-      const t = this.nearestTarget(w);
-      if (t && Math.hypot(t.x - this.x, t.y - this.y) < R + 30) {
-        this.slashCd = Math.round(T.cd[sl] * st.cd);
-        const base = Math.atan2(t.y - this.y, t.x - this.x);
-        for (let i = 0; i < cnt; i++) {
-          const a = base + i * Math.PI * 2 / cnt;
-          w.vfx('wave', this.x, this.y, R / 65 * (sl >= EVO_LEVEL ? 1.2 : 1), 0.95, a);
-          for (const m of w.mobs) {
-            if (!m.targetable()) continue;
-            const dx = m.x - this.x, dy = m.y - this.y, d = Math.hypot(dx, dy);
-            if (d > R + m.hw) continue;
-            let da = Math.atan2(dy, dx) - a; da = Math.atan2(Math.sin(da), Math.cos(da));
-            if ((cnt >= 3 || d < 24) ? i === 0 : Math.abs(da) <= Math.PI / 3) w.hit(m, dm, dx, dy, false, true);
-          }
-        }
-        Audio_.play('slash');
-      } else this.slashCd = 10;
     }
   }
 
@@ -1436,7 +1424,7 @@ class Player extends Entity {
 
   throwShuriken(w, aimX, aimY, st) {
     const L = Math.min(EVO_LEVEL, Math.max(1, Build.lv(w.run, 'shuriken'))), T = WSTAT.shuriken;
-    const dmg = Math.round(T.dmg[L] * st.dmg), n = T.cnt[L], pierce = T.pierce[L];
+    const dmg = Math.round(T.dmg[L] * st.dmg), n = w.run.branch === 'shurikenA' ? 5 : T.cnt[L], pierce = T.pierce[L];
     this.shootCd = Math.max(5, Math.round(T.cd[L] * st.cd));
     const a = Math.atan2(aimY, aimX);
     const angles = [];
@@ -1452,10 +1440,10 @@ class Player extends Entity {
 
   checkGuard(w) {
     const r = w.run;
-    if (!w.stats.guard || r.guardCd || this.hp <= 0 || this.hp >= this.maxHp * 0.35) return;
+    if (!w.stats.guard || r.guardCd || this.hp <= 0) return;
     r.shield = w.stats.guard;
     r.shieldTicks = 300;
-    r.guardCd = 1800;
+    r.guardCd = 1200;
     w.vfx('ring', this.x, this.y, 1, 0.9);
     w.text(this.x, this.y - 34, 'Bất Khuất!', '#71faff');
   }
@@ -1502,16 +1490,14 @@ class Player extends Entity {
   dashCooldownFraction() { return this.dashCd <= 0 ? 1 : 1 - this.dashCd / 55; }
 
   render(g, offY) {
-    // vòng hào quang dưới chân (Thánh Địa lặp, to bằng tầm đánh)
-    if (this.auraR > 0 && !this.dead) {
-      g.save(); g.globalAlpha = 0.8;
-      drawVfx(g, 'sanctuary', Math.floor(this.tick * 16.667 / VFX.sanctuary.ms) % VFX.sanctuary.n, this.x, offY + this.y + 8, this.auraR * 2.1 / 124, 0);
-      g.restore();
-    }
     const dx = (this.x | 0) - 16, dy = offY + (this.y | 0) - 22;
     g.fillStyle = 'rgba(0,0,0,0.31)';
     g.beginPath(); g.ellipse(this.x, offY + this.y + 6, 10, 4, 0, 0, Math.PI * 2); g.fill();
     if (this.dead) { g.drawImage(this.deadImg, dx, dy + 8); return; }
+    if (this.echoTicks > 0) {
+      g.save(); g.globalAlpha = 0.55;
+      g.drawImage(this.idle[this.facing], this.echoX - 16, offY + this.echoY - 22); g.restore();
+    }
     if (this.rage > 0) {
       g.fillStyle = 'rgba(255,40,20,' + Math.min(0.55, this.rage / 75) + ')';
       g.beginPath(); g.arc(this.x, offY + this.y, 22 + Math.sin(this.tick / 5) * 2, 0, Math.PI * 2); g.fill();

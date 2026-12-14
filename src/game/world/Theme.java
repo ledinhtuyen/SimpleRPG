@@ -15,7 +15,7 @@ public class Theme {
 	/** Hang động: khối đá đen, ô trên cùng (giáp nền) dùng rim, các ô còn lại dùng fill. */
 	public BufferedImage rim, fill;
 	/** Hang động: tầm nhìn bị giới hạn trong vòng sáng quanh nhân vật. */
-	public boolean dark;
+	public boolean dark, fireflies, ramparts;
 	public double obstacleDensity = 0.30;
 	public double hazardDensity = 0;
 	public double decoDensity = 0.07;

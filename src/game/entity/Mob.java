@@ -7,7 +7,7 @@ import game.audio.Audio;
 
 /** Sinh vật có máu, bị phi tiêu trúng, gây sát thương khi chạm: quái thường và trùm. */
 public abstract class Mob extends Entity {
-	public int root, freeze;
+	public int root, freeze, chill, burn;
 	public int hp, maxHp;
 
 	protected void danger(Graphics2D g, double cx, double cy, int radius, double dx, double dy) {
@@ -77,6 +77,8 @@ public abstract class Mob extends Entity {
 		w.dropXp(x, y, isBoss() ? 40 : Math.max(1, (int) Math.round(scoreValue / 8.0)));
 		w.run.score += scoreValue;
 		w.run.kills++;
+		if (w.run.skin == 0 && w.run.kills % 10 == 0 && !w.player.dead)
+			w.player.heal(w, (int) Math.round(w.player.maxHp * .02), true);
 		w.text(x, y - 24, "+" + scoreValue, new Color(255, 230, 120));
 		Audio.play("explode");
 		w.shake = isBoss() ? 30 : 6;
@@ -91,13 +93,12 @@ public abstract class Mob extends Entity {
 			}
 			w.burstActive = false;
 		}
-		if (w.stats.vamp > 0 && w.player.alive && w.rnd.nextDouble() < w.stats.vamp)
-			w.player.heal(w, 2, true);
 	}
 
 	/** Di chuyển có va chạm theo từng trục; trả về true nếu nhích được. */
 	protected boolean moveBy(World w, double dx, double dy) {
 		if (root > 0 || freeze > 0) return false;
+		if (chill > 0) { dx *= .6; dy *= .6; }
 		boolean moved = false;
 		if (dx != 0 && !hit(w, x + dx, y)) {
 			x += dx;

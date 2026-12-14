@@ -146,6 +146,14 @@ const LevelGenerator = {
       solid = n;
     }
 
+    lv.fireflies = th.fireflies;
+    if (th.ramparts) {
+      for (let i = 1; i <= 3; i++) {
+        const c = Math.floor(C * i / 4), gap = (i === 2 ? 8 : R - 9) + rnd.nextInt(5) - 2;
+        for (let r = 3; r < R - 3; r++) solid[c][r] = Math.abs(r - gap) > 2;
+        this.clear(solid, c - 2, gap - 2, c + 2, gap + 2);
+      }
+    }
     this.clearGate(solid, entry); this.clearGate(solid, exit);
     const left = lv.arenaC - 12, right = lv.arenaC + 12, top = lv.arenaR - 10, bottom = lv.arenaR + 9;
     if (arena) this.clear(solid, left, top, right, bottom);
@@ -303,7 +311,7 @@ for (const k in EnemyType) EnemyType[k].skill = 'NONE';
 for (const sk in SKILLS) for (const n of SKILLS[sk]) EnemyType[n].skill = sk;
 
 const Stages = {
-  COUNT: 7,
+  COUNT: 10,
   defs: null,
   get(i) { if (!this.defs) this.build(); return this.defs[i]; },
   hasArena(i) { return this.get(i).boss !== 'NONE'; },
@@ -395,6 +403,39 @@ const Stages = {
     temple.big = [two(floor, 'Temple', 17, 13)];
     temple.wall = t('Temple', 7, 6);
     temple.obstacleDensity = 0.36;
+
+    const ice = theme();
+    ice.ground = [Assets.tint(stone, 0.8, 1.35, 1.8)];
+    ice.obstacles = lake.obstacles;
+    ice.wall = temple.wall;
+    ice.deco = [on(ice.ground[0], 'Temple', 13, 11)];
+    ice.obstacleDensity = 0.35;
+    d.push({ name: 'Hồ Băng', story: 'Lách qua các hồ băng để tiếp cận thủy quái.', music: 'stage2', theme: ice,
+      roster: [EnemyType.SLIME_B, EnemyType.KAPPA, EnemyType.OCTOPUS, EnemyType.SPIRIT], waves: [12, 16], boss: 'NONE' });
+
+    const night = theme();
+    night.ground = [dark];
+    night.obstacles = forest.obstacles;
+    night.wall = forest.wall;
+    night.deco = lake.deco;
+    night.big = forest.big;
+    night.obstacleDensity = 0.32;
+    night.dark = true;
+    night.fireflies = true;
+    d.push({ name: 'Rừng Đom Đóm', story: 'Trong rừng tối, hãy giữ khoảng cách với đàn dơi.', music: 'cave', theme: night,
+      roster: [EnemyType.BAT, EnemyType.MUSHROOM_B, EnemyType.LANTERN, EnemyType.RACOON], waves: [9, 10, 11], boss: 'NONE' });
+
+    const fort = theme();
+    fort.ground = [sand];
+    fort.obstacles = temple.obstacles;
+    fort.wall = temple.wall;
+    fort.deco = desert.deco;
+    fort.big = desert.big;
+    fort.obstacleDensity = 0.28;
+    fort.ramparts = true;
+    d.push({ name: 'Thành Đá', story: 'Phá ba lớp phòng thủ trước cửa Đền Quỷ.', music: 'stage3', theme: fort,
+      roster: [EnemyType.BEAST, EnemyType.SKULL_B, EnemyType.CYCLOPE, EnemyType.DRAGON], waves: [9, 10, 12], boss: 'NONE' });
+
     d.push({ name: 'Đền Quỷ', story: 'Tướng Quân Quỷ Đỏ đang chờ ở gian cuối cùng.', music: 'stage5', theme: temple,
       roster: [EnemyType.SKULL_B, EnemyType.CYCLOPE, EnemyType.BEAST, EnemyType.DRAGON], waves: [16, 12], boss: 'RED_SAMURAI' });
 
@@ -587,7 +628,27 @@ class World {
     let crit = false;
     if (this.stats.crit > 0 && this.rnd.nextDouble() < this.stats.crit) { dmg = Math.round(dmg * 1.8); crit = true; }
     m.damage(this, dmg, dx, dy, provoke, crit);
-    this.run[side ? 'sideDamage' : 'mainDamage'] += Math.max(0, before - Math.max(0, m.hp));
+    const actual = Math.max(0, before - Math.max(0, m.hp));
+    this.run[side ? 'sideDamage' : 'mainDamage'] += actual;
+    if (!actual) return;
+    const {skin, branch} = this.run;
+    if (skin === 1 && !m.isBoss() && this.rnd.nextDouble() < 0.2) m.chill = 90;
+    if (skin === 2 && crit) this.player.dashCd = Math.max(0, this.player.dashCd - 8);
+    if (skin === 3) m.burn = 90;
+    if (side) return;
+    if (branch === 'fanA' && !m.isBoss() && this.rnd.nextDouble() < 0.3) {
+      m.freeze = Math.max(60, m.freeze);
+      this.vfx('ice_hit', m.x, m.y, 0.8);
+    }
+    if (branch === 'shurikenB') {
+      let count = 0;
+      for (const next of this.mobs) {
+        if (next === m || !next.targetable() || Math.hypot(m.x - next.x, m.y - next.y) > 140) continue;
+        this.vfx('strike', next.x, next.y, 0.5);
+        next.damage(this, 10, 0, 0, false);
+        if (++count === 2) break;
+      }
+    }
   }
 
   liveMobs() { let n = 0; for (const m of this.mobs) if (m.alive) n++; return n; }
@@ -603,6 +664,12 @@ class World {
     if (this.guide) this.updateGuide();
     for (let i = 0; i < this.mobs.length; i++) {
       const m = this.mobs[i];
+      if (m.chill > 0) m.chill--;
+      if (m.burn > 0 && --m.burn % 30 === 0 && m.targetable()) {
+        this.vfx('fireball_hit', m.x, m.y, 0.45);
+        m.damage(this, 4, 0, 0, false);
+      }
+      if (!m.alive) continue;
       if (m.freeze > 0) m.freeze--;
       else m.update(this);
       if (m.root > 0) m.root--;
@@ -651,6 +718,15 @@ class World {
     g.fillStyle = '#000'; g.fillRect(0, offY, vw, vh);
     g.translate(-this.camX + sx, -this.camY + offY + sy);
     this.level.render(g, 0);
+    if (this.level.fireflies) {
+      const t = this.run.times[this.run.stage] / 60;
+      for (let i = 0; i < 180; i++) {
+        const x = 52 + i * 193 % ((COLS - 4) * T) + 16 * Math.cos(t + i);
+        const y = 52 + i * 109 % ((ROWS - 4) * T) + 12 * Math.sin(t * 1.4 + i);
+        g.fillStyle = 'rgba(224,255,98,0.22)'; g.fillRect(x - 3, y - 3, 10, 10);
+        g.fillStyle = '#faff98'; g.fillRect(x, y, 4, 4);
+      }
+    }
     if (this.guide) this.renderGuide(g);
     const list = [this.player].concat(this.mobs, this.projectiles, this.pickups, this.fx);
     list.sort((a, b) => a.depth() - b.depth());

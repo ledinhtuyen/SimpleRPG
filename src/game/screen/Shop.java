@@ -17,6 +17,7 @@ final class Shop {
 	private static final String[] DESC = {"Hồi 25% máu tối đa", "Thêm 1 lượt đổi thẻ", "Nhận 20 EXP cơ bản",
 			"Tăng 1 cấp nội tại ngẫu nhiên đang có", "Chọn thêm 1 thẻ nâng cấp"};
 	private static final String[] ICONS = {"Onigiri", "up/Hourglass", "GemGreen", "up/BookFire", "up/ScrollThunder"};
+	private final boolean tea;
 	private final World world;
 	private final Player p;
 	private final Run r;
@@ -27,6 +28,7 @@ final class Shop {
 		world = w;
 		p = w.player;
 		r = w.run;
+		tea = Upgrades.complete(r);
 	}
 
 	private ArrayList<String> passives() {
@@ -41,6 +43,8 @@ final class Shop {
 	private String status(int i) {
 		if (sold[i]) return "Đã mua";
 		if (i == 0 && p.hp >= p.maxHp) return "Đầy máu";
+		if ((i == 1 || i == 4) && Upgrades.complete(r)) return "Đã tối đa";
+		if (i == 2 && tea && r.energy == game.entity.Jutsu.FULL) return "Đã đầy";
 		if (i == 3 && passives().isEmpty()) return "Chưa thể nâng";
 		return "";
 	}
@@ -55,7 +59,10 @@ final class Shop {
 		note = NAMES[i] + " · Đã mua";
 		if (i == 0) p.heal(world, (p.maxHp + 3) / 4);
 		if (i == 1) r.rerolls++;
-		if (i == 2) p.gainXp(world, 20);
+		if (i == 2) {
+			if (tea) r.energy = Math.min(game.entity.Jutsu.FULL, r.energy + game.entity.Jutsu.FULL / 2);
+			else p.gainXp(world, 20);
+		}
 		if (i == 3) {
 			ArrayList<String> pool = passives();
 			String key = pool.get(world.rnd.nextInt(pool.size()));
@@ -95,8 +102,8 @@ final class Shop {
 			g.fillRect(210, y, 860, 64);
 			Ui.centered(g, String.valueOf(i + 1), 238, y + 40, Assets.ui(Font.BOLD, 20), Ui.GOLD);
 			g.drawImage(Assets.img("items/" + ICONS[i] + ".png"), 264, y + 14, 36, 36, null);
-			Ui.shadowText(g, NAMES[i], 320, y + 40, Assets.ui(Font.BOLD, 20), ok ? Color.WHITE : Color.LIGHT_GRAY);
-			Ui.shadowText(g, DESC[i], 553, y + 39, Assets.ui(Font.PLAIN, 17), new Color(0xc6cde4));
+			Ui.shadowText(g, tea && i == 2 ? "Trà xanh" : NAMES[i], 320, y + 40, Assets.ui(Font.BOLD, 20), ok ? Color.WHITE : Color.LIGHT_GRAY);
+			Ui.shadowText(g, tea && i == 2 ? "Nạp 50% năng lượng nhẫn thuật" : DESC[i], 553, y + 39, Assets.ui(Font.PLAIN, 17), new Color(0xc6cde4));
 			Ui.rightAligned(g, status.isEmpty() ? PRICES[i] + " vàng" : status, 1042, y + 40, Assets.ui(Font.BOLD, 18), ok ? Ui.GOLD : Color.GRAY);
 		}
 		Ui.centered(g, note, 640, 562, Assets.ui(Font.PLAIN, 17), new Color(0xaadfff));

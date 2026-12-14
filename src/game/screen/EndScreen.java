@@ -17,7 +17,7 @@ import game.gfx.Assets;
 import game.world.LevelGenerator;
 import game.world.Stages;
 
-/** Màn kết thúc: thắng (qua hết 7 ải) hoặc thua. */
+/** Màn kết thúc: thắng (qua hết 10 ải) hoặc thua. */
 public class EndScreen extends Screen {
 	private final Run run;
 	private final boolean win;
@@ -93,19 +93,14 @@ public class EndScreen extends Screen {
 		for (String k : run.build.keySet()) {
 			int lv = run.build.get(k);
 			boolean evo = lv == Upgrades.EVO_LEVEL;
-			Ui.shadowText(g, evo ? "★ " + Upgrades.EVOS.get(k).name : Upgrades.ALL.get(k).name + " · " + lv,
+			Ui.shadowText(g, evo ? "★ " + Upgrades.ALL.get(run.branch).name : Upgrades.ALL.get(k).name + " · " + lv,
 					670 + index % 2 * 246, 224 + index / 2 * 36, Assets.ui(Font.BOLD, 16), evo ? Color.PINK : Color.WHITE);
 			index++;
 		}
-		java.util.Set<String> b = run.build.keySet();
-		java.util.List<String> combos = new java.util.ArrayList<>();
-		if (b.contains("crit") && b.contains("might")) combos.add("+5% chí mạng");
-		if (b.contains("heart") && b.contains("armor")) combos.add("+1 giáp");
-		if (b.contains("speed") && b.contains("agility")) combos.add("−10% hồi lướt");
-		Ui.shadowText(g, "Cộng hưởng   " + (combos.isEmpty() ? "—" : String.join(" · ", combos)), 670, 373, Assets.ui(Font.BOLD, 16), mint);
+		Ui.shadowText(g, "LÕI  " + run.cores.size() + "/3", 670, 373, Assets.ui(Font.BOLD, 16), mint);
 		index = 0;
-		for (String k : run.cores.keySet()) {
-			Ui.shadowText(g, Upgrades.CORES.get(k).name, 670 + index % 2 * 246, 410 + index / 2 * 24, Assets.ui(Font.BOLD, 16), soft);
+		for (String k : run.cores) {
+			Ui.shadowText(g, Upgrades.ALL.get(k).name, 670 + index % 2 * 246, 410 + index / 2 * 24, Assets.ui(Font.BOLD, 16), soft);
 			index++;
 		}
 		java.util.List<String> times = new java.util.ArrayList<>();
@@ -113,7 +108,7 @@ public class EndScreen extends Screen {
 			int s = run.times[i] / 60;
 			if (run.times[i] > 0) times.add(String.format("Ải %d  %d:%02d", i + 1, s / 60, s % 60));
 		}
-		Ui.centered(g, String.join("    ·    ", times), cx, 510, Assets.ui(Font.BOLD, 17), Color.WHITE);
+		Ui.centered(g, String.join("    ·    ", times), cx, 510, Assets.ui(Font.BOLD, 14), Color.WHITE);
 		if (win) {
 			Ui.panel(g, 480, 631, 320, 54);
 			Ui.centered(g, "Tiếp tục vô tận (V)", cx, 666, Assets.ui(Font.BOLD, 21), Ui.GOLD);

@@ -67,7 +67,7 @@ class MenuScreen {
     }
     if ((Medals.bits & 4) && (inp.wasPressed('KeyV') || inp.clickedIn(this.infinite))) {
       Game.endless = true;
-      Game.setScreen(new WeaponScreen(Game.skin));
+      const run = new Run(Game.skin); run.endless = true; Game.setScreen(new PlayScreen(run));
       return;
     }
     const n = this.items.length;
@@ -103,8 +103,8 @@ class MenuScreen {
     Ui.centered(g, 'NINJA ADVENTURE', cx, 150, Ui.pixel(84), GOLD);
     Ui.centered(g, 'Truy Quét Yêu Quái', cx, 205, Ui.font(true, 34), '#fff');
     g.drawImage(this.hero[Game.skin], cx - 48, 230);
-    Ui.centered(g, SKIN_NAMES[Game.skin], cx, 355, Ui.font(true, 22), 'rgb(190,235,255)');
-    Ui.centered(g, ['+10% kinh nghiệm', '−15% hồi lướt', '+8% chí mạng', '+10% sát thương', '+10% tốc độ chạy'][Game.skin], cx, 383, Ui.font(true, 18), '#8df2ce');
+    Ui.centered(g, SKIN_NAMES[Game.skin] + ' · ' + UPG[MAIN[Game.skin]].name, cx, 355, Ui.font(true, 19), 'rgb(190,235,255)');
+    Ui.centered(g, TRAITS[Game.skin], cx, 383, Ui.font(true, 18), '#8df2ce');
     const ar = this.arrows();
     Ui.centered(g, '◀', ar[0].x + 45, 358, Ui.font(true, 34), 'rgb(190,235,255)');
     Ui.centered(g, '▶', ar[1].x + 45, 358, Ui.font(true, 34), 'rgb(190,235,255)');
@@ -120,12 +120,12 @@ class MenuScreen {
     Ui.centered(g, Game.input.touchMode ? 'Chạm TẤT SÁT khi đầy' : 'Nhấn Q khi đầy', 232, 471, Ui.font(true, 18), GOLD);
     Ui.panel(g, 890, 227, 316, 288);
     Ui.centered(g, 'THÀNH TỰU', 1048, 271, Ui.font(true, 23), GOLD);
-    ['Hạ quái tinh anh', 'Tiến hoá vũ khí', 'Vượt 7 ải'].forEach((label, i) => {
+    ['Hạ quái tinh anh', 'Tiến hoá vũ khí', 'Vượt 10 ải'].forEach((label, i) => {
       const done = Medals.bits & (1 << i);
       Ui.shadowText(g, (done ? '★  ' : '○  ') + label, 930, 318 + 40 * i, Ui.font(true, 19), done ? '#89f4ce' : '#b4b4c9');
     });
     if (Medals.bits & 4) Ui.button(g, this.infinite, 'Vô tận (V)', true);
-    else Ui.centered(g, 'Vượt 7 ải để mở Vô tận', 1048, 471, Ui.font(false, 17), '#c2cbe0');
+    else Ui.centered(g, 'Vượt 10 ải để mở Vô tận', 1048, 471, Ui.font(false, 17), '#c2cbe0');
     Ui.centered(g, 'Điểm cao nhất: ' + Game.bestScore, cx, 640, Ui.font(true, 20), 'rgb(255,230,150)');
     Ui.centered(g, Game.input.touchMode ? 'Chạm vào mục để chọn · ◀ ▶ đổi ninja'
       : 'W/S chọn · A/D đổi ninja · Enter hoặc bấm chuột để xác nhận · M tắt/bật tiếng', cx, 690, Ui.font(false, 16), 'rgb(200,200,215)');
@@ -147,10 +147,10 @@ class MenuScreen {
       'P hoặc Esc  -  Tạm dừng      M  -  Tắt/bật âm thanh',
     ];
     lines.push(touch ? 'Nút TẤT SÁT  -  Thi triển nhẫn thuật khi đầy năng lượng' : 'Q  -  Thi triển nhẫn thuật khi đầy năng lượng');
-    lines.push('Chọn 1 vũ khí chính đầu trận và 1 vũ khí phụ (chọn một lần ở cấp 3).');
-    lines.push('Mỗi cấp được chọn 1 trong 3 KỸ NĂNG: nâng vũ khí chính, phụ hoặc chỉ số.');
-    lines.push('Tới cấp 4 / 9 / 15 / 22 chọn LÕI (Bạc / Vàng / Kim cương).');
-    lines.push('Tiến hoá cần nội tại ghép và vũ khí chính cấp 5 hoặc phụ cấp 2.');
+    lines.push('Chọn ninja cùng vũ khí riêng. Sau ải 1 chọn một vũ khí phụ.');
+    lines.push('Nâng trang bị đến cấp 3 và chọn tối đa 4 nội tại.');
+    lines.push('Sau ải 2, 5 và 6 chọn một lõi. Mỗi lõi chỉ nhận một lần.');
+    lines.push('Qua ải 3 vũ khí chính đạt cấp 3. Qua ải 4 chọn nhánh tiến hóa.');
     lines.push('Hạ đủ quái và trùm để mở cổng. Theo mũi tên vàng để đi tiếp.');
     lines.push('Hạ tinh anh để nhặt rương. Mua đồ giữa các ải bằng vàng.');
     lines.push('Vòng đỏ / vệt đỏ là dấu hiệu chiêu của quái - hãy né!');
@@ -162,7 +162,7 @@ class MenuScreen {
 
 // ======================= Story =======================
 const STORY_TEXT = ['Làng Lá chìm trong bóng tối.', 'Đền Quỷ đã thả yêu quái tràn ra khắp vùng đất:',
-  'rừng sâu, đầm nước, hang tối, sa mạc và cả núi lửa.', '', 'Chỉ còn một ninja trẻ dám băng qua bảy ải',
+  'rừng sâu, đầm nước, hang tối, sa mạc và cả núi lửa.', '', 'Chỉ còn một ninja trẻ dám băng qua mười ải',
   'để phong ấn Tướng Quân Quỷ Đỏ.', '', 'Hành trình bắt đầu!'];
 
 class StoryScreen {
@@ -182,7 +182,7 @@ class StoryScreen {
     if (inp.clickedIn(MUTE_RECT_TOP)) { Audio_.toggleMute(); return; }
     if (inp.confirmPressed() || inp.mouseClicked) {
       if (this.chars < this.total) this.tick = this.total * 2;
-      else { Audio_.play('accept'); Game.setScreen(new WeaponScreen(this.skin)); }
+      else { Audio_.play('accept'); const run = new Run(this.skin); run.endless = !!Game.endless; Game.setScreen(new PlayScreen(run)); }
     }
   }
   render(g) {
@@ -215,61 +215,6 @@ function wrapText(g, txt, cx, y, maxW, font, color, step) {
   return y;
 }
 
-class WeaponScreen {
-  constructor(skin) {
-    this.skin = skin; this.sel = 0; this.tick = 0;
-    this.cards = Object.keys(STARTERS).map((k, i) => ({ k, x: 82 + (i % 3) * 380, y: 122 + Math.floor(i / 3) * 250, w: 356, h: 228 }));
-    this.back = { x: 40, y: H - 70, w: 160, h: 44 };
-  }
-  onEnter() {
-    Game.input.uiRects = this.cards.concat([MUTE_RECT_TOP, this.back]); Game.input.joysticks = false;
-    Audio_.playMusic('menu');
-  }
-  update() {
-    this.tick++;
-    const inp = Game.input, n = this.cards.length;
-    if (inp.clickedIn(MUTE_RECT_TOP)) { Audio_.toggleMute(); return; }
-    if (inp.clickedIn(this.back) || inp.pausePressed()) { Audio_.play('cancel'); Game.setScreen(new MenuScreen()); return; }
-    if (inp.anyPressed('ArrowLeft', 'KeyA')) { this.sel = (this.sel + n - 1) % n; Audio_.play('move'); }
-    if (inp.anyPressed('ArrowRight', 'KeyD')) { this.sel = (this.sel + 1) % n; Audio_.play('move'); }
-    if (inp.anyPressed('ArrowUp', 'KeyW')) { this.sel = (this.sel + n - 3) % n; Audio_.play('move'); }
-    if (inp.anyPressed('ArrowDown', 'KeyS')) { this.sel = (this.sel + 3) % n; Audio_.play('move'); }
-    let pick = -1;
-    this.cards.forEach((c, i) => {
-      if (!inp.touchMode && inp.mouseX >= c.x && inp.mouseX <= c.x + c.w && inp.mouseY >= c.y && inp.mouseY <= c.y + c.h) this.sel = i;
-      if (inp.clickedIn(c)) pick = i;
-      if (inp.wasPressed('Digit' + (i + 1)) || inp.wasPressed('Numpad' + (i + 1))) pick = i;
-    });
-    if (pick < 0 && (inp.confirmPressed() || inp.wasPressed('Space'))) pick = this.sel;
-    if (pick >= 0) { Audio_.play('accept'); const run = new Run(this.skin, this.cards[pick].k); run.endless = !!Game.endless; Game.setScreen(new PlayScreen(run)); }
-  }
-  render(g) {
-    g.fillStyle = 'rgb(10,8,20)'; g.fillRect(0, 0, W, H);
-    Ui.centered(g, 'CHỌN VŨ KHÍ CHÍNH', W / 2, 78, Ui.font(true, 44), GOLD);
-    this.cards.forEach((c, i) => {
-      const u = UPG[c.k], profile = STARTERS[c.k], cx = c.x + c.w / 2;
-      Ui.panel(g, c.x, c.y, c.w, c.h);
-      if (i === this.sel) { g.strokeStyle = GOLD; g.lineWidth = 4; g.strokeRect(c.x - 3, c.y - 3, c.w + 6, c.h + 6); }
-      const ic = Build.icon(c.k, 56); g.drawImage(ic, cx - ic.width / 2, c.y + 16);
-      Ui.centered(g, u.name, cx, c.y + 98, Ui.font(true, 22), '#fff');
-      Ui.centered(g, ROLE[c.k] + (u.aim ? '' : '  ·  Tự động'), cx, c.y + 120, Ui.font(true, 14), u.aim ? 'rgb(255,200,120)' : 'rgb(120,255,160)');
-      Ui.centered(g, u.desc[0], cx, c.y + 150, Ui.font(false, 16), '#dedeee');
-      let text = profile.hp + ' máu';
-      if (profile.speed) text += ' · ' + (profile.speed > 0 ? '+' : '') + profile.speed + '% tốc chạy';
-      if (profile.crit) text += ' · +' + profile.crit + '% chí mạng';
-      if (profile.haste) text += ' · -' + profile.haste + '% hồi chiêu';
-      if (profile.area) text += ' · +' + profile.area + '% tầm đánh';
-      Ui.centered(g, UPG[EVO[c.k].passive].name + ' → ' + EVO[c.k].name, cx, c.y + 199, Ui.font(true, 15), '#ffbeff');
-      Ui.centered(g, text, cx, c.y + 176, Ui.font(true, 18), 'rgb(150,230,255)');
-      Ui.centered(g, String(i + 1), cx, c.y + c.h - 10, Ui.pixel(14), 'rgb(150,150,170)');
-    });
-    Ui.button(g, this.back, 'Quay lại', false);
-    Ui.centered(g, Game.input.touchMode ? 'Chạm vào một vũ khí để bắt đầu' : 'Phím 1-6, mũi tên + Enter, hoặc bấm chuột để chọn', W / 2, H - 40, Ui.font(false, 18), GOLD);
-    muteButtonCommon(Game.input, g, MUTE_RECT_TOP);
-  }
-}
-
-// ======================= End =======================
 class EndScreen {
   constructor(run, win) {
     this.run = run; this.win = win; this.tick = 0; this.newBest = false;
@@ -325,16 +270,14 @@ class EndScreen {
     build.forEach((k, i) => {
       const x = 670 + i % 2 * 246, y = 224 + Math.floor(i / 2) * 36;
       const lv = run.build[k];
-      line(lv === EVO_LEVEL ? '★ ' + EVO[k].name : UPG[k].name + ' · ' + lv, x, y, lv === EVO_LEVEL ? '#f6b6ff' : '#fff', 16);
+      line(lv === EVO_LEVEL ? '★ ' + UPG[run.branch].name : UPG[k].name + ' · ' + lv, x, y, lv === EVO_LEVEL ? '#f6b6ff' : '#fff', 16);
     });
-    const b = run.build;
-    const combos = [b.crit && b.might && '+5% chí mạng', b.heart && b.armor && '+1 giáp', b.speed && b.agility && '−10% hồi lướt'].filter(Boolean);
-    line('Cộng hưởng   ' + (combos.join(' · ') || '—'), 670, 373, mint, 16);
-    const cores = Object.keys(run.cores).map(k => CORES[k].name);
+    line('LÕI  ' + Object.keys(run.cores).length + '/3', 670, 373, mint, 16);
+    const cores = Object.keys(run.cores).map(k => UPG[k].name);
     for (let i = 0; i < cores.length; i += 2) line(cores.slice(i, i + 2).join('   /   '), 670, 410 + i * 12, soft, 16);
     const clock = t => Math.floor(t / 3600) + ':' + String(Math.floor(t / 60) % 60).padStart(2, '0');
     Ui.centered(g, run.times.map((t, i) => t ? 'Ải ' + (i + 1) + '  ' + clock(t) : '').filter(Boolean).join('    ·    '),
-      cx, 510, Ui.font(true, 17), '#fff');
+      cx, 510, Ui.font(true, 14), '#fff');
     const inp = Game.input;
     const over = r => inp.mouseX >= r.x && inp.mouseX <= r.x + r.w && inp.mouseY >= r.y && inp.mouseY <= r.y + r.h;
     if (this.win) Ui.button(g, this.more, 'Tiếp tục vô tận (V)', true);
@@ -347,7 +290,7 @@ class EndScreen {
 
 // ======================= Play =======================
 /** Hệ số số quái mỗi đợt theo ải: nhẹ ở đầu, nặng dần về sau. */
-const WAVE_MUL = [1.35, 1.8, 2.5, 3.0, 3.5, 4.0, 4.5];
+const WAVE_MUL = [1.2, 1.55, 1.95, 2.4, 2.7, 3.0, 3.2, 3.4, 3.5, 3.6];
 class PlayScreen {
   constructor(run) {
     this.run = run; this.paused = false; this.fade = 0; this.banner = ''; this.bannerSub = ''; this.bannerTicks = 0;
@@ -420,7 +363,7 @@ class PlayScreen {
     }
     if (this.shop) {
       if (this.shop.update(inp)) { this.shop = null; this.nextStage(); }
-      else if (this.run.pending || this.run.pendingCore) this.openChoices();
+      else if (this.run.pending) this.openChoices();
       return;
     }
     if (this.paused) {
@@ -444,7 +387,7 @@ class PlayScreen {
     world.update();
 
     const p = world.player;
-    if ((this.run.pending > 0 || this.run.pendingCore > 0) && !p.dead && !this.choices) this.openChoices();
+    if ((this.run.pending > 0) && !p.dead && !this.choices) this.openChoices();
     if (p.dead) {
       if (p.deathTicks > 80) { this.run.hp = MAX_HP; Game.setScreen(new EndScreen(this.run, false)); }
       return;
@@ -470,31 +413,30 @@ class PlayScreen {
         this.fade = Math.min(60, this.stateTicks * 2);
         if (this.stateTicks >= 30 && !this.choices) {
           if (!this.run.endless && this.run.stage === Stages.COUNT - 1) this.nextStage();
-          else this.shop = new Shop(this.world);
+          else this.openShop();
         }
         break;
     }
   }
 
   // ---------- Lên cấp kiểu Vampire Survivors ----------
+  openShop() {
+    this.shop = new Shop(this.world);
+    Build.milestone(this.run);
+    if (this.run.reward) this.openChoices();
+  }
+
   openChoices() {
-    this.coreMode = this.run.pendingCore > 0;
-    if (this.coreMode) {
-      const cc = Build.coreChoices(this.run, this.world.rnd);
-      this.choices = cc.map(c => c.k); this.tiers = cc.map(c => c.tier);
-    } else {
-      this.choices = Build.choices(this.run, this.world.rnd);
-      this.tiers = this.choices.map(() => 0);
-    }
+    this.choices = Build.choices(this.run, this.world.rnd);
     this.noAlternatives = false;
     this.sel = 0; this.choiceTicks = 0;
     Audio_.play('powerup');
   }
 
   cardRects() {
-    const n = this.choices.length, cw = 300, ch = this.coreMode ? 430 : 400, gap = 40;
+    const n = this.choices.length, cw = 300, ch = this.run.reward === 'core' ? 310 : 400, gap = 14;
     const x0 = (W - (n * cw + (n - 1) * gap)) / 2;
-    return this.choices.map((_, i) => ({ x: x0 + i * (cw + gap), y: 150, w: cw, h: ch }));
+    return this.choices.map((_, i) => ({ x: x0 + i * (cw + gap), y: 150 + (400 - ch) / 2, w: cw, h: ch }));
   }
 
   updateChoices(inp) {
@@ -507,7 +449,7 @@ class PlayScreen {
       if (inp.mouseX >= r.x && inp.mouseX <= r.x + r.w && inp.mouseY >= r.y && inp.mouseY <= r.y + r.h && !inp.touchMode) this.sel = i;
     }
     if (this.choiceTicks < 20) return;   // tránh bấm nhầm khi đang ném phi tiêu
-    if (!this.coreMode && (inp.wasPressed('KeyR') || inp.clickedIn(this.btnReroll))) {
+    if (!this.run.reward && !Build.complete(this.run) && (inp.wasPressed('KeyR') || inp.clickedIn(this.btnReroll))) {
       if (!this.run.rerolls || this.noAlternatives) return;
       const next = Build.choices(this.run, this.world.rnd, 3, this.choices);
       this.noAlternatives = next.every(k => this.choices.includes(k));
@@ -527,22 +469,24 @@ class PlayScreen {
     if (pick < 0 && (inp.confirmPressed() || inp.wasPressed('Space'))) pick = this.sel;
     if (pick < 0) return;
     const k = this.choices[pick], run = this.run;
-    if (this.coreMode) { Build.applyCore(run, this.world.player, k, this.tiers[pick], this.world); run.pendingCore--; }
-    else { Build.apply(run, this.world.player, k, this.world); run.pending--; }
+    Build.apply(run, this.world.player, k, this.world);
+    if (run.reward) run.reward = null;
+    else run.pending--;
     this.choices = null;
     Audio_.play('accept');
-    if (run.pending > 0 || run.pendingCore > 0) this.openChoices();
+    if (run.pending > 0) this.openChoices();
   }
 
   renderChoices(g) {
     const run = this.run, inp = Game.input;
     g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(0, 0, W, H);
-    Ui.centered(g, this.coreMode ? 'CHỌN LÕI  (' + (run.corePicked + 1) + '/' + CORE_LEVELS.length + ')' : Build.extraLevel(run) ? 'CHỌN VŨ KHÍ PHỤ' : 'LÊN CẤP!  Cấp ' + (run.level - run.pending + 1), W / 2, 110, Ui.font(true, 46), GOLD);
-    if (!this.coreMode) {
-      const hint = Build.extraLevel(run) ? 'Chọn một vai trò · Đổi thẻ để xem ba món còn lại'
-        : 'Chính  ' + UPG[run.weapon].name + '   ·   Nội tại  ' + Build.count(run, 'passive') + '/5';
-      Ui.centered(g, hint, W / 2, 136, Ui.font(true, 16), '#8df2ce');
-    }
+    const title = run.reward === 'core' ? 'CHỌN LÕI  ·  ' + (Object.keys(run.cores).length + 1) + '/3'
+      : run.reward === 'effect' ? 'CHỌN VŨ KHÍ PHỤ'
+      : run.reward === 'evo' ? 'CHỌN NHÁNH TIẾN HÓA' : 'NÂNG CẤP  ·  CẤP ' + run.level;
+    Ui.centered(g, title, W / 2, 102, Ui.font(true, 42), GOLD);
+    const summary = run.reward ? 'Hoàn thành ải ' + (run.stage + 1) + '   ·   Chọn một thẻ cho phần còn lại của ván'
+      : 'Chính  ' + UPG[run.weapon].name + '   ·   Nội tại  ' + Build.count(run, 'passive') + '/4';
+    Ui.centered(g, summary, W / 2, 134, Ui.font(true, 16), '#8df2ce');
     const rects = this.cardRects();
     const wrap = (txt, x, y, maxW, font, color, step) => {
       g.font = font;
@@ -554,15 +498,8 @@ class PlayScreen {
       if (line) { Ui.centered(g, line, x, y, font, color); y += step; }
       return y;
     };
-    const now = performance.now() / 1000;
-    const gem = (x, y, sz, col) => {
-      g.fillStyle = col; g.beginPath(); g.moveTo(x, y - sz); g.lineTo(x + sz, y); g.lineTo(x, y + sz); g.lineTo(x - sz, y); g.closePath(); g.fill();
-      g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.moveTo(x, y - sz); g.lineTo(x + sz * 0.45, y - sz * 0.1); g.lineTo(x, y); g.lineTo(x - sz * 0.45, y - sz * 0.1); g.closePath(); g.fill();
-      g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y - sz); g.lineTo(x + sz, y); g.lineTo(x, y + sz); g.lineTo(x - sz, y); g.closePath(); g.stroke();
-    };
     rects.forEach((r, i) => {
       const k = this.choices[i], cx = r.x + r.w / 2;
-      if (this.coreMode) { this.renderCoreCard(g, r, i, k, now, gem, wrap); return; }
       const u = UPG[k], lv = Build.lv(run, k), evo = u.kind === 'evo';
       Ui.panel(g, r.x, r.y, r.w, r.h);
       if (evo) { g.fillStyle = 'rgba(255,120,255,0.12)'; g.fillRect(r.x + 6, r.y + 6, r.w - 12, r.h - 12); }
@@ -573,60 +510,31 @@ class PlayScreen {
       const ic = Build.icon(k, 72);
       if (ic) g.drawImage(ic, r.x + (r.w - ic.width) / 2, r.y + 20);
       Ui.centered(g, u.name, cx, r.y + 128, Ui.font(true, 25), evo ? 'rgb(255,200,255)' : '#fff');
-      const tag = evo ? '★ TIẾN HOÁ ★' : u.kind === 'weapon' ? 'Vũ khí chính' : u.kind === 'effect' ? 'Phụ · ' + ROLE[k] : u.kind === 'passive' ? 'Nội tại' : 'Phần thưởng';
+      const tag = evo ? '★ TIẾN HOÁ ★' : u.kind === 'weapon' ? 'Vũ khí chính' : u.kind === 'effect' ? 'Vũ khí phụ' : u.kind === 'core' ? 'Lõi' : u.kind === 'passive' ? 'Nội tại' : 'Phần thưởng';
       const lvl = u.kind === 'extra' || evo ? '' : lv === 0 ? '' : 'Cấp ' + lv + ' → ' + (lv + 1);
       Ui.centered(g, tag + (lvl ? '  ·  ' + lvl : ''), cx, r.y + 156, Ui.font(true, 17),
         evo ? 'rgb(255,150,255)' : lv === 0 && u.kind !== 'extra' ? 'rgb(120,255,140)' : 'rgb(255,220,120)');
       let y = wrap(Build.nextDesc(run, k), cx, r.y + 188, 260, Ui.font(false, 17), 'rgb(220,220,235)', 22);
       y = Math.max(y, r.y + 232) + 6;
-      g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(r.x + 24, y - 14, r.w - 48, 1);
+      if (WSTAT[k] || evo) { g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(r.x + 24, y - 14, r.w - 48, 1); }
       for (const ln of Build.statLines(run, k)) {
         g.font = Ui.font(true, 16);
         const size = Math.min(16, Math.floor(16 * 272 / g.measureText(ln).width));
         Ui.centered(g, ln, cx, y + 6, Ui.font(true, size), 'rgb(150,230,255)');
         y += 22;
       }
-      const hint = Build.evoHint(run, k);
+      const hint = u.kind === 'effect' ? 'Cấp 3 · ' + u.desc[2] : u.kind === 'weapon' ? 'Qua ải 4 chọn nhánh tiến hóa'
+        : u.kind === 'passive' ? 'Cấp ' + (lv + 1) + ' / 3' : '';
       if (hint) wrap(hint, cx, r.y + r.h - 58, 262, Ui.font(false, 14), 'rgb(255,190,255)', 18);
       Ui.centered(g, String(i + 1), cx, r.y + r.h - 14, Ui.pixel(20), 'rgb(150,150,170)');
     });
-    Ui.centered(g, inp.touchMode ? 'Chạm vào một thẻ để chọn' : 'Chọn: phím 1 / 2 / 3, mũi tên + Enter, hoặc bấm chuột  ·  H: sổ tay công thức',
+    Ui.centered(g, inp.touchMode ? 'Chạm vào một thẻ để chọn' : 'Phím số hoặc mũi tên + Enter để chọn  ·  H mở sổ tay',
       W / 2, 602, Ui.font(false, 19), 'rgb(200,200,215)');
     Ui.button(g, this.btnCodexLv, 'Sổ tay', false);
-    if (!this.coreMode) {
+    if (!run.reward && !Build.complete(run)) {
       const label = this.noAlternatives ? 'Không còn thẻ khác' : 'Đổi thẻ (R) · ' + run.rerolls;
       Ui.button(g, this.btnReroll, label, run.rerolls > 0 && !this.noAlternatives);
     }
-  }
-
-  /** Thẻ LÕI kiểu TFT: dải phẩm cấp Bạc / Vàng / Kim cương. */
-  renderCoreCard(g, r, i, k, now, gem, wrap) {
-    const tier = this.tiers[i], T_ = TIERS[tier], c = CORES[k], cx = r.x + r.w / 2, O = 34;
-    const main = tier === 2 ? 'hsl(' + Math.floor((now * 90 + i * 70) % 360) + ',95%,70%)' : T_.main;
-    Ui.panel(g, r.x, r.y, r.w, r.h);
-    const bg = g.createLinearGradient(0, r.y, 0, r.y + r.h);
-    bg.addColorStop(0, T_.glow.replace(/[\d.]+\)$/, '0.45)')); bg.addColorStop(0.35, T_.glow); bg.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = bg; g.fillRect(r.x + 4, r.y + 4, r.w - 8, r.h - 8);
-    const band = g.createLinearGradient(r.x, 0, r.x + r.w, 0);
-    band.addColorStop(0, T_.dark); band.addColorStop(0.5, main); band.addColorStop(1, T_.dark);
-    g.fillStyle = band; g.fillRect(r.x + 4, r.y + 4, r.w - 8, 30);
-    gem(r.x + 28, r.y + 19, 9, main); gem(r.x + r.w - 28, r.y + 19, 9, main);
-    Ui.centered(g, T_.name, cx, r.y + 26, Ui.font(true, 19), tier === 1 ? '#3a2400' : tier === 0 ? '#1d2230' : '#06223a');
-    g.strokeStyle = main; g.lineWidth = i === this.sel ? 5 : 3;
-    g.strokeRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6);
-    if (i === this.sel) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.strokeRect(r.x - 7, r.y - 7, r.w + 14, r.h + 14); }
-    const ic = Build.coreIcon(k, 72); g.drawImage(ic, r.x + (r.w - ic.width) / 2, r.y + 20 + O);
-    Ui.centered(g, c.name, cx, r.y + 128 + O, Ui.font(true, 25), '#fff');
-    Ui.centered(g, 'LÕI', cx, r.y + 156 + O, Ui.font(true, 16), main);
-    wrap(c.d(c.v[tier]), cx, r.y + 192 + O, 260, Ui.font(false, 18), 'rgb(230,230,245)', 24);
-    // so sánh ba phẩm cấp
-    const y0 = r.y + r.h - 96;
-    g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(r.x + 24, y0 - 12, r.w - 48, 1);
-    for (let t = 0; t < 3; t++) {
-      const on = t === tier;
-      Ui.centered(g, TIERS[t].name + ': ' + String(c.v[t]).replace('.', ','), cx, y0 + 8 + t * 22, Ui.font(on, on ? 16 : 14), on ? TIERS[t].main : 'rgb(130,130,150)');
-    }
-    Ui.centered(g, String(i + 1), cx, r.y + r.h - 12, Ui.pixel(20), 'rgb(150,150,170)');
   }
 
   /** Khói + rung + tiếng khi cổng mở/đóng. */
@@ -651,7 +559,7 @@ class PlayScreen {
     const world = this.world, def = this.def;
     this.wave = i; this.state = 'FIGHT'; this.stateTicks = 0;
     const last = i === def.waves.length - 1;
-    const count = Math.round(def.waves[i] * WAVE_MUL[Math.min(WAVE_MUL.length - 1, this.run.stage)]);   // đông dần theo ải: x1,35 ở ải 1 tới x4,5 ở ải 7
+    const count = Math.round(def.waves[i] * WAVE_MUL[Math.min(WAVE_MUL.length - 1, this.run.stage)]);   // tăng dần qua 10 ải
     Audio_.play('alert');
     this.showBanner('Đợt ' + (i + 1) + '/' + def.waves.length, '', 90);
 
@@ -681,7 +589,7 @@ class PlayScreen {
         placed.push(c); left--;
         const t = world.rnd.nextDouble() < 0.75 ? packType : def.roster[world.rnd.nextInt(def.roster.length)];
         const e = new Enemy(t, c[0], c[1]);
-        e.hunt = true; e.applyStage(this.run.stage + 7 * this.run.loops);
+        e.hunt = true; e.applyStage(this.run.stage + Stages.COUNT * this.run.loops);
         if (this.run.stage >= 1 && left === count - 1) e.promote(1 + (this.run.stage + this.wave - 1) % 5);
         e.spawnTimer = 36 + i * 150;   // các đàn kéo tới lần lượt, cách nhau 2,5 giây
         world.mobs.push(e);
@@ -780,7 +688,7 @@ class PlayScreen {
     g.globalAlpha = 1;
     Ui.centered(g, 'LƯỚT', d.x, d.y + 7, Ui.font(true, 22), '#fff');
     if (this.stageTicks < 420 && this.run.stage === 0)
-      Ui.centered(g, (this.run.weapon === 'shuriken' ? 'Giữ bên phải để ném' : 'Tự động tấn công') + '  ·  LƯỚT để né  ·  TẤT SÁT khi đầy', W / 2, H - 18, Ui.font(true, 18), 'rgba(255,230,150,0.9)');
+      Ui.centered(g, (this.run.weapon === 'shuriken' ? 'Kéo bên phải để đổi hướng' : 'Tự động tấn công') + '  ·  LƯỚT để né  ·  TẤT SÁT khi đầy', W / 2, H - 18, Ui.font(true, 18), 'rgba(255,230,150,0.9)');
   }
 
   renderHud(g) {
@@ -825,11 +733,11 @@ class PlayScreen {
       Ui.shadowText(g, Build.lvText(run.build[k]), x + 18, y + 26, Ui.pixel(13), run.build[k] >= EVO_LEVEL ? 'rgb(255,200,255)' : '#fff');
       if (isW) wx += 32; else px += 32;
     }
-    // lõi đã chọn (viền màu theo phẩm cấp)
+    // Lõi đã chọn
     let cxp = 900;
     for (const k in run.cores) {
-      const t = run.cores[k], ic = Build.coreIcon(k, 20); if (!ic) continue;
-      g.fillStyle = TIERS[t].main; g.fillRect(cxp - 3, 5, 30, 30);
+      const ic = Build.icon(k, 20); if (!ic) continue;
+      g.fillStyle = GOLD; g.fillRect(cxp - 3, 5, 30, 30);
       g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(cxp - 1, 7, 26, 26);
       g.drawImage(ic, cxp + (24 - ic.width) / 2, 8 + (24 - ic.height) / 2);
       cxp += 36;
@@ -870,15 +778,16 @@ class Run {
     this.stage = 0;
     this.exitSide = -1;
   }
-  constructor(skin, weapon = 'shuriken') {
+  constructor(skin) {
+    const weapon = MAIN[skin];
     this.energy = JUTSU_FULL / 2;
-    this.stage = 0; this.score = 0; this.coins = 0; this.kills = 0; this.skin = skin; this.weapon = weapon; this.hp = STARTERS[weapon].hp; this.startedAt = Date.now();
+    this.stage = 0; this.score = 0; this.coins = 0; this.kills = 0; this.skin = skin; this.weapon = weapon; this.startedAt = Date.now();
     this.exitSide = -1; this.exitA = 0; this.seed = Math.floor(Math.random() * 1e6);
     this.mainDamage = this.sideDamage = this.totalDamage = this.taken = this.healed = this.dashes = this.elites = this.loops = 0;
     this.endless = false;
-    this.cause = ''; this.times = Array(7).fill(0);
+    this.cause = ''; this.times = Array(Stages.COUNT).fill(0);
     this.build = { [weapon]: 1 }; this.xp = 0; this.level = 1; this.pending = 0;
-    this.cores = {}; this.corePicked = 0; this.pendingCore = 0; this.reviveUsed = false; this.rerolls = 3;
+    this.cores = {}; this.reward = null; this.branch = ''; this.hp = Build.stats(this).maxHp; this.reviveUsed = false; this.rerolls = 3;
     this.shield = this.shieldTicks = this.guardCd = 0;
   }
 }

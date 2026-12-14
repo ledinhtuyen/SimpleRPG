@@ -11,10 +11,8 @@ const { chromium } = require('playwright');
     await page.waitForFunction(() => Game.screen?.ready, null, {polling: 100});
     await page.evaluate(() => {
       function check(ok, label) { if (!ok) throw Error(label); }
-      for (const [i, name] of ['xp', 'dashCd', 'crit', 'dmg', 'speed'].entries())
-        check(Build.stats(new Run(i, 'blade'))[name] === [1.1, 0.85, 0.08, 1.1, 1.06][i], name);
       for (let skin = 0; skin < 5; skin++) {
-        const run = new Run(skin, 'blade');
+        const run = new Run(skin);
         Game.setScreen(new PlayScreen(run));
         const world = Game.screen.world, hero = world.player;
         hero.hp = 50;
@@ -35,8 +33,9 @@ const { chromium } = require('playwright');
         check(!hero.jutsu.ticks && run.energy === 180, 'recharge');
         check(target.hp === [980, 964, 892, 918, 940][skin], 'damage ' + skin);
       }
-      const arena = new World(new Level(), new Run(0, 'kunai'));
-      arena.player = new Player(0, 100, 100, 100, arena.run);
+      const arena = new World(new Level(), new Run(2));
+      arena.stats.crit = 0;
+      arena.player = new Player(2, 100, 100, 100, arena.run);
       const one = new Enemy(EnemyType.SLIME, 180, 100), two = new Enemy(EnemyType.SLIME, 110, 200);
       one.spawnTimer = two.spawnTimer = 0;
       one.hp = two.hp = 100;
@@ -45,7 +44,7 @@ const { chromium } = require('playwright');
       one.y = 160;
       for (let i = 0; i < 40 && dart.alive; i++) dart.update(arena);
       check(one.hp === 90 && two.hp === 90 && !dart.alive, 'kunai');
-      const r = new Run(0, 'blade');
+      const r = new Run(3);
       r.stage = 1; r.level = 8; r.build.thunder = 2; r.build.armor = 1;
       Game.setScreen(new PlayScreen(r));
       const s = Game.screen, w = s.world, p = w.player;
@@ -67,7 +66,9 @@ const { chromium } = require('playwright');
       check(r.elites === 5 && r.coins === 60, 'chests');
       w.mobs = []; w.pickups = []; p.hp = 55;
       s.fade = 60; s.state = 'FADEOUT'; s.stateTicks = 30; s.update();
-      check(s.shop, 'shop');
+      check(s.shop && r.reward === 'core', 'shop');
+      s.choiceTicks = 21; Game.input.pending.add('Digit1'); Game.input.poll(); s.update();
+      check(!r.reward && Object.keys(r.cores).length === 1, 'milestone');
       s.shop.buy(0); s.shop.buy(0);
       check(r.coins === 45 && p.hp === 92, 'heal once');
       s.shop.buy(4); check(r.coins === 45, 'budget');
@@ -88,12 +89,12 @@ const { chromium } = require('playwright');
     if (process.env.SCREENSHOTS) await page.screenshot({path: 'docs/screenshots/report.png'});
     await page.evaluate(() => {
       const r = Game.screen.run;
-      r.stage = 6;
+      r.stage = Stages.COUNT - 1;
       Game.setScreen(new EndScreen(r, true));
       Game.screen.tick = 32;
       Game.input.pending.add('KeyV'); Game.input.poll(); Game.screen.update();
       if (!r.endless || r.stage !== 0 || r.loops !== 1 || !(Game.screen instanceof PlayScreen)) throw Error('continue');
-      r.stage = 6; Game.screen.nextStage();
+      r.stage = Stages.COUNT - 1; Game.screen.nextStage();
       if (r.stage !== 0 || r.loops !== 2 || r.build.thunder !== 2) throw Error('loop');
     });
     await page.reload();
@@ -106,7 +107,7 @@ const { chromium } = require('playwright');
     if (process.env.SCREENSHOTS) await page.screenshot({path: 'docs/screenshots/menu.png'});
     await page.evaluate(() => {
       Game.input.pending.add('KeyV'); Game.input.poll(); Game.screen.update();
-      if (!(Game.screen instanceof WeaponScreen) || !Game.endless) throw Error('menu');
+      if (!(Game.screen instanceof PlayScreen) || !Game.endless) throw Error('menu');
     });
     if (errors.length) throw Error(errors.join('; '));
     console.log('OK: ninja, tinh anh, rương, sát thương, cửa hàng, tổng kết');

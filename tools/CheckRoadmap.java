@@ -8,7 +8,7 @@ public class CheckRoadmap {
 	public static void main(String[] args) {
 		Assets.init();
 		for (int skin = 0; skin < 5; skin++) {
-			Run run = new Run(skin, "blade");
+			Run run = new Run(skin);
 			World world = new World(null, run);
 			Player hero = world.player = new Player(skin, 50, 50, 50, run);
 			Enemy target = new Enemy(EnemyType.SLIME, 800, 50);
@@ -28,8 +28,9 @@ public class CheckRoadmap {
 			assert !hero.jutsu.cloning() && run.energy == 180;
 			assert target.hp == new int[]{980, 964, 892, 918, 940}[skin];
 		}
-		World arena = new World(new game.world.Level(), new Run(0, "kunai"));
-		arena.player = new Player(0, 100, 100, 100, arena.run);
+		World arena = new World(new game.world.Level(), new Run(2));
+		arena.player = new Player(2, 100, 100, 100, arena.run);
+		arena.stats.crit = 0;
 		Enemy one = new Enemy(EnemyType.SLIME, 180, 100);
 		Enemy two = new Enemy(EnemyType.SLIME, 110, 200);
 		one.spawnTimer = two.spawnTimer = 0;
@@ -40,12 +41,12 @@ public class CheckRoadmap {
 		one.y = 160;
 		for (int i = 0; i < 40 && dart.alive; i++) dart.update(arena);
 		assert one.hp == 90 && two.hp == 90 && !dart.alive;
-		Run r = new Run(0, "blade");
+		Run r = new Run(3);
 		r.level = 8;
 		r.build.put("armor", 1);
 		World w = new World(null, r);
-		Player p = w.player = new Player(0, 55, 60, 60, r);
-		assert w.stats.xp == 1.1;
+		Player p = w.player = new Player(3, 55, 60, 60, r);
+		assert w.stats.magnet == 130;
 		for (int i = 1; i <= 5; i++) {
 			Enemy m = new Enemy(EnemyType.SLIME, p.x, p.y);
 			m.promote(i);
@@ -62,6 +63,15 @@ public class CheckRoadmap {
 		for (int i = 1; i < 5; i++) shop.buy(i);
 		assert r.coins == 0 && r.rerolls == 4 && r.pending == 1 && r.build.get("armor") == 2;
 		shop.render(new BufferedImage(1280, 720, BufferedImage.TYPE_INT_RGB).createGraphics());
+		for (String key : new String[]{"armor", "heart", "might", "speed", "orbit", r.weapon})
+			r.build.put(key, 3);
+		r.coins = 100;
+		r.energy = 0;
+		shop = new Shop(w);
+		shop.buy(1);
+		shop.buy(4);
+		shop.buy(2);
+		assert r.coins == 75 && r.energy == Jutsu.FULL / 2;
 		System.out.println("OK: thống kê, tinh anh và cửa hàng");
 	}
 }

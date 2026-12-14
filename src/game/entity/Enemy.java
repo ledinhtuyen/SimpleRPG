@@ -87,13 +87,13 @@ public class Enemy extends Mob {
 	}
 
 	/**
-	 * Độ khó theo ải: nhẹ ở đầu, nặng dần về sau. Máu x0,7 (ải 1) tới x2,8 (ải 7), sát thương chạm +12% mỗi ải; ải 1-2 quái tung
+	 * Độ khó theo ải: nhẹ ở đầu, nặng dần về sau. Máu x0,7 (ải 1) tới x2,86 (ải 10), sát thương chạm +8% mỗi ải; ải 1-2 quái tung
 	 * chiêu chậm và chưa có chiêu nổ / dịch chuyển; từ ải 5 quái tung chiêu dồn dập hơn.
 	 */
 	public void applyStage(int stage) {
-		hpScale = 0.7 + 0.35 * stage;
+		hpScale = 0.7 + 0.24 * stage;
 		maxHp = hp = Math.max(8, (int) Math.round(type.hp * hpScale));
-		contactDamage = (int) Math.round(type.contactDamage * (stage < 2 ? 0.85 + 0.15 * stage : 1 + 0.12 * stage));
+		contactDamage = (int) Math.round(type.contactDamage * (stage < 2 ? 0.85 + 0.15 * stage : 1 + 0.08 * stage));
 		cdMul = stage < 2 ? 1.3 : stage >= 4 ? 0.8 : 1;
 		if (stage < 2) {
 			if (skill == EnemyType.Skill.DETONATE || skill == EnemyType.Skill.BLINK)

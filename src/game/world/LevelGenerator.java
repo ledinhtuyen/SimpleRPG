@@ -44,6 +44,7 @@ public class LevelGenerator {
 		lv.entry = entry;
 		lv.exit = exit;
 		lv.dark = th.dark;
+		lv.fireflies = th.fireflies;
 
 		// 1. Rải ngẫu nhiên, làm mịn bằng automata
 		boolean[][] solid = new boolean[C][R];
@@ -63,6 +64,15 @@ public class LevelGenerator {
 					n[c][r] = solid[c][r] ? k >= 3 : k >= 5;
 				}
 			solid = n;
+		}
+
+		// Ba lớp thành có cửa lệch nhau. Vẫn kiểm tra đường đi sau khi dựng tường.
+		if (th.ramparts) {
+			for (int i = 1; i <= 3; i++) {
+				int c = C * i / 4, gap = (i == 2 ? 8 : R - 9) + rnd.nextInt(5) - 2;
+				for (int r = 3; r < R - 3; r++) solid[c][r] = Math.abs(r - gap) > 2;
+				clear(solid, c - 2, gap - 2, c + 2, gap + 2);
+			}
 		}
 
 		// 2. Vùng luôn trống: chỗ xuất phát, chỗ cổng ra, đấu trường

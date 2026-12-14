@@ -25,7 +25,7 @@ public class Level {
 	/** Cổng ra mở khi dọn xong ải. */
 	public boolean exitOpen = false;
 	/** Hang động: tầm nhìn bị giới hạn trong vòng sáng quanh nhân vật. */
-	public boolean dark;
+	public boolean dark, fireflies;
 	/** Tâm đấu trường (nơi trùm xuất hiện). */
 	public final int arenaC = Config.COLS / 2, arenaR = Config.ROWS / 2;
 	public BufferedImage gateClosed;

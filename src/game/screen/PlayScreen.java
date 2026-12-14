@@ -34,7 +34,7 @@ import game.world.Stages.StageDef;
 /** Màn chơi chính: điều phối các đợt quái, trùm, cổng ra và HUD. */
 public class PlayScreen extends Screen {
 	/** Hệ số số quái mỗi đợt theo ải: nhẹ ở đầu, nặng dần về sau. */
-	private static final double[] WAVE_MUL = { 1.35, 1.8, 2.5, 3.0, 3.5, 4.0, 4.5 };
+	private static final double[] WAVE_MUL = { 1.2, 1.55, 1.95, 2.4, 2.7, 3.0, 3.2, 3.4, 3.5, 3.6 };
 
 	private enum State {
 		INTRO, FIGHT, BREAK, CLEARED, FADEOUT
@@ -58,8 +58,6 @@ public class PlayScreen extends Screen {
 	private BufferedImage heart;
 	/** Các thẻ nâng cấp đang chờ chọn (null: không lên cấp). */
 	private List<String> choices;
-	private int[] tiers = new int[0];
-	private boolean coreMode;
 	private int sel, choiceTicks;
 	private boolean noAlternatives;
 	private final java.awt.Rectangle btnReroll = new java.awt.Rectangle(Config.W / 2 + 132, 624, 260, 46);
@@ -130,7 +128,7 @@ public class PlayScreen extends Screen {
 			if (shop.update(in)) {
 				shop = null;
 				nextStage();
-			} else if (run.pending > 0 || run.pendingCore > 0) openChoices();
+			} else if (run.pending > 0) openChoices();
 			return;
 		}
 		if (paused) {
@@ -165,7 +163,7 @@ public class PlayScreen extends Screen {
 		world.update();
 
 		Player p = world.player;
-		if ((run.pending > 0 || run.pendingCore > 0) && !p.dead && choices == null)
+		if ((run.pending > 0) && !p.dead && choices == null)
 			openChoices();
 		if (p.dead) {
 			if (p.deathTicks > 80) {
@@ -204,7 +202,11 @@ public class PlayScreen extends Screen {
 			fade = Math.min(60, stateTicks * 2);
 			if (stateTicks >= 30 && choices == null) {
 				if (!run.endless && run.stage == Stages.COUNT - 1) nextStage();
-				else shop = new Shop(world);
+				else {
+					shop = new Shop(world);
+					Upgrades.milestone(run);
+					if (run.reward != null) openChoices();
+				}
 			}
 			break;
 		}
@@ -212,26 +214,17 @@ public class PlayScreen extends Screen {
 
 	// ---------- Lên cấp kiểu Vampire Survivors ----------
 	private void openChoices() {
-		coreMode = run.pendingCore > 0;
-		if (coreMode) {
-			List<Upgrades.CoreChoice> cc = Upgrades.coreChoices(run, world.rnd);
-			choices = new java.util.ArrayList<String>();
-			tiers = new int[cc.size()];
-			for (int i = 0; i < tiers.length; i++) {
-				choices.add(cc.get(i).key);
-				tiers[i] = cc.get(i).tier;
-			}
-		} else {
-			choices = Upgrades.choices(run, world.rnd);
-			tiers = new int[choices.size()];
-		}
+		choices = Upgrades.choices(run, world.rnd);
 		sel = 0;
 		noAlternatives = false;
 		choiceTicks = 0;
 		Audio.play("powerup");
 	}
 
-	private static final int CARD_W = 300, CARD_H_CORE = 430, CARD_H_SKILL = 400, CARD_GAP = 40, CARD_Y = 150;
+	private static final int CARD_W = 300, CARD_GAP = 14;
+
+	private int cardHeight() { return run.reward == Upgrades.Kind.CORE ? 310 : 400; }
+	private int cardTop() { return 350 - cardHeight() / 2; }
 
 	private static int cardX(int i, int n) {
 		return (Config.W - (n * CARD_W + (n - 1) * CARD_GAP)) / 2 + i * (CARD_W + CARD_GAP);
@@ -239,7 +232,7 @@ public class PlayScreen extends Screen {
 
 	private int cardAt(int mx, int my) {
 		for (int i = 0; i < choices.size(); i++)
-			if (mx >= cardX(i, choices.size()) && mx <= cardX(i, choices.size()) + CARD_W && my >= CARD_Y && my <= CARD_Y + (coreMode ? CARD_H_CORE : CARD_H_SKILL))
+			if (mx >= cardX(i, choices.size()) && mx <= cardX(i, choices.size()) + CARD_W && my >= cardTop() && my <= cardTop() + cardHeight())
 				return i;
 		return -1;
 	}
@@ -260,7 +253,7 @@ public class PlayScreen extends Screen {
 			sel = hover;
 		if (choiceTicks < 20)
 			return; // tránh bấm nhầm khi đang giữ chuột ném phi tiêu
-		if (!coreMode && (in.wasPressed(KeyEvent.VK_R) || (in.mouseClicked && btnReroll.contains(in.mouseX, in.mouseY)))) {
+		if (run.reward == null && !Upgrades.complete(run) && (in.wasPressed(KeyEvent.VK_R) || (in.mouseClicked && btnReroll.contains(in.mouseX, in.mouseY)))) {
 			if (run.rerolls == 0 || noAlternatives) return;
 			List<String> next = Upgrades.choices(run, world.rnd, choices);
 			noAlternatives = choices.containsAll(next);
@@ -282,16 +275,12 @@ public class PlayScreen extends Screen {
 			pick = sel;
 		if (pick < 0)
 			return;
-		if (coreMode) {
-			Upgrades.applyCore(run, world.player, choices.get(pick), tiers[pick], world);
-			run.pendingCore--;
-		} else {
-			Upgrades.apply(run, world.player, choices.get(pick), world);
-			run.pending--;
-		}
+		Upgrades.apply(run, world.player, choices.get(pick), world);
+		if (run.reward != null) run.reward = null;
+		else run.pending--;
 		choices = null;
 		Audio.play("accept");
-		if (run.pending > 0 || run.pendingCore > 0)
+		if (run.pending > 0)
 			openChoices();
 	}
 
@@ -329,24 +318,17 @@ public class PlayScreen extends Screen {
 	private void renderChoices(Graphics2D g, List<String> choices) {
 		g.setColor(new Color(0, 0, 0, 180));
 		g.fillRect(0, 0, Config.W, Config.H);
-		if (coreMode)
-			Ui.centered(g, "CHỌN LÕI  (" + (run.corePicked + 1) + "/" + Upgrades.CORE_LEVELS.length + ")", Config.W / 2, 110,
-					Assets.ui(Font.BOLD, 46), new Color(125, 243, 255));
-		else
-			Ui.centered(g, Upgrades.extraLevel(run) ? "CHỌN VŨ KHÍ PHỤ" : "LÊN CẤP!  Cấp " + (run.level - run.pending + 1), Config.W / 2, 110, Assets.ui(Font.BOLD, 46), Ui.GOLD);
-		if (!coreMode) {
-			String hint = Upgrades.extraLevel(run) ? "Chọn một vai trò · Đổi thẻ để xem ba món còn lại"
-					: "Chính  " + Upgrades.ALL.get(run.weapon).name + "   ·   Nội tại  " + Upgrades.count(run, Upgrades.Kind.PASSIVE) + "/5";
-			Ui.centered(g, hint, Config.W / 2, 136, Assets.ui(Font.BOLD, 16), new Color(0x8df2ce));
-		}
-		int CH = coreMode ? CARD_H_CORE : CARD_H_SKILL;
+		String title = run.reward == Upgrades.Kind.CORE ? "CHỌN LÕI  ·  " + (run.cores.size() + 1) + "/3"
+				: run.reward == Upgrades.Kind.EFFECT ? "CHỌN VŨ KHÍ PHỤ"
+				: run.reward == Upgrades.Kind.EVO ? "CHỌN NHÁNH TIẾN HÓA" : "NÂNG CẤP  ·  CẤP " + run.level;
+		Ui.centered(g, title, Config.W / 2, 102, Assets.ui(Font.BOLD, 42), Ui.GOLD);
+		String summary = run.reward == null ? "Chính  " + Upgrades.ALL.get(run.weapon).name + "   ·   Nội tại  " + Upgrades.count(run, Upgrades.Kind.PASSIVE) + "/4"
+				: "Hoàn thành ải " + (run.stage + 1) + "   ·   Chọn một thẻ cho phần còn lại của ván";
+		Ui.centered(g, summary, Config.W / 2, 134, Assets.ui(Font.BOLD, 16), new Color(0x8df2ce));
+		int CH = cardHeight(), CARD_Y = cardTop();
 		for (int i = 0; i < choices.size(); i++) {
 			String k = choices.get(i);
 			int x = cardX(i, choices.size()), cx = x + CARD_W / 2;
-			if (coreMode) {
-				renderCoreCard(g, x, i, k, cx, CH);
-				continue;
-			}
 			Upgrades.Upg u = Upgrades.ALL.get(k);
 			boolean evo = u.kind == Upgrades.Kind.EVO;
 			int lv = Upgrades.lv(run, k);
@@ -364,8 +346,8 @@ public class PlayScreen extends Screen {
 			BufferedImage ic = Upgrades.icon(k, 72);
 			g.drawImage(ic, cx - ic.getWidth() / 2, CARD_Y + 20, null);
 			Ui.centered(g, u.name, cx, CARD_Y + 128, Assets.ui(Font.BOLD, 25), evo ? new Color(255, 200, 255) : Color.WHITE);
-			String tag = evo ? "★ TIẾN HOÁ ★" : u.kind == Upgrades.Kind.WEAPON ? "Vũ khí chính" : u.kind == Upgrades.Kind.EFFECT ? "Phụ · " + Upgrades.role(k) : u.kind == Upgrades.Kind.PASSIVE ? "Nội tại" : "Phần thưởng";
-			String lvl = u.kind == Upgrades.Kind.EXTRA || evo ? "" : lv == 0 ? "" : "Cấp " + lv + " → " + (lv + 1);
+			String tag = evo ? "★ TIẾN HOÁ ★" : u.kind == Upgrades.Kind.WEAPON ? "Vũ khí chính" : u.kind == Upgrades.Kind.EFFECT ? "Vũ khí phụ" : u.kind == Upgrades.Kind.CORE ? "Lõi" : u.kind == Upgrades.Kind.PASSIVE ? "Nội tại" : "Phần thưởng";
+			String lvl = u.kind == Upgrades.Kind.EXTRA || u.kind == Upgrades.Kind.CORE || evo ? "" : lv == 0 ? "" : "Cấp " + lv + " → " + (lv + 1);
 			boolean isNew = lv == 0 && u.kind != Upgrades.Kind.EXTRA && !evo;
 			Ui.centered(g, tag + (lvl.isEmpty() ? "" : "  ·  " + lvl), cx, CARD_Y + 156, Assets.ui(Font.BOLD, 17),
 					evo ? new Color(255, 150, 255) : isNew ? new Color(120, 255, 140) : new Color(255, 220, 120));
@@ -373,22 +355,22 @@ public class PlayScreen extends Screen {
 			int y = wrap(g, desc, cx, CARD_Y + 188, 260, Assets.ui(Font.PLAIN, 17), new Color(220, 220, 235), 22);
 			y = Math.max(y, CARD_Y + 232) + 6;
 			g.setColor(new Color(255, 255, 255, 46));
-			g.fillRect(x + 24, y - 14, CARD_W - 48, 1);
+			if (evo || Upgrades.WCOLS.containsKey(k)) g.fillRect(x + 24, y - 14, CARD_W - 48, 1);
 			for (String ln : Upgrades.statLines(run, k)) {
 				int width = g.getFontMetrics(Assets.ui(Font.BOLD, 16)).stringWidth(ln);
 				int size = Math.min(16, 16 * 272 / Math.max(1, width));
 				Ui.centered(g, ln, cx, y + 6, Assets.ui(Font.BOLD, size), new Color(150, 230, 255));
 				y += 22;
 			}
-			String hint = Upgrades.evoHint(run, k);
-			if (!hint.isEmpty())
-				wrap(g, hint, cx, CARD_Y + CH - 58, 262, Assets.ui(Font.PLAIN, 14), new Color(255, 190, 255), 18);
+			String hint = u.kind == Upgrades.Kind.EFFECT ? "Cấp 3 · " + u.desc[2]
+					: u.kind == Upgrades.Kind.WEAPON ? "Qua ải 4 chọn nhánh tiến hóa" : u.kind == Upgrades.Kind.PASSIVE ? "Cấp " + (lv + 1) + " / 3" : "";
+			if (!hint.isEmpty()) wrap(g, hint, cx, CARD_Y + CH - 58, 262, Assets.ui(Font.PLAIN, 14), new Color(255, 190, 255), 18);
 			Ui.centered(g, String.valueOf(i + 1), cx, CARD_Y + CH - 14, Assets.pixel(20), new Color(150, 150, 170));
 		}
-		Ui.centered(g, "Chọn: phím 1 / 2 / 3, mũi tên + Enter, hoặc bấm chuột  ·  H: sổ tay công thức", Config.W / 2, 602,
+		Ui.centered(g, "Phím số hoặc mũi tên + Enter để chọn  ·  H mở sổ tay", Config.W / 2, 602,
 				Assets.ui(Font.PLAIN, 19), new Color(200, 200, 215));
 		g.setColor(new Color(18, 16, 28, 225));
-		if (!coreMode) {
+		if (run.reward == null && !Upgrades.complete(run)) {
 			g.fillRoundRect(btnReroll.x, btnReroll.y, btnReroll.width, btnReroll.height, 12, 12);
 			g.setColor(run.rerolls > 0 && !noAlternatives ? Ui.GOLD : Ui.EDGE);
 			g.drawRoundRect(btnReroll.x, btnReroll.y, btnReroll.width, btnReroll.height, 12, 12);
@@ -400,49 +382,6 @@ public class PlayScreen extends Screen {
 		g.setColor(Ui.EDGE);
 		g.drawRoundRect(btnCodexLv.x, btnCodexLv.y, btnCodexLv.width, btnCodexLv.height, 12, 12);
 		Ui.centered(g, "Sổ tay (H)", Config.W / 2, btnCodexLv.y + 31, Assets.ui(Font.BOLD, 22), Color.WHITE);
-	}
-
-	/** Thẻ LÕI kiểu TFT: dải phẩm cấp Bạc / Vàng / Kim cương. */
-	private void renderCoreCard(Graphics2D g, int x, int i, String k, int cx, int CH) {
-		int tier = tiers[i], O = 34;
-		Upgrades.Core c = Upgrades.CORES.get(k);
-		Color main = tier == 2 ? Color.getHSBColor((float) (((System.currentTimeMillis() / 1000.0) * 90 + i * 70) % 360 / 360.0), 0.55f, 1f)
-				: Upgrades.TIER_MAIN[tier];
-		Color dark = Upgrades.TIER_DARK[tier];
-		Ui.panel(g, x, CARD_Y, CARD_W, CH);
-		g.setPaint(new java.awt.GradientPaint(0, CARD_Y, new Color(main.getRed(), main.getGreen(), main.getBlue(), 80), 0, CARD_Y + CH,
-				new Color(main.getRed(), main.getGreen(), main.getBlue(), 0)));
-		g.fillRect(x + 4, CARD_Y + 4, CARD_W - 8, CH - 8);
-		g.setPaint(new java.awt.LinearGradientPaint(x, 0, x + CARD_W, 0, new float[] { 0, 0.5f, 1 }, new Color[] { dark, main, dark }));
-		g.fillRect(x + 4, CARD_Y + 4, CARD_W - 8, 30);
-		g.setPaint(null);
-		gem(g, x + 28, CARD_Y + 19, 9, main);
-		gem(g, x + CARD_W - 28, CARD_Y + 19, 9, main);
-		Ui.centered(g, Upgrades.TIER_NAME[tier], cx, CARD_Y + 26, Assets.ui(Font.BOLD, 19),
-				tier == 1 ? new Color(0x3a, 0x24, 0) : tier == 0 ? new Color(0x1d, 0x22, 0x30) : new Color(0x06, 0x22, 0x3a));
-		g.setColor(main);
-		g.setStroke(new java.awt.BasicStroke(i == sel ? 5 : 3));
-		g.drawRect(x - 3, CARD_Y - 3, CARD_W + 6, CH + 6);
-		if (i == sel) {
-			g.setColor(Color.WHITE);
-			g.setStroke(new java.awt.BasicStroke(1.5f));
-			g.drawRect(x - 7, CARD_Y - 7, CARD_W + 14, CH + 14);
-		}
-		g.setStroke(new java.awt.BasicStroke(1));
-		BufferedImage ic = Upgrades.coreIcon(k, 72);
-		g.drawImage(ic, cx - ic.getWidth() / 2, CARD_Y + 20 + O, null);
-		Ui.centered(g, c.name, cx, CARD_Y + 128 + O, Assets.ui(Font.BOLD, 25), Color.WHITE);
-		Ui.centered(g, "LÕI", cx, CARD_Y + 156 + O, Assets.ui(Font.BOLD, 16), main);
-		wrap(g, c.desc(c.val(tier)), cx, CARD_Y + 192 + O, 260, Assets.ui(Font.PLAIN, 18), new Color(230, 230, 245), 24);
-		int y0 = CARD_Y + CH - 96;
-		g.setColor(new Color(255, 255, 255, 46));
-		g.fillRect(x + 24, y0 - 12, CARD_W - 48, 1);
-		for (int t = 0; t < 3; t++) {
-			boolean on = t == tier;
-			Ui.centered(g, Upgrades.TIER_NAME[t] + ": " + c.val(t), cx, y0 + 8 + t * 22, Assets.ui(on ? Font.BOLD : Font.PLAIN, on ? 16 : 14),
-					on ? Upgrades.TIER_MAIN[t] : new Color(130, 130, 150));
-		}
-		Ui.centered(g, String.valueOf(i + 1), cx, CARD_Y + CH - 12, Assets.pixel(20), new Color(150, 150, 170));
 	}
 
 	/** Khói + rung + tiếng khi cổng mở/đóng. */
@@ -473,7 +412,7 @@ public class PlayScreen extends Screen {
 		state = State.FIGHT;
 		stateTicks = 0;
 		boolean last = i == def.waves.length - 1;
-		int count = (int) Math.round(def.waves[i] * WAVE_MUL[Math.min(WAVE_MUL.length - 1, run.stage)]); // đông dần theo ải: x1,35 ở ải 1 tới x4,5 ở ải 7
+		int count = (int) Math.round(def.waves[i] * WAVE_MUL[Math.min(WAVE_MUL.length - 1, run.stage)]); // tăng dần qua 10 ải
 		Audio.play("alert");
 		showBanner("Đợt " + (i + 1) + "/" + def.waves.length, "", 90);
 
@@ -535,7 +474,7 @@ public class PlayScreen extends Screen {
 				EnemyType t = world.rnd.nextDouble() < 0.75 ? packType : def.roster[world.rnd.nextInt(def.roster.length)];
 				Enemy e = new Enemy(t, c[0], c[1]);
 				e.hunt = true;
-				e.applyStage(run.stage + 7 * run.loops);
+				e.applyStage(run.stage + Stages.COUNT * run.loops);
 				if (run.stage >= 1 && left == count - 1) e.promote(1 + (run.stage + wave - 1) % 5);
 				e.spawnTimer = 36 + pack * 150; // các đàn kéo tới lần lượt, cách nhau 2,5 giây
 				world.mobs.add(e);
@@ -669,10 +608,10 @@ public class PlayScreen extends Screen {
 				px += 32;
 		}
 
-		int cxp = 900; // lõi đã chọn (viền theo phẩm cấp)
-		for (java.util.Map.Entry<String, Integer> e : run.cores.entrySet()) {
-			BufferedImage ic = Upgrades.coreIcon(e.getKey(), 20);
-			g.setColor(Upgrades.TIER_MAIN[e.getValue()]);
+		int cxp = 900; // Lõi đã chọn
+		for (String k : run.cores) {
+			BufferedImage ic = Upgrades.icon(k, 20);
+			g.setColor(Ui.GOLD);
 			g.fillRect(cxp - 3, 5, 30, 30);
 			g.setColor(new Color(0, 0, 0, 150));
 			g.fillRect(cxp - 1, 7, 26, 26);

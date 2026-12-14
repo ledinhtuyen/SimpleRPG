@@ -6,28 +6,26 @@ import game.gfx.Assets;
 public class CheckCores {
 	public static void main(String[] args) {
 		Assets.init();
-		for (String weapon : "blade sword fan bow kunai shuriken".split(" ")) {
-			for (int tier = 0; tier < 3; tier++) {
-				Run run = new Run(0, weapon);
-				for (String key : "volt burst rage guard revive".split(" "))
-					run.cores.put(key, tier);
-				World world = new World(null, run);
-				Player player = world.player = new Player(0, 40, 100, 100, run);
-				player.hurt(world, 10, 0, 0);
-				assert run.shield == new int[] {20, 35, 50}[tier] && player.hp == 30;
-				player.invuln = 0;
-				player.hurt(world, 15, 0, 0);
-				assert player.hp == 30;
-				player.invuln = 0;
-				player.hurt(world, 1000, 0, 0);
-				assert run.reviveUsed && player.hp > 0;
-				assert world.stats.volt == new int[] {15, 25, 40}[tier];
-				assert world.stats.rage == new int[] {20, 35, 50}[tier];
-				assert world.stats.burst == new int[] {15, 25, 40}[tier];
-				checkBurst(world);
-			}
+		for (int skin = 0; skin < 5; skin++) {
+			Run run = new Run(skin);
+			for (String key : "volt burst rage guard revive focus thorns".split(" ")) run.cores.add(key);
+			World world = new World(null, run);
+			Player player = world.player = new Player(skin, 40, 100, 100, run);
+			player.hurt(world, 10, 0, 0);
+			assert run.shield == 30 && player.hp == 30;
+			player.invuln = 0;
+			player.hurt(world, 15, 0, 0);
+			assert player.hp == 30;
+			player.invuln = 0;
+			player.hurt(world, 1000, 0, 0);
+			assert run.reviveUsed && player.hp > 0;
+			assert world.stats.volt == 25 && world.stats.rage == 35 && world.stats.burst == 25;
+			checkBurst(world);
+			run.energy = 0;
+			for (int i = 0; i < 800; i++) player.jutsu.update(world, false);
+			assert run.energy == Jutsu.FULL;
 		}
-		System.out.println("OK: 6 vũ khí × 3 phẩm cấp");
+		System.out.println("OK: 5 ninja và lõi cố định");
 	}
 
 	private static void checkBurst(World world) {

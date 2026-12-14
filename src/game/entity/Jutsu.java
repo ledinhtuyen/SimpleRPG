@@ -43,7 +43,7 @@ public final class Jutsu {
 			ticks = 0;
 			return;
 		}
-		if (w.run.energy < FULL) w.run.energy++;
+		if (w.run.energy < FULL) w.run.energy += w.run.cores.contains("focus") && w.run.energy % 3 == 0 ? 2 : 1;
 		if (pressed && w.run.energy == FULL) {
 			if (near > (skin == 3 ? 600 : skin == 2 ? 420 : 280)) {
 				w.text(p.x, p.y - 44, "Ngoài tầm", Color.WHITE);

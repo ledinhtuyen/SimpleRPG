@@ -8,6 +8,7 @@ import java.awt.image.BufferedImage;
 
 import game.audio.Audio;
 import game.entity.Jutsu;
+import game.entity.Upgrades;
 import game.core.Config;
 import game.core.Game;
 import game.core.Input;
@@ -55,7 +56,9 @@ public class MenuScreen extends Screen {
 		if (Medals.has(Medals.VICTORY) && (in.wasPressed(KeyEvent.VK_V) ||
 				(in.mouseClicked && new java.awt.Rectangle(912, 438, 272, 54).contains(in.mouseX, in.mouseY)))) {
 			Game.get().endless = true;
-			Game.get().setScreen(new WeaponScreen(Game.get().skin));
+			game.core.Run run = new game.core.Run(Game.get().skin);
+			run.endless = true;
+			Game.get().setScreen(new PlayScreen(run));
 			return;
 		}
 		if (in.wasPressed(KeyEvent.VK_UP) || in.wasPressed(KeyEvent.VK_W)) {
@@ -113,16 +116,9 @@ public class MenuScreen extends Screen {
 		Ui.centered(g, "Truy Quét Yêu Quái", cx, 205, Assets.ui(Font.BOLD, 34), Color.WHITE);
 
 		g.drawImage(hero[Game.get().skin], cx - 48, 230, null);
-		String[] traits = {"+10% kinh nghiệm","−15% hồi lướt","+8% chí mạng","+10% sát thương","+10% tốc độ chạy"};
-		Ui.centered(g, traits[Game.get().skin], cx, 383, Assets.ui(Font.BOLD, 18), new Color(0x8df2ce));
-		Ui.centered(g, "<  " + Assets.SKIN_NAMES[Game.get().skin] + "  >", cx, 355, Assets.ui(Font.BOLD, 22),
-				new Color(190, 235, 255));
-
-		for (int i = 0; i < ITEMS.length; i++) {
-			boolean on = i == sel;
-			Ui.centered(g, (on ? "▶ " : "") + ITEMS[i], cx, itemY(i), Assets.ui(Font.BOLD, on ? 34 : 30),
-					on ? Ui.GOLD : new Color(220, 220, 230));
-		}
+		Ui.centered(g, Upgrades.TRAITS[Game.get().skin], cx, 383, Assets.ui(Font.BOLD, 18), new Color(0x8df2ce));
+		Ui.centered(g, "<  " + Assets.SKIN_NAMES[Game.get().skin] + " · " + Upgrades.ALL.get(Upgrades.MAIN[Game.get().skin]).name + "  >", cx, 355,
+				Assets.ui(Font.BOLD, 22), new Color(190, 235, 255));
 		int skin = Game.get().skin;
 		Ui.panel(g, 74, 227, 316, 288);
 		Ui.centered(g, "NHẪN THUẬT", 232, 271, Assets.ui(Font.BOLD, 23), Ui.GOLD);
@@ -132,14 +128,14 @@ public class MenuScreen extends Screen {
 		Ui.centered(g, "Nhấn Q khi đầy", 232, 471, Assets.ui(Font.BOLD, 18), Ui.GOLD);
 		Ui.panel(g, 890, 227, 316, 288);
 		Ui.centered(g, "THÀNH TỰU", 1048, 271, Assets.ui(Font.BOLD, 23), Ui.GOLD);
-		String[] labels = {"Hạ quái tinh anh", "Tiến hoá vũ khí", "Vượt 7 ải"};
+		String[] labels = {"Hạ quái tinh anh", "Tiến hoá vũ khí", "Vượt 10 ải"};
 		for (int i = 0; i < labels.length; i++) {
 			boolean done = Medals.has(1 << i);
 			Ui.shadowText(g, (done ? "★  " : "○  ") + labels[i], 930, 318 + 40 * i, Assets.ui(Font.BOLD, 19),
 					done ? new Color(0x89f4ce) : Color.LIGHT_GRAY);
 		}
 		if (Medals.has(Medals.VICTORY)) Ui.panel(g, 912, 438, 272, 54);
-		Ui.centered(g, Medals.has(Medals.VICTORY) ? "Vô tận (V)" : "Vượt 7 ải để mở Vô tận", 1048, 471,
+		Ui.centered(g, Medals.has(Medals.VICTORY) ? "Vô tận (V)" : "Vượt 10 ải để mở Vô tận", 1048, 471,
 				Assets.ui(Font.BOLD, 17), Ui.GOLD);
 		Ui.centered(g, "Điểm cao nhất: " + Game.get().bestScore, cx, 640, Assets.ui(Font.BOLD, 20),
 				new Color(255, 230, 150));
@@ -157,10 +153,10 @@ public class MenuScreen extends Screen {
 		Ui.centered(g, "CÁCH CHƠI", Config.W / 2, y + 56, Assets.ui(Font.BOLD, 34), Ui.GOLD);
 		String[] lines = { "W A S D / Phím mũi tên  -  Di chuyển      Space / Shift  -  Lướt né",
 				"P hoặc Esc  -  Tạm dừng      M  -  Tắt/bật âm thanh", "Q  -  Thi triển nhẫn thuật khi đầy năng lượng",
-				"Chọn 1 vũ khí chính đầu trận và 1 vũ khí phụ (chọn một lần ở cấp 3).",
-				"Mỗi cấp được chọn 1 trong 3 KỸ NĂNG: nâng vũ khí chính, phụ hoặc chỉ số.",
-				"Tới cấp 4 / 9 / 15 / 22 chọn LÕI (Bạc / Vàng / Kim cương).",
-				"Tiến hoá cần nội tại ghép và vũ khí chính cấp 5 hoặc phụ cấp 2.",
+				"Chọn ninja cùng vũ khí riêng. Sau ải 1 chọn một vũ khí phụ.",
+				"Nâng trang bị đến cấp 3 và chọn tối đa 4 nội tại.",
+				"Sau ải 2, 5 và 6 chọn một lõi. Mỗi lõi chỉ nhận một lần.",
+				"Qua ải 3 vũ khí chính đạt cấp 3. Qua ải 4 chọn nhánh tiến hóa.",
 				"Hạ đủ quái và trùm để mở cổng. Theo mũi tên vàng để đi tiếp.",
 				"Hạ tinh anh để nhặt rương. Mua đồ giữa các ải bằng vàng." };
 		int ly = y + 110;

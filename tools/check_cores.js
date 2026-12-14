@@ -10,24 +10,24 @@ const { chromium } = require('playwright');
     await page.waitForFunction(() => Game.screen?.ready, null, { polling: 100 });
     await page.evaluate(() => {
       function check(ok, label) { if (!ok) throw Error(label); }
-      for (const weapon of Object.keys(STARTERS)) for (let tier = 0; tier < 3; tier++) {
-        const run = new Run(0, weapon);
-        run.cores = { rage: tier, burst: tier, guard: tier, volt: tier, revive: tier };
+      for (let skin = 0; skin < 5; skin++) {
+        const run = new Run(skin);
+        run.cores = {rage: true, burst: true, guard: true, volt: true, revive: true};
         Game.setScreen(new PlayScreen(run));
         const w = Game.screen.world, p = w.player;
         const tick = () => { w.stats = Build.stats(run); p.update(w); };
         p.hp = p.maxHp / 2;
         const base = w.stats.cd;
         tick();
-        check(Math.abs(w.stats.cd - base / (1 + [20,35,50][tier] / 200)) < 1e-6, 'rage');
+        check(Math.abs(w.stats.cd - base / (1 + 35 / 200)) < 1e-6, 'rage');
         p.hp = 40; p.invuln = 0;
         p.hurt(w, 10, p.x, p.y);
-        check(run.shield === [20,35,50][tier], 'guard');
+        check(run.shield === 20, 'guard');
         p.invuln = 0; p.hurt(w, 15, p.x, p.y);
-        check(p.hp === 30, 'absorb');
+        check(p.hp === 40, 'absorb');
         p.heal(w, 10);
         for (let t = 0; t < 300; t++) tick();
-        check(run.shield === 0 && run.guardCd === 1500, 'expiry');
+        check(run.shield === 0 && run.guardCd === 900, 'expiry');
         p.hurt(w, 1000, p.x, p.y);
         check(run.reviveUsed && p.hp > 0 && !run.shield, 'revive');
         const a = new Mob(), b = new Mob(), boss = new GiantSlime(120, 0);
@@ -41,10 +41,10 @@ const { chromium } = require('playwright');
         p.dashTicks = 2; p.dashX = 1; p.dashY = 0;
         run.build = {};
         tick(); tick();
-        check(boss.maxHp - boss.hp === [15,25,40][tier], 'volt once');
+        check(boss.maxHp - boss.hp === 25, 'volt once');
       }
     });
-    console.log('OK: 6 vũ khí × 3 phẩm cấp × 4 lõi');
+    console.log('OK: 5 ninja và lõi cố định');
   } finally {
     await browser.close();
   }

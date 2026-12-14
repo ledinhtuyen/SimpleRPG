@@ -1,90 +1,102 @@
-// Dùng Playwright với web/ trên cổng 3000. SCREENSHOTS=1 để chụp thẻ và sổ tay.
+// Chạy với Playwright và web/ trên cổng 3000. SCREENSHOTS=1 để cập nhật ảnh.
 const { chromium } = require('playwright');
-
 (async () => {
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage({ viewport: {width: 1280, height: 720} });
+    const page = await browser.newPage({viewport: {width: 1280, height: 720}, hasTouch: true});
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));
     page.on('response', r => { if (r.status() >= 400) errors.push(r.url()); });
     await page.addInitScript(() => { window.requestAnimationFrame = () => 0; });
-    await page.goto('http://localhost:3000/');
+    await page.goto(process.env.GAME_URL || 'http://localhost:3000/');
     await page.waitForFunction(() => Game.screen?.ready, null, {polling: 100});
     await page.evaluate(() => {
       const check = (ok, label) => { if (!ok) throw Error(label); };
       const rng = new Rand(73);
-      for (const main of Object.keys(STARTERS)) {
-        for (const side of WEAPONS.filter(k => UPG[k].kind === 'effect')) {
-          const r = new Run(0, main);
-          const needs = new Set([EVO[main].passive, EVO[side].passive]);
-          r.build[side] = 1;
-          const sorted = Build.choices(r, rng);
-          check(sorted[0] === main && sorted[1] === side, 'order');
-          for (const k in UPG) {
-            if (Build.count(r, 'passive') === MAX_PASSIVES - needs.size) break;
-            if (UPG[k].kind === 'passive' && !needs.has(k)) r.build[k] = 1;
-          }
+      for (let skin = 0; skin < 5; skin++) for (let branch = 0; branch < 2; branch++) for (let side = 0; side < 4; side++) {
+        const r = new Run(skin);
+        const p = {heal() {}}, w = {vfx() {}};
+        const first = Build.choices(r, rng);
+        check(first[0] === MAIN[skin] && Build.choices(r, rng, 3, first).every(k => !first.includes(k)), 'reroll');
+        for (let stage = 0; stage < 10; stage++) {
+          r.stage = stage;
+          Build.milestone(r);
+          if (stage === 2) check(r.build[r.weapon] === 3, 'guaranteed level');
+          if (!r.reward) continue;
           const cards = Build.choices(r, rng);
-          for (const k of needs) check(cards.includes(k), 'reserved ' + k);
-          for (const k of cards) check(UPG[k].kind !== 'passive' || r.build[k] || needs.has(k), 'slots');
-          for (const k of needs) r.build[k] = 1;
-          check(!Build.choices(r, rng).includes('evo_' + side), 'too early');
-          r.build[main] = 5; r.build[side] = 2;
-          const eligible = Build.choices(r, rng);
-          for (const k of [main, side]) {
-            check(eligible.includes('evo_' + k), 'evo ' + k);
-            Build.apply(r, {hp: 10, maxHp: 100, heal() {}}, 'evo_' + k, {text() {}, vfx() {}});
-            check(r.build[k] === EVO_LEVEL, 'applied');
-          }
-          check(!Build.choices(r, rng).some(k => UPG[k].kind === 'evo'), 'repeat');
+          check(cards.length === (stage === 0 ? 4 : stage === 3 ? 2 : 3), 'card count');
+          check(cards.every(k => !r.cores[k]), 'duplicate core');
+          Build.apply(r, p, cards[stage === 0 ? side : stage === 3 ? branch : 0], w);
+          r.reward = null;
+        }
+        check(Object.keys(r.cores).length === 3 && Build.count(r, 'effect') === 1, 'slots');
+        check(r.branch === MAIN[skin] + (branch ? 'B' : 'A'), 'branch');
+        for (let i = 0; i < 14; i++) Build.apply(r, p, Build.choices(r, rng)[0], w);
+        check(Build.count(r, 'passive') === 4 && Build.choices(r, rng).includes('gold'), 'cap');
+        r.coins = 100;
+        r.energy = 0;
+        const shop = new Shop({run: r, player: p});
+        shop.buy(1);
+        shop.buy(4);
+        shop.buy(2);
+        check(r.coins === 75 && r.energy === JUTSU_FULL / 2, 'shop at cap');
+        r.nextLoop(); Build.milestone(r);
+        check(!r.reward && Object.keys(r.cores).length === 3, 'loop');
+      }
+      for (let seed = 0; seed < 10; seed++) {
+        let prev = null;
+        for (let i = 0; i < Stages.COUNT; i++) {
+          const arena = Stages.hasArena(i);
+          const l = LevelGenerator.generate(Stages.get(i).theme, seed * 71 + i, arena, prev);
+          prev = l.exit;
+          const solid = l.type.map((col, x) => col.map((_, y) => l.isSolidCell(x, y)));
+          const seen = LevelGenerator.flood(solid, ...l.entry.innerCell());
+          const [x, y] = l.exit.innerCell();
+          check(seen[x][y] && l.cols === 60 && l.rows === 34, 'map ' + i);
+          check(Math.hypot(l.entry.cx - l.exit.cx, l.entry.cy - l.exit.cy) >= 960, 'gate distance');
+          if (arena) for (let a = 18; a <= 42; a++) for (let b = 7; b <= 26; b++)
+            check(seen[a][b] && l.type[a][b] === TYPE_GROUND, 'arena');
         }
       }
-      const r = new Run(0, 'blade');
-      Object.assign(r.build, {might: 1, crit: 1, speed: 1, agility: 1});
-      check(Build.stats(r).crit === 0.1 && Math.abs(Build.stats(r).dashCd - 0.84) < 1e-6, 'synergy');
-      r.build = {blade: 1}; r.level = 3; r.pending = 1;
-      Game.setScreen(new PlayScreen(r));
-      const s = Game.screen;
-      s.openChoices();
-      const reroll = () => {
-        s.choiceTicks = 21;
-        Game.input.pending.add('KeyR'); Game.input.poll(); s.updateChoices(Game.input);
-      };
-      for (let i = 0; i < 3; i++) {
-        const old = s.choices;
-        check(old.map(k => ROLE[k]).join() === 'Hộ thân,Truy kích,Dọn đàn', 'roles');
-        reroll();
-        check(s.choices.every(k => !old.includes(k)) && r.pending === 1, 'reroll');
+      for (let stage = 0; stage < Stages.COUNT; stage++) {
+        const r = new Run(4);
+        r.stage = stage; r.seed = 71;
+        Game.setScreen(new PlayScreen(r));
+        const s = Game.screen;
+        for (let i = 0; i < 160; i++) s.update();
+        check(s.world.mobs.length, 'wave');
+        s.wave = s.def.waves.length - 1; s.world.mobs = []; s.update();
+        check(s.world.level.exitOpen, 'gate');
+        s.render(Game.ctx);
       }
-      const last = s.choices;
-      reroll();
-      check(r.rerolls === 0 && last === s.choices, 'limit');
-      r.rerolls = 3; r.pendingCore = 1;
-      s.openChoices(); reroll();
-      check(r.rerolls === 3 && s.coreMode && s.tiers.every(t => t === s.tiers[0]), 'cores');
-      r.pendingCore = 0; r.level = 12; r.build = {blade: 5, thunder: 2, armor: 1, speed: 1, heart: 1};
-      check(Build.stats(r).armor === 2, 'armor');
-      s.openChoices(); reroll();
-      check(s.choices.includes('evo_blade') && s.choices.includes('evo_thunder'), 'keep evo');
-      s.fade = 0; s.world.rnd = new Rand(123);
-      s.openChoices(); s.render(Game.ctx);
     });
-    if (process.env.SCREENSHOTS) {
-      await page.screenshot({path: 'docs/screenshots/evolution.png'});
-      for (const name of ['thunder', 'passives']) {
-        await page.evaluate(name => {
-          const s = Game.screen;
-          s.codex = new Codex(s.run);
-          s.codex.page = name === 'passives' ? s.codex.nW + 1 : Object.keys(EVO).indexOf(name) + 1;
-          s.render(Game.ctx);
-        }, name);
-        await page.screenshot({path: 'docs/screenshots/' + name + '.png'});
+    for (const name of ['effect-choice', 'evolution', 'cores', 'passives', 'branches', 'ice', 'night', 'fort']) {
+      await page.evaluate(name => {
+        const r = new Run(2);
+        r.stage = {'effect-choice':0, evolution:3, cores:1, ice:6, night:7, fort:8}[name] || 0;
+        r.seed = 219;
+        Game.setScreen(new PlayScreen(r));
+        const s = Game.screen;
+        if (r.stage >= 6) {
+          for (let i = 0; i < 225; i++) s.update();
+        } else if (name === 'passives' || name === 'branches') {
+          s.codex = new Codex(r); s.codex.page = name === 'passives' ? 3 : 2;
+        } else {
+          r.build[r.weapon] = 3;
+          s.openShop(); s.choiceTicks = 25; s.setUi();
+        }
+        s.fade = s.bannerTicks = 0; s.render(Game.ctx);
+      }, name);
+      if (process.env.SCREENSHOTS) await page.screenshot({path: 'docs/screenshots/' + name + '.png'});
+      if (name === 'effect-choice') {
+        await page.touchscreen.tap(1100, 320);
+        await page.evaluate(() => {
+          Game.input.poll(); Game.screen.update();
+          if (!Game.screen.run.build.boomerang || Game.screen.choices) throw Error('fourth card');
+        });
       }
     }
-    if (errors.length) throw Error(errors.join(', '));
-    console.log('OK: 36 cặp vũ khí, giữ ô, tiến hoá, đổi thẻ, cộng hưởng và lõi.');
-  } finally {
-    await browser.close();
-  }
+    if (errors.length) throw Error(errors.join('; '));
+    console.log('OK: 40 bộ trang bị, 10 ải, cảm ứng và Vô tận');
+  } finally { await browser.close(); }
 })();

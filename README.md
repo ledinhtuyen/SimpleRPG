@@ -1,30 +1,43 @@
 # Ninja Adventure – Truy Quét Yêu Quái
 
-Bạn vào vai một ninja vượt qua 7 ải để phong ấn **Tướng Quân Quỷ Đỏ**.
+Chọn một ninja, vượt 10 ải và đánh bại **Tướng Quân Quỷ Đỏ** ở Đền Quỷ.
 
-## Cách chơi
+- **Desktop** dùng JDK 8 trở lên, chạy `bash run.sh` hoặc `run.bat` trên Windows.
+- **Web** chạy `python3 -m http.server 8000 --directory web` rồi mở [trò chơi](http://localhost:8000/) hoặc [phòng thử 8 lõi](http://localhost:8000/?demo=cores).
 
-- Chọn một trong sáu vũ khí chính. Di chuyển, lướt để né đòn và thu thập ngọc kinh nghiệm.
-- Ở cấp 3, chọn một vũ khí phụ trong ba nhóm **Hộ thân** (Hỏa Cầu, Hào Quang), **Truy kích** (Sấm Sét, Phi Đao) và **Dọn đàn** (Mìn Nổ, Kiếm Khí). Đổi thẻ để xem món còn lại của từng nhóm.
-- Thẻ tiến hóa và nội tại cần giữ ô được ưu tiên. Các thẻ nâng vũ khí xếp theo thứ tự chính rồi phụ, sau đó đến nội tại. Kunai bám mục tiêu đang di chuyển. Khi tiến hóa, mỗi chiếc có thể nảy sang một địch khác trong phạm vi 160 px.
-- Mỗi ván có **3 lượt đổi thẻ** bằng phím **R** hoặc nút **Đổi thẻ**. Đổi thẻ giữ lại lựa chọn tiến hóa và chỉ trừ lượt khi có thẻ mới. Không áp dụng cho lõi.
-- Mở **Sổ tay** bằng phím **H** khi chọn thẻ hoặc tạm dừng để xem công thức. Vũ khí chính cần cấp 5, vũ khí phụ cần cấp 2. Khi có nội tại tương ứng từ cấp 1, bạn có thể chọn thẻ tiến hóa ở lần lên cấp tiếp theo.
-- Trong 5 ô nội tại, game giữ đủ ô cho các công thức còn thiếu. Nếu hai vũ khí dùng chung nội tại, chỉ cần một ô.
-- Hạ đủ quái ở đợt cuối và đánh bại trùm nếu có để mở cổng.
+## Hành trình và phần thưởng
 
-## Cộng hưởng nội tại
+Hạ hết đợt quái cuối và trùm nếu có để mở cổng. Bản đồ rộng 60 × 34 ô, địa hình thay đổi theo ván.
 
-Mỗi cặp kích hoạt một lần khi có cả hai nội tại, không cần nâng tối đa.
+| Ải | Bản đồ | Điểm đáng chú ý |
+|---|---|---|
+| 1 | Rừng Lá | Chọn Hỏa Cầu Hộ Thể, Sấm Sét, Mìn Nổ hoặc Phi Đao Quay Lại khi qua cổng |
+| 2 | Đầm Nước | Chọn lõi đầu tiên |
+| 3 | Hang Dơi | Vũ khí chính tự lên cấp 3 nếu chưa đạt |
+| 4 | Sa Mạc Cát | Hạ Slime khổng lồ, qua cổng chọn một trong hai nhánh tiến hóa |
+| 5–6 | Núi Lửa và Hang Dung Nham | Mỗi ải nhận thêm một lõi |
+| 7 | [Hồ Băng](docs/screenshots/ice.png) | Lách qua các khoảng nước để tiếp cận thủy quái |
+| 8 | [Rừng Đom Đóm](docs/screenshots/night.png) | Giữ khoảng cách với đàn dơi trong bóng tối |
+| 9 | [Thành Đá](docs/screenshots/fort.png) | Tìm đường qua ba lớp tường có lối mở so le |
+| 10 | Đền Quỷ | Đối đầu Tướng Quân Quỷ Đỏ |
 
-| Cặp nội tại | Hiệu ứng cộng thêm |
-|---|---|
-| Sức Mạnh + Bạo Kích | +5 điểm phần trăm chí mạng |
-| Giáp Ninja + Tim Bền | Giảm 1 sát thương mỗi đòn |
-| Giày Gió + Linh Hoạt | Giảm 10% thời gian hồi lướt cơ bản |
+## Ninja và nâng cấp
 
-## Ninja và lõi
+Dùng **A/D** hoặc mũi tên trái/phải ở menu để chọn ninja. Mỗi ninja mang sẵn vũ khí chính.
 
-Dùng A/D hoặc hai mũi tên ở menu để đổi ninja. Lá Xanh nhận thêm 10% EXP, Lam Thủy giảm 15% hồi lướt, Hắc Ảnh thêm 8 điểm phần trăm chí mạng, Hỏa Long thêm 10% sát thương và Thanh Phong thêm 10% tốc độ chạy.
+| Ninja | Vũ khí | Đặc tính | Hai nhánh tiến hóa |
+|---|---|---|---|
+| Lá Xanh | Cung | Hạ 10 địch hồi 2% máu | Xuyên Vân / Mưa Tên |
+| Lam Thủy | Quạt | 20% cơ hội làm chậm | Băng Phong / Cuồng Phong |
+| Hắc Ảnh | Kunai Tự Dẫn | Chí mạng giúp hồi lướt nhanh hơn | Vô Ảnh / Đoạt Mệnh |
+| Hỏa Long | Đao | Đòn đánh thiêu đốt | Huyết Đao / Viêm Đao |
+| Thanh Phong | Phi Tiêu | Lướt tăng 40% tốc đánh | Bão Phi Tiêu / Lôi Tiêu |
+
+- Thu ngọc kinh nghiệm để nâng vũ khí chính, một vũ khí phụ và tối đa 4 trong 8 nội tại. Mỗi món có 3 cấp. Tiến hóa vũ khí chính không yêu cầu nội tại.
+- Nhấn **R** để đổi thẻ khi lên cấp, ban đầu có 3 lượt mỗi ván. Phần thưởng qua cổng không đổi được. Nhấn **H** khi chọn thẻ hoặc tạm dừng để xem Sổ tay.
+- Mỗi lần nhận lõi, chọn một trong ba thẻ. Tám lõi gồm Lướt Sét, Bùng Nổ, Cuồng Chiến, Bất Khuất, Hồi Sinh, Phản Đòn, Tụ Khí và Tàn Ảnh. Mỗi lõi chỉ nhận một lần.
+
+## Nhẫn thuật
 
 Nhấn **Q** hoặc chạm **TẤT SÁT** khi đầy năng lượng. Bắt đầu với 50%, cần 20 giây giao chiến để nạp từ 0% lên 100%. Năng lượng giữ qua ải. Khi tạm dừng, dùng **Backspace** để về menu.
 
@@ -37,15 +50,6 @@ Nhấn **Q** hoặc chạm **TẤT SÁT** khi đầy năng lượng. Bắt đầ
 | Thanh Phong | Bão Kiếm | Hút và chém quái gần đó trong 1,5 giây |
 
 Trùm vẫn nhận sát thương nhưng miễn nhiễm trói, đóng băng và hút.
-
-Chọn lõi ở các cấp 4, 9, 15 và 22. Mỗi lượt có ba thẻ cùng phẩm cấp. Bốn lõi mới có thể thử ở `/?demo=cores` trên Web. Nhấn **T** để chọn lại. Chế độ thử không lưu điểm hoặc thành tựu.
-
-| Lõi | Hiệu ứng | Bạc / Vàng / Kim cương |
-|---|---|---|
-| Lướt Sét | Gây sát thương một lần mỗi mục tiêu trong một lần lướt | 15 / 25 / 40 |
-| Bùng Nổ | Xác suất hạ quái gây nổ 20 sát thương trong bán kính 90 px, không nổ dây chuyền | 15% / 25% / 40% |
-| Cuồng Chiến | Tăng tốc đánh theo lượng máu đã mất | Tối đa 20% / 35% / 50% |
-| Bất Khuất | Dưới 35% máu nhận khiên trong 5 giây, hồi sau 30 giây | 20 / 35 / 50 |
 
 ## Tinh anh và trạm nghỉ
 
@@ -61,8 +65,10 @@ Giữa các ải, bấm phím **1–5** hoặc chọn từng món ở trạm. M�
 | Tu luyện | 40 | Nâng một nội tại ngẫu nhiên đang có và chưa tối đa |
 | Bí kíp | 60 | Nhận một lượt chọn thẻ |
 
+Khi trang bị đã đạt tối đa, trạm tiếp theo thay Ngọc kinh nghiệm bằng **Trà xanh** giá 25 vàng để nạp 50% năng lượng nhẫn thuật. Đổi vận và Bí kíp cũng ngừng bán.
+
 ## Thành tựu và Vô tận
 
-Hạ tinh anh, tiến hóa vũ khí và vượt 7 ải để đạt ba thành tựu. Chiến thắng ải 7 mở **Vô tận**. Nhấn **V** ở màn chiến thắng để giữ trang bị và sang vòng mới, hoặc chọn **Vô tận** từ menu để bắt đầu ván mới. Mỗi vòng đổi bản đồ, tăng sức mạnh của quái và máu trùm. Thời gian từng ải được cộng dồn qua các vòng.
+Hạ tinh anh, tiến hóa vũ khí và vượt 10 ải để đạt ba thành tựu. Chiến thắng ải 10 mở **Vô tận**. Nhấn **V** ở màn chiến thắng để giữ trang bị và sang vòng mới, hoặc chọn **Vô tận** từ menu để bắt đầu ván mới. Mỗi vòng đổi bản đồ, tăng sức mạnh của quái và máu trùm. Thời gian từng ải được cộng dồn qua các vòng.
 
 Thành tựu được lưu tại máy chơi trong `medals.dat` trên Java và bộ nhớ cục bộ của trình duyệt trên Web. Không lưu giữa ván.

@@ -1,10 +1,10 @@
 // Bot mô phỏng cân bằng (Playwright, chạy headless nhanh hơn thời gian thực).
-// Dùng: python3 -m http.server 8765 --directory web  rồi  NODE_PATH=$(npm root -g) node tools/balance_sim.js blade,sword 3
+// Dùng: python3 -m http.server 8765 --directory web  rồi  NODE_PATH=$(npm root -g) node tools/balance_sim.js blade,bow 3
 // Biến môi trường: GOD=1 (bất tử: hồi đầy máu mỗi tick và đo sát thương nhận), LIM=số phút game tối đa, SEED0=hạt giống đầu.
 const { chromium } = require('playwright');
-const weapons = (process.argv[2]||'blade,sword,fan,bow,shuriken,kunai').split(',');
+const weapons = (process.argv[2]||'blade,fan,bow,shuriken,kunai').split(',');
 const seeds = +(process.argv[3]||2);
-// EVOLVE=1 ưu tiên nâng vũ khí phụ và chọn nội tại ghép.
+// EVOLVE=1 ưu tiên nâng vũ khí phụ.
 const GODV = process.env.GOD==='1';
 (async()=>{
 const b=await chromium.launch();
@@ -20,15 +20,15 @@ for (const wk of weapons) for (let sd=+(process.env.SEED0||0); sd<+(process.env.
     let clock = 1234567 + sd * 777;
     Date.now = () => clock++;
     Math.random=(()=>{let s=1234+sd*777;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};})();
-    const run=new Run(0,wk); Game.setScreen(new PlayScreen(run));
+    const run=new Run(MAIN.indexOf(wk)); Game.setScreen(new PlayScreen(run));
     const inp=Game.input, log=[]; let tickTotal=0;
     const W_=()=>Game.screen.world;
-    const prio=(k,run)=>{ const u=UPG[k]; if(!u) return 0; if(u.kind==='evo') return 100; if(k===run.weapon) return 90;
-      if (focus && (u.kind === 'effect' || WEAPONS.some(w => run.build[w] && EVO[w].passive === k))) return 88;
+    const prio=(k,run)=>{ const u=UPG[k]; if(!u) return 0; if(u.kind==='evo') return k.endsWith(sd%2?'B':'A')?101:100; if(k===run.weapon) return 90;
+      if (focus && u.kind === 'effect') return 88;
       if(u.kind==='effect') return run.build[k]?60:85;   // lấy vũ khí phụ khi được chọn
-      const order={might:80,tome:75,area:70,crit:68,heart:66,armor:64,speed:60,regen:58,growth:50,magnet:40,agility:45,drain:44};
+      const order={might:80,tome:75,area:70,crit:68,heart:66,armor:64,speed:60,agility:45};
       return order[k]||30; };
-    const corePrio={atk:90,time:85,hp:80,crit:75,armor:70,reach:65,vamp:60,revive:78,rage:72,thorns:55,burst:74,volt:69,guard:81,swift:50,wisdom:40,dash:45,mend:50};
+    const corePrio={revive:78,rage:72,thorns:55,burst:74,volt:69,guard:81,echo:70,focus:71};
     const WR=(WSTAT[wk]&&(WSTAT[wk].rng||WSTAT[wk].r))?(WSTAT[wk].rng||WSTAT[wk].r)[1]:300;
     const RR=Math.max(50,Math.min(170,WR*0.5));
     function steer(w){
@@ -52,7 +52,7 @@ for (const wk of weapons) for (let sd=+(process.env.SEED0||0); sd<+(process.env.
       inp.down.clear();
       if(s.choices){
         // chọn thẻ
-        let best=0,bp=-1; s.choices.forEach((k,i)=>{ const pr=s.coreMode? (corePrio[k]||30) : prio(k,run); if(pr>bp){bp=pr;best=i;} });
+        let best=0,bp=-1; s.choices.forEach((k,i)=>{ const pr=run.reward==='core'? (corePrio[k]||30) : prio(k,run); if(pr>bp){bp=pr;best=i;} });
         inp.pending.add('Digit'+(best+1));
       } else if (s.shop) {
         const offer = [0, 4, 3, 2].find(i => !s.shop.status(i) && run.coins >= s.shop.offers[i][2]);
@@ -72,7 +72,7 @@ for (const wk of weapons) for (let sd=+(process.env.SEED0||0); sd<+(process.env.
         // ngắm phi tiêu
         if(st.near){ inp.mouseDown=true; inp.mouseX=st.near.x-w.camX; inp.mouseY=st.near.y-w.camY+HUD_H; } else inp.mouseDown=false;
         if (s.state === 'CLEARED' && s.stateTicks > 150) {
-          if (typeof Shop !== 'undefined' && run.stage < Stages.COUNT - 1) s.shop = new Shop(w);
+          if (typeof Shop !== 'undefined' && run.stage < Stages.COUNT - 1) s.openShop();
           else s.nextStage();
         }
       }
@@ -89,7 +89,7 @@ for (const wk of weapons) for (let sd=+(process.env.SEED0||0); sd<+(process.env.
     if(Game.screen instanceof PlayScreen){ stageStat.t1=tickTotal; stageStat.kills=run.kills-stageStat.kills0; stageStat.lvl1=run.level; stages.push(stageStat); }
     let dbg=null; if(Game.screen instanceof PlayScreen){ const sc=Game.screen,w=sc.world,b=w.boss(); dbg={state:sc.state,wave:sc.wave,live:w.liveMobs(),mobs:w.mobs.filter(m=>m.alive).slice(0,6).map(m=>[m.type?m.type.sprite:m.displayName(),m.hp,Math.round(m.x),Math.round(m.y),m.spawnTimer]),boss:b?{hp:b.hp,max:b.maxHp,x:Math.round(b.x),y:Math.round(b.y),st:b.st||b.state}:null,pl:[Math.round(w.player.x),Math.round(w.player.y),w.player.hp]}; }
     const e=Game.screen instanceof EndScreen? (Game.screen.win?'WIN':'LOSE'):'?';
-    return {dbg,wk,sd,mainDamage:run.mainDamage,sideDamage:run.sideDamage,taken:run.taken,healed:run.healed,elites:run.elites,cause:run.cause,result:dead?(Game.screen instanceof EndScreen&&Game.screen.win?'WIN':'DEAD'):'LIMIT',diedStage:run.stage,level:run.level,kills:run.kills,build:JSON.stringify(run.build),cores:JSON.stringify(run.cores),tick:tickTotal,stages:stages.map(s=>({st:s.stage+1,sec:Math.round((s.t1-s.t0)/60),dmg:s.dmgTaken,lv:s.lvl1,kills:s.kills}))};
+    return {dbg,wk,sd,branch:run.branch,mainDamage:run.mainDamage,sideDamage:run.sideDamage,taken:run.taken,healed:run.healed,elites:run.elites,cause:run.cause,result:dead?(Game.screen instanceof EndScreen&&Game.screen.win?'WIN':'DEAD'):'LIMIT',diedStage:run.stage,level:run.level,kills:run.kills,build:JSON.stringify(run.build),cores:JSON.stringify(run.cores),tick:tickTotal,stages:stages.map(s=>({st:s.stage+1,sec:Math.round((s.t1-s.t0)/60),dmg:s.dmgTaken,lv:s.lvl1,kills:s.kills}))};
   },{wk,sd,focus:process.env.EVOLVE==="1",GOD:GODV,LIM:+process.env.LIM||60});
   out.push(res); console.log(JSON.stringify(res)); if(errs.length) console.log('ERR',errs.slice(0,3));
   await p.close();

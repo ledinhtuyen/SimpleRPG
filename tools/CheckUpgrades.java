@@ -4,51 +4,38 @@ import game.gfx.Assets;
 import java.util.*;
 import static game.entity.Upgrades.*;
 
-/** Biên dịch cùng src/, chạy java -ea -cp bin CheckUpgrades. */
 public class CheckUpgrades {
 	public static void main(String[] args) {
 		Assets.init();
 		Random rng = new Random(73);
-		for (String main : WEAPONS) {
-			if (ALL.get(main).kind != Kind.WEAPON) continue;
-			for (String side : WEAPONS) {
-				if (ALL.get(side).kind != Kind.EFFECT) continue;
-				Run r = new Run(0, main);
-				r.build.put(side, 1);
-				assert choices(r, rng).subList(0, 2).equals(Arrays.asList(main, side));
-				Set<String> needs = new HashSet<>(Arrays.asList(EVOS.get(main).passive, EVOS.get(side).passive));
-				for (Upg u : ALL.values()) {
-					if (count(r, Kind.PASSIVE) == MAX_PASSIVES - needs.size()) break;
-					if (u.kind == Kind.PASSIVE && !needs.contains(u.key)) r.build.put(u.key, 1);
+		for (int skin = 0; skin < MAIN.length; skin++)
+			for (int branch = 0; branch < 2; branch++)
+				for (int side = 0; side < 4; side++) {
+					Run r = new Run(skin);
+					World w = new World(null, r);
+					Player p = w.player = new Player(skin, 60, 60, 60, r);
+					List<String> cards = choices(r, rng);
+					assert cards.get(0).equals(MAIN[skin]);
+					assert Collections.disjoint(cards, choices(r, rng, cards));
+					for (int stage = 0; stage < 10; stage++) {
+						r.stage = stage;
+						milestone(r);
+						if (stage == 2) assert lv(r, r.weapon) == 3;
+						if (r.reward == null) continue;
+						cards = choices(r, rng);
+						assert cards.size() == (stage == 0 ? 4 : stage == 3 ? 2 : 3);
+						assert Collections.disjoint(cards, r.cores);
+						apply(r, p, cards.get(stage == 0 ? side : stage == 3 ? branch : 0), w);
+						r.reward = null;
+					}
+					assert r.cores.size() == 3 && count(r, Kind.EFFECT) == 1;
+					assert r.branch.equals(MAIN[skin] + (branch == 0 ? "A" : "B"));
+					for (int i = 0; i < 14; i++) apply(r, p, choices(r, rng).get(0), w);
+					assert count(r, Kind.PASSIVE) == 4 && choices(r, rng).contains("gold");
+					r.nextLoop();
+					milestone(r);
+					assert r.reward == null && r.cores.size() == 3;
 				}
-				List<String> cards = choices(r, rng);
-				assert cards.containsAll(needs);
-				assert choices(r, rng, cards).containsAll(needs);
-				for (String k : needs) r.build.put(k, 1);
-				assert !choices(r, rng).contains("evo_" + side);
-				r.build.put(main, 5);
-				r.build.put(side, 2);
-				World w = new World(null, r);
-				Player p = w.player = new Player(0, 30, 100, 100, r);
-				cards = choices(r, rng);
-				for (String k : new String[] {main, side}) {
-					assert cards.contains("evo_" + k);
-					apply(r, p, "evo_" + k, w);
-					assert lv(r, k) == EVO_LEVEL;
-					assert !choices(r, rng).contains("evo_" + k);
-				}
-			}
-		}
-		Run r = new Run(0, "blade");
-		r.level = 3;
-		r.pending = 1;
-		List<String> first = choices(r, rng);
-		for (int i = 0; i < 3; i++)
-			assert role(first.get(i)).equals(new String[]{"Hộ thân", "Truy kích", "Dọn đàn"}[i]);
-		assert Collections.disjoint(first, choices(r, rng, first));
-		r.build.put("heart", 1);
-		r.build.put("armor", 1);
-		assert stats(r).armor == 2;
-		System.out.println("OK: 36 cặp vũ khí và đổi thẻ");
+		System.out.println("OK: 40 bộ trang bị và Vô tận");
 	}
 }

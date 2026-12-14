@@ -16,13 +16,12 @@ public class Run {
 	public long startedAt = System.currentTimeMillis();
 	/** Cấp của vũ khí / nội tại đã chọn (kiểu Vampire Survivors). */
 	public final java.util.LinkedHashMap<String, Integer> build = new java.util.LinkedHashMap<String, Integer>();
-	/** Lõi đã chọn: khoá -> phẩm cấp (0 bạc, 1 vàng, 2 kim cương). */
-	public final java.util.LinkedHashMap<String, Integer> cores = new java.util.LinkedHashMap<String, Integer>();
+	public final java.util.Set<String> cores = new java.util.LinkedHashSet<>();
+	public Upgrades.Kind reward;
+	public String branch = "";
 	public int xp = 0;
-	public int xpHundredths = 0;
 	public int level = 1;
-	/** Số lần lên cấp chưa chọn kỹ năng; số lần chọn lõi đang chờ; số lõi đã chọn. */
-	public int pending = 0, pendingCore = 0, corePicked = 0;
+	public int pending;
 	public boolean endless;
 
 	public void nextLoop() {
@@ -34,7 +33,7 @@ public class Run {
 
 	public int mainDamage, sideDamage, totalDamage, taken, healed, dashes, elites, loops;
 	public String cause = "";
-	public final int[] times = new int[7];
+	public final int[] times = new int[game.world.Stages.COUNT];
 	public int shield, shieldTicks, guardCd;
 	public int rerolls = 3;
 	public boolean reviveUsed = false;
@@ -45,12 +44,8 @@ public class Run {
 	public static final int MAX_HP = 100;
 
 	public Run(int skin) {
-		this(skin, "shuriken");
-	}
-
-	public Run(int skin, String weapon) {
 		this.skin = skin;
-		this.weapon = weapon;
+		this.weapon = Upgrades.MAIN[skin];
 		build.put(weapon, 1);
 		hp = Upgrades.stats(this).maxHp;
 	}

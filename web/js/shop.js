@@ -11,6 +11,8 @@ class Shop {
       ['Tu luyện', 'Tăng 1 cấp nội tại ngẫu nhiên đang có', 40, 'items/up/BookFire.png'],
       ['Bí kíp', 'Chọn thêm 1 thẻ nâng cấp', 60, 'items/up/ScrollThunder.png'],
     ];
+    this.tea = Build.complete(world.run);
+    if (this.tea) this.offers[2] = ['Trà xanh', 'Nạp 50% năng lượng nhẫn thuật', 25, 'items/GemGreen.png'];
     this.rects = this.offers.map((_, i) => ({x: 210, y: 170 + 76 * i, w: 860, h: 64}));
     this.rects.push({x: 465, y: 580, w: 350, h: 56});
   }
@@ -22,7 +24,9 @@ class Shop {
 
   status(i) {
     if (this.sold.has(i)) return 'Đã mua';
+    if (i === 2 && this.tea && this.w.run.energy === JUTSU_FULL) return 'Đã đầy';
     if (!i && this.w.player.hp >= this.w.player.maxHp) return 'Đầy máu';
+    if ((i === 1 || i === 4) && Build.complete(this.w.run)) return 'Đã tối đa';
     if (i === 3 && !this.passives().length) return 'Chưa thể nâng';
     return '';
   }
@@ -35,7 +39,10 @@ class Shop {
     this.note = this.offers[i][0] + ' · Đã mua';
     if (i === 0) p.heal(w, Math.ceil(p.maxHp / 4));
     if (i === 1) r.rerolls++;
-    if (i === 2) p.gainXp(w, 20);
+    if (i === 2) {
+      if (this.tea) r.energy = Math.min(JUTSU_FULL, r.energy + JUTSU_FULL / 2);
+      else p.gainXp(w, 20);
+    }
     if (i === 3) {
       const pool = this.passives(), k = pool[w.rnd.nextInt(pool.length)];
       Build.apply(r, p, k, w);
