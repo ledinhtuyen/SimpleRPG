@@ -4,17 +4,18 @@ Bạn vào vai một ninja vượt qua 7 ải để phong ấn **Tướng Quân 
 
 ## Cách chơi
 
-- **Chiến đấu** bằng cách vừa di chuyển vừa ném phi tiêu. Lướt đúng lúc để né đòn và thoát khỏi vòng vây.
-- **Lên cấp** bằng cách thu thập ngọc kinh nghiệm do yêu quái đánh rơi. Mỗi lần lên cấp, chọn một trong ba thẻ ngẫu nhiên để nâng cấp vũ khí hoặc tăng sức mạnh cho ninja.
-- **Vượt ải** bằng cách hạ đủ yêu quái ở đợt cuối để mở cổng. Nếu ải có trùm, bạn phải đánh bại trùm trước khi đi tiếp.
+- Chọn một trong sáu vũ khí chính. Di chuyển, lướt để né đòn và thu thập ngọc kinh nghiệm.
+- Ở cấp 3, chọn một vũ khí phụ. Mỗi ván có **3 lượt đổi thẻ** bằng phím **R** hoặc nút **Đổi thẻ**. Đổi thẻ giữ lại lựa chọn tiến hóa và chỉ trừ lượt khi có thẻ mới. Không áp dụng cho lõi.
+- Mở **Sổ tay** bằng phím **H** khi chọn thẻ hoặc tạm dừng để xem công thức. Vũ khí chính cần cấp 5, vũ khí phụ cần cấp 2. Khi có nội tại tương ứng từ cấp 1, bạn có thể chọn thẻ tiến hóa ở lần lên cấp tiếp theo.
+- Trong 5 ô nội tại, game giữ đủ ô cho các công thức còn thiếu. Nếu hai vũ khí dùng chung nội tại, chỉ cần một ô.
+- Hạ đủ quái ở đợt cuối và đánh bại trùm nếu có để mở cổng.
 
-## Thử lõi trên Web
+## Cộng hưởng nội tại
 
-Chạy `python3 -m http.server 3000 --directory web` rồi mở [phòng thử](http://localhost:3000/?demo=cores). Chọn vũ khí và bấm phẩm cấp để thử một lõi. Nhấn **T** hoặc **Thử lõi khác** để bắt đầu lại. Phòng thử không lưu điểm cao.
+Mỗi cặp kích hoạt một lần khi có cả hai nội tại, không cần nâng tối đa.
 
-- **Lướt Sét** gây sát thương một lần cho mỗi quái trên đường lướt.
-- **Bùng Nổ** có cơ hội gây sát thương quanh quái vừa hạ. Vụ nổ không kích hoạt nổ dây chuyền.
-- **Cuồng Chiến** tăng tốc đánh theo phần máu đã mất.
-- **Bất Khuất** tạo khiên trong 5 giây khi máu dưới 35%, hồi sau 30 giây.
-
-Phòng thử cho Cuồng Chiến và Bất Khuất bắt đầu với 30% máu. Trong [chế độ thường](http://localhost:3000/), bạn chọn lõi ở cấp 4, 9, 15 và 22.
+| Cặp nội tại | Hiệu ứng cộng thêm |
+|---|---|
+| Sức Mạnh + Bạo Kích | +5 điểm phần trăm chí mạng |
+| Giáp Ninja + Tim Bền | Giảm 1 sát thương mỗi đòn |
+| Giày Gió + Linh Hoạt | Giảm 10% thời gian hồi lướt cơ bản |

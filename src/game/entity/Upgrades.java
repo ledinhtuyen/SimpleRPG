@@ -54,7 +54,6 @@ public final class Upgrades {
 
 	/** Chỉ số tổng hợp từ nội tại + lõi. */
 	public static final class Stats {
-		public int rage, burst, volt, guard;
 		public double dmg = 1, cd = 1, speed = 1, magnet = 80, area = 1, crit = 0, xp = 1, vamp = 0, revive = 0, dashCd = 1;
 		public int maxHp = Run.MAX_HP, armor, regenEvery, thorns;
 	}
@@ -109,23 +108,23 @@ public final class Upgrades {
 		add(new Upg("kunai", Kind.WEAPON, "Kunai Tự Dẫn", "items/up/Kunai.png", 5, "Tự phóng kunai vào quái gần nhất.",
 				"Phóng nhanh hơn, +1 sát thương.", "+1 kunai mỗi lượt.", "+2 sát thương, phóng nhanh hơn.",
 				"+1 kunai, phóng nhanh hơn nữa.").blurb("Tự phóng vào quái gần nhất. Không cần ngắm."));
-		add(new Upg("orbit", Kind.EFFECT, "Hỏa Cầu Hộ Thể", "items/up/BookFire.png", 5, "Một quả cầu lửa xoay quanh người.",
+		add(new Upg("orbit", Kind.EFFECT, "Hỏa Cầu Hộ Thể", "items/up/BookFire.png", EFFECT_MAX, "Một quả cầu lửa xoay quanh người.",
 				"+1 quả cầu lửa.", "+1 sát thương, vòng xoay rộng hơn.", "+1 quả cầu lửa.", "+1 sát thương, vòng rộng hơn.")
 						.blurb("Cầu lửa xoay quanh người, chặn quái áp sát."));
-		add(new Upg("aura", Kind.EFFECT, "Hào Quang", "items/up/Sun.png", 5, "Vòng sáng liên tục đốt quái ở gần.",
+		add(new Upg("aura", Kind.EFFECT, "Hào Quang", "items/up/Sun.png", EFFECT_MAX, "Vòng sáng liên tục đốt quái ở gần.",
 				"Vòng rộng hơn, +1 sát thương.", "Vòng rộng hơn, đốt nhanh hơn.", "Vòng rộng hơn, +1 sát thương.",
 				"Vòng rộng hơn, đốt nhanh hơn.").blurb("Vòng sáng đốt mọi quái đứng gần bạn."));
-		add(new Upg("thunder", Kind.EFFECT, "Sấm Sét", "items/up/ScrollThunder.png", 5, "Sét đánh quái trong vòng quanh bạn.",
+		add(new Upg("thunder", Kind.EFFECT, "Sấm Sét", "items/up/ScrollThunder.png", EFFECT_MAX, "Sét đánh quái trong vòng quanh bạn.",
 				"+2 sát thương, tầm rộng hơn.", "+1 tia sét mỗi lượt.", "+3 sát thương, đánh nhanh hơn.",
 				"+1 tia sét, tầm rộng hơn.").blurb("Sét chỉ đánh quái trong một vòng quanh bạn."));
-		add(new Upg("boomerang", Kind.EFFECT, "Phi Đao Quay Lại", "items/up/Kunai.png", 5,
+		add(new Upg("boomerang", Kind.EFFECT, "Phi Đao Quay Lại", "items/up/Kunai.png", EFFECT_MAX,
 				"Ném phi đao ra rồi quay về, chém quái trên đường.", "+2 sát thương, bay xa hơn.", "+1 phi đao mỗi lượt.",
 				"+2 sát thương, ném nhanh hơn.", "+1 phi đao, bay xa hơn.").blurb("Phi đao bay ra rồi quay về, chém cả hai chiều.")
 						.tint(1));
-		add(new Upg("bomb", Kind.EFFECT, "Mìn Nổ", "items/up/BookFire.png", 5, "Thả mìn gần quái, nổ sau ít giây.",
+		add(new Upg("bomb", Kind.EFFECT, "Mìn Nổ", "items/up/BookFire.png", EFFECT_MAX, "Thả mìn gần quái, nổ sau ít giây.",
 				"+4 sát thương, nổ rộng hơn.", "+1 quả mìn mỗi lượt.", "+4 sát thương, thả nhanh hơn.", "+1 mìn, nổ rộng hơn.")
 						.blurb("Thả mìn dưới chân, vài giây sau nổ lan rộng.").tint(2));
-		add(new Upg("slash", Kind.EFFECT, "Kiếm Khí", "items/up/Sword.png", 5, "Chém hình quạt vào quái gần nhất.",
+		add(new Upg("slash", Kind.EFFECT, "Kiếm Khí", "items/up/Sword.png", EFFECT_MAX, "Chém hình quạt vào quái gần nhất.",
 				"+2 sát thương, chém xa hơn.", "Chém thêm một nhát phía sau.", "+2 sát thương, chém nhanh hơn.",
 				"Thêm nhát thứ ba, chém xa hơn.").blurb("Chém một nhát rộng về phía quái gần nhất.").tint(3));
 		add(new Upg("blade", Kind.WEAPON, "Đao", "items/up/BladeIcon.png", 5, "Chém mạnh quanh người.",
@@ -195,7 +194,7 @@ public final class Upgrades {
 		}
 	}
 
-	/** Tiến hoá: vũ khí đạt cấp 5 + có nội tại ghép (cấp bất kỳ) -> thẻ TIẾN HOÁ khi lên cấp. */
+	/** Tiến hoá: vũ khí đạt cấp tối đa + có nội tại ghép (cấp bất kỳ) -> thẻ TIẾN HOÁ khi lên cấp. */
 	public static final Map<String, Evo> EVOS = new LinkedHashMap<String, Evo>();
 
 	private static String[] col(String k, String label, String type) {
@@ -210,28 +209,28 @@ public final class Upgrades {
 		stat("kunai", "dmg", 0, 21, 22, 16, 18, 15, 15);
 		stat("kunai", "cnt", 0, 1, 1, 2, 2, 3, 4);
 		stat("kunai", "cd", 0, 48, 44, 42, 40, 39, 35);
-		stat("orbit", "dmg", 0, 8, 8, 9, 9, 10, 11);
-		stat("orbit", "cnt", 0, 1, 2, 2, 3, 3, 5);
-		stat("orbit", "r", 0, 58, 58, 64, 64, 70, 86);
-		stat("aura", "dmg", 0, 4, 5, 5, 6, 7, 9);
-		stat("aura", "r", 0, 48, 54, 60, 66, 74, 100);
-		stat("aura", "cd", 0, 36, 34, 32, 30, 28, 24);
-		stat("thunder", "dmg", 0, 14, 16, 16, 19, 20, 22);
-		stat("thunder", "cnt", 0, 1, 1, 2, 2, 3, 4);
-		stat("thunder", "cd", 0, 82, 76, 72, 68, 64, 56);
-		stat("thunder", "rng", 0, 140, 155, 165, 175, 190, 230);
-		stat("boomerang", "dmg", 0, 6, 8, 8, 10, 10, 11);
-		stat("boomerang", "cnt", 0, 1, 1, 2, 2, 3, 4);
-		stat("boomerang", "cd", 0, 74, 70, 68, 64, 62, 54);
-		stat("boomerang", "rng", 0, 190, 210, 215, 225, 250, 300);
-		stat("bomb", "dmg", 0, 14, 18, 18, 22, 22, 24);
-		stat("bomb", "cnt", 0, 1, 1, 2, 2, 3, 4);
-		stat("bomb", "cd", 0, 96, 90, 88, 84, 80, 72);
-		stat("bomb", "r", 0, 56, 62, 62, 68, 76, 100);
-		stat("slash", "dmg", 0, 10, 12, 12, 14, 16, 19);
-		stat("slash", "cnt", 0, 1, 1, 2, 2, 3, 3);
-		stat("slash", "cd", 0, 54, 50, 46, 42, 38, 32);
-		stat("slash", "r", 0, 110, 120, 120, 128, 140, 175);
+		stat("orbit", "dmg", 0, 8, 8, 9, 9, 10, 9);
+		stat("orbit", "cnt", 0, 1, 2, 2, 3, 3, 3);
+		stat("orbit", "r", 0, 58, 58, 64, 64, 70, 68);
+		stat("aura", "dmg", 0, 4, 5, 5, 6, 7, 6);
+		stat("aura", "r", 0, 48, 54, 60, 66, 74, 66);
+		stat("aura", "cd", 0, 36, 34, 32, 30, 28, 31);
+		stat("thunder", "dmg", 0, 14, 16, 16, 19, 20, 16);
+		stat("thunder", "cnt", 0, 1, 1, 2, 2, 3, 2);
+		stat("thunder", "cd", 0, 82, 76, 72, 68, 64, 72);
+		stat("thunder", "rng", 0, 140, 155, 165, 175, 190, 175);
+		stat("boomerang", "dmg", 0, 6, 8, 8, 10, 10, 8);
+		stat("boomerang", "cnt", 0, 1, 1, 2, 2, 3, 2);
+		stat("boomerang", "cd", 0, 74, 70, 68, 64, 62, 68);
+		stat("boomerang", "rng", 0, 190, 210, 215, 225, 250, 225);
+		stat("bomb", "dmg", 0, 14, 18, 18, 22, 22, 18);
+		stat("bomb", "cnt", 0, 1, 1, 2, 2, 3, 2);
+		stat("bomb", "cd", 0, 96, 90, 88, 84, 80, 88);
+		stat("bomb", "r", 0, 56, 62, 62, 68, 76, 68);
+		stat("slash", "dmg", 0, 10, 12, 12, 14, 16, 12);
+		stat("slash", "cnt", 0, 1, 1, 2, 2, 3, 2);
+		stat("slash", "cd", 0, 54, 50, 46, 42, 38, 46);
+		stat("slash", "r", 0, 110, 120, 120, 128, 140, 128);
 		stat("blade", "dmg", 0, 26, 30, 34, 39, 45, 56);
 		stat("blade", "rng", 0, 125, 135, 145, 155, 168, 200);
 		stat("blade", "cd", 0, 84, 78, 72, 66, 60, 50);
@@ -269,12 +268,12 @@ public final class Upgrades {
 		EVOS.put("bow", new Evo("speed", "Xuyên Vân", "Tên xuyên thêm nhiều mục tiêu."));
 		EVOS.put("shuriken", new Evo("might", "Bão Phi Tiêu", "Tung 3 phi tiêu xuyên 2 quái, ném cực nhanh."));
 		EVOS.put("kunai", new Evo("tome", "Kunai Vô Ảnh", "Mưa 4 kunai tự dẫn, phóng gần như liên tục."));
-		EVOS.put("orbit", new Evo("armor", "Hỏa Long Hộ Giáp", "5 cầu lửa xoay trên vòng rộng, đốt rất đau."));
-		EVOS.put("aura", new Evo("heart", "Thái Dương", "Vòng sáng lớn, đốt nhanh, hồi 1 máu mỗi nhịp."));
-		EVOS.put("thunder", new Evo("speed", "Thiên Lôi", "4 tia sét mỗi lượt, tầm đánh rộng."));
-		EVOS.put("boomerang", new Evo("magnet", "Bão Phi Đao", "4 phi đao bay xa, quay về liên tục."));
-		EVOS.put("bomb", new Evo("regen", "Địa Lôi Liên Hoàn", "4 quả mìn nổ rất rộng, thả nhanh."));
-		EVOS.put("slash", new Evo("area", "Nguyệt Trảm", "Ba nhát chém khổng lồ quanh người."));
+		EVOS.put("orbit", new Evo("armor", "Hỏa Long Hộ Giáp", "3 cầu lửa xoay trên vòng rộng hơn."));
+		EVOS.put("aura", new Evo("heart", "Thái Dương", "Hồi 1 máu mỗi nhịp trúng quái."));
+		EVOS.put("thunder", new Evo("speed", "Thiên Lôi", "2 tia sét mỗi lượt, tăng tầm đánh."));
+		EVOS.put("boomerang", new Evo("magnet", "Bão Phi Đao", "2 phi đao bay xa hơn."));
+		EVOS.put("bomb", new Evo("regen", "Địa Lôi Liên Hoàn", "Thả 2 mìn với vùng nổ lớn hơn."));
+		EVOS.put("slash", new Evo("area", "Nguyệt Trảm", "Hai nhát chém với tầm rộng hơn."));
 		for (Map.Entry<String, Evo> e : EVOS.entrySet()) {
 			Upg b = ALL.get(e.getKey());
 			add(new Upg("evo_" + e.getKey(), Kind.EVO, e.getValue().name, b.icon, 1, e.getValue().desc).tint(b.tint));
@@ -320,17 +319,17 @@ public final class Upgrades {
 	static {
 		core("hp", "Thân Thép", "items/up/Heart.png", "+{v} máu tối đa.", 20, 32, 48);
 		core("atk", "Lưỡi Sắc", "items/up/Meat.png", "+{v}% sát thương của vũ khí.", 8, 14, 22);
-		core("rage", "Cuồng Chiến", "items/up/BladeIcon.png", "Máu càng thấp, tốc đánh càng tăng (tối đa {v}%).", 20, 35, 50);
+		core("swift", "Thần Tốc", "items/up/BootsWinged.png", "+{v}% tốc độ chạy.", 8, 13, 20);
 		core("time", "Dòng Thời Gian", "items/up/Hourglass.png", "Vũ khí hồi chiêu nhanh hơn {v}%.", 7, 12, 18);
 		core("armor", "Da Đá", "items/up/ArmorNinja.png", "Giảm {v} sát thương mỗi đòn nhận vào.", 1, 2, 3);
 		core("crit", "Mắt Sát Thủ", "items/up/Kunai.png", "+{v}% chí mạng (sát thương x1,8).", 10, 17.5, 27.5);
 		core("vamp", "Khát Máu", "items/LifePot.png", "Hạ gục quái có {v}% hồi 2 máu.", 15, 25, 40);
 		core("revive", "Thiên Thần Hộ Mệnh", "items/Heart.png", "Hồi sinh 1 lần khi chết, với {v}% máu.", 18, 28, 42);
-		core("burst", "Bùng Nổ", "items/GemRed.png", "Hạ quái có {v}% nổ, gây 20 sát thương trong 90 px.", 15, 25, 40);
+		core("wisdom", "Trí Tuệ", "items/up/MoneyBag.png", "+{v}% kinh nghiệm nhận được.", 12, 21, 32);
 		core("thorns", "Gai Phản Đòn", "items/up/BookFire.png", "Khi bị đánh, gây {v} sát thương lên quái quanh bạn.", 12, 22, 36);
-		core("volt", "Lướt Sét", "items/up/ScrollThunder.png", "Lướt gây {v} sát thương mỗi mục tiêu một lần.", 15, 25, 40);
+		core("dash", "Bước Chớp", "items/up/ScrollThunder.png", "Hồi chiêu lướt nhanh hơn {v}%.", 15, 25, 35);
 		core("reach", "Tầm Xa", "items/up/Sun.png", "+{v}% tầm / vùng đánh của vũ khí.", 8, 13, 20);
-		core("guard", "Bất Khuất", "items/up/PendantBlue.png", "Dưới 35% máu nhận {v} khiên trong 5 giây, hồi 30 giây.", 20, 35, 50);
+		core("mend", "Sinh Lực", "items/up/Medipack.png", "Hồi 1 máu mỗi {v} giây.", 5, 3, 2);
 	}
 
 	/** Giá trị ngắn của nội tại theo cấp l (dùng cho thẻ và sổ tay). */
@@ -395,10 +394,18 @@ public final class Upgrades {
 			}
 		} else if (u.kind == Kind.PASSIVE) {
 			out.add(l > 0 ? pfmt(k, l) + " → " + pfmt(k, l + 1) : pfmt(k, 1));
+			if (l == 0) {
+				if ((k.equals("might") && lv(run, "crit") > 0) || (k.equals("crit") && lv(run, "might") > 0))
+					out.add("Cộng hưởng: +5% chí mạng");
+				if ((k.equals("heart") && lv(run, "armor") > 0) || (k.equals("armor") && lv(run, "heart") > 0))
+					out.add("Cộng hưởng: +1 giáp");
+				if ((k.equals("speed") && lv(run, "agility") > 0) || (k.equals("agility") && lv(run, "speed") > 0))
+					out.add("Cộng hưởng: −10% hồi lướt");
+			}
 		} else if (u.kind == Kind.EVO) {
 			String base = k.substring(4);
 			for (String[] c : WCOLS.get(base))
-				out.add(c[1] + ": " + cell(base, c, 5, st) + " → " + cell(base, c, EVO_LEVEL, st));
+				out.add(c[1] + ": " + cell(base, c, ALL.get(base).max, st) + " → " + cell(base, c, EVO_LEVEL, st));
 		}
 		return out;
 	}
@@ -407,14 +414,14 @@ public final class Upgrades {
 	public static String evoHint(Run run, String k) {
 		Upg u = ALL.get(k);
 		if ((u.kind == Kind.WEAPON || u.kind == Kind.EFFECT) && EVOS.containsKey(k))
-			return "Tiến hoá: cấp 5 + " + ALL.get(EVOS.get(k).passive).name;
+			return "Tiến hoá: cấp " + u.max + " + " + ALL.get(EVOS.get(k).passive).name;
 		if (u.kind == Kind.PASSIVE)
 			for (String w : WEAPONS)
 				if (lv(run, w) > 0 && EVOS.get(w).passive.equals(k))
-					return "Ghép " + ALL.get(w).name + " cấp 5 → " + EVOS.get(w).name;
+					return "Ghép " + ALL.get(w).name + " cấp " + ALL.get(w).max + " → " + EVOS.get(w).name;
 		if (u.kind == Kind.EVO) {
 			String b = k.substring(4);
-			return "Cần: " + ALL.get(b).name + " cấp 5 + " + ALL.get(EVOS.get(b).passive).name;
+			return "Cần: " + ALL.get(b).name + " cấp " + ALL.get(b).max + " + " + ALL.get(EVOS.get(b).passive).name;
 		}
 		return "";
 	}
@@ -438,24 +445,23 @@ public final class Upgrades {
 		Profile profile = STARTERS.get(run.weapon);
 		s.dmg = 1 + 0.06 * lv(run, "might") + coreV(run, "atk") / 100;
 		s.cd = Math.max(0.45, 1 - profile.haste / 100.0 - 0.05 * lv(run, "tome") - coreV(run, "time") / 100);
-		s.speed = 1 + profile.speed / 100.0 + 0.05 * lv(run, "speed");
+		s.speed = 1 + profile.speed / 100.0 + 0.05 * lv(run, "speed") + coreV(run, "swift") / 100;
 		s.maxHp = profile.hp + 12 * lv(run, "heart") + (int) coreV(run, "hp");
 		s.armor = lv(run, "armor") + (int) coreV(run, "armor");
+		if (lv(run, "heart") > 0 && lv(run, "armor") > 0) s.armor += 1;
 		s.magnet = 80 * (1 + 0.25 * lv(run, "magnet"));
 		int r = lv(run, "regen");
-		int rg = r > 0 ? Math.max(110, 360 - 50 * r) : 0;
-		s.regenEvery = rg;
-		s.rage = (int) coreV(run, "rage");
-		s.burst = (int) coreV(run, "burst");
-		s.volt = (int) coreV(run, "volt");
-		s.guard = (int) coreV(run, "guard");
+		int rg = r > 0 ? Math.max(110, 360 - 50 * r) : 0, mend = coreV(run, "mend") > 0 ? (int) (coreV(run, "mend") * 60) : 0;
+		s.regenEvery = rg > 0 && mend > 0 ? (int) Math.round((double) rg * mend / (rg + mend)) : Math.max(rg, mend);
 		s.area = 1 + profile.area / 100.0 + 0.08 * lv(run, "area") + coreV(run, "reach") / 100;
 		s.crit = profile.crit / 100.0 + 0.05 * lv(run, "crit") + coreV(run, "crit") / 100;
-		s.xp = 1 + 0.08 * lv(run, "growth");
+		if (lv(run, "might") > 0 && lv(run, "crit") > 0) s.crit += 0.05;
+		s.xp = 1 + 0.08 * lv(run, "growth") + coreV(run, "wisdom") / 100;
 		s.vamp = 0.05 * lv(run, "drain") + coreV(run, "vamp") / 100;
 		s.revive = coreV(run, "revive") / 100;
 		s.thorns = (int) coreV(run, "thorns");
-		s.dashCd = 1 - 0.06 * lv(run, "agility");
+		s.dashCd = 1 - 0.06 * lv(run, "agility") - coreV(run, "dash") / 100;
+		if (lv(run, "speed") > 0 && lv(run, "agility") > 0) s.dashCd -= 0.10;
 		return s;
 	}
 
@@ -532,43 +538,62 @@ public final class Upgrades {
 
 	/** 3 thẻ kỹ năng: nâng cấp vũ khí đang dùng, nội tại, hoặc tiến hoá. */
 	public static List<String> choices(Run run, Random rnd) {
+		return choices(run, rnd, Collections.emptyList());
+	}
+
+	public static List<String> choices(Run run, Random rnd, List<String> previous) {
 		List<String> weapons = new ArrayList<String>(), out = new ArrayList<String>();
 		boolean extra = extraLevel(run);
 		for (String k : WEAPONS)
 			if (extra ? ALL.get(k).kind == Kind.EFFECT && lv(run, k) == 0 : lv(run, k) > 0)
 				weapons.add(k);
 		Collections.shuffle(weapons, rnd);
-		if (extra)
+		if (extra) {
+			weapons.removeAll(previous);
 			return weapons.subList(0, 3);
+		}
 		int pn = count(run, Kind.PASSIVE);
+		// Hai vũ khí có thể dùng chung một nội tại.
+		java.util.Set<String> missing = new java.util.HashSet<String>();
+		for (String k : weapons) {
+			String p = EVOS.get(k).passive;
+			if (lv(run, p) == 0) missing.add(p);
+		}
+		boolean reserve = pn + missing.size() >= MAX_PASSIVES;
 		List<String> pass = new ArrayList<String>(), upgrades = new ArrayList<String>();
 		for (Upg u : ALL.values()) {
 			int l = lv(run, u.key);
-			if (u.kind == Kind.PASSIVE && l < u.max && (l > 0 || pn < MAX_PASSIVES))
+			if (u.kind == Kind.PASSIVE && l < u.max && (l > 0 || !reserve || missing.contains(u.key)))
 				pass.add(u.key);
 		}
 		Collections.shuffle(pass, rnd);
 		for (String k : weapons) {
 			int l = lv(run, k);
 			String p = EVOS.get(k).passive;
-			if (ALL.get(k).kind == Kind.EFFECT) { // vũ khí phụ: chỉ nâng 1 lần
-				if (l < EFFECT_MAX)
-					upgrades.add(k);
-				continue;
-			}
-			if (l == 5 && lv(run, p) > 0)
+			int limit = ALL.get(k).max;
+			if (l == limit && lv(run, p) > 0)
 				out.add("evo_" + k);
-			if (l < 5)
+			if (l < limit)
 				upgrades.add(k);
-			if (l >= 4 && lv(run, p) == 0 && pass.remove(p))
+			if (l >= limit - 1 && pass.remove(p))
 				pass.add(0, p);
 		}
-		if (!upgrades.isEmpty())
-			out.add(upgrades.remove(0));
-		if (!pass.isEmpty())
-			out.add(pass.remove(0));
-		out.addAll(upgrades);
-		out.addAll(pass);
+		if (reserve) {
+			out.addAll(missing);
+			pass.removeAll(missing);
+		}
+		if (!previous.isEmpty()) {
+			upgrades.addAll(pass);
+			for (String k : upgrades)
+				if (!previous.contains(k)) out.add(k);
+			for (String k : upgrades)
+				if (previous.contains(k)) out.add(k);
+		} else {
+			if (!upgrades.isEmpty()) out.add(upgrades.remove(0));
+			if (!pass.isEmpty()) out.add(pass.remove(0));
+			out.addAll(upgrades);
+			out.addAll(pass);
+		}
 		if (out.size() > 3)
 			out.subList(3, out.size()).clear();
 		Collections.shuffle(out, rnd);
@@ -592,12 +617,15 @@ public final class Upgrades {
 		if (ALL.get(k).kind == Kind.EFFECT && lv(run, k) == 0 && count(run, Kind.EFFECT) >= MAX_EFFECTS)
 			return;
 		if (ALL.get(k).kind == Kind.EVO) {
-			run.build.put(k.substring(4), EVO_LEVEL);
+			String base = k.substring(4);
+			if (lv(run, base) != ALL.get(base).max || lv(run, EVOS.get(base).passive) == 0) return;
+			run.build.put(base, EVO_LEVEL);
 			player.hp = Math.min(player.maxHp, player.hp + 30);
 			w.text(player.x, player.y - 34, "TIẾN HOÁ!", new Color(255, 140, 255));
 			w.shake = 14;
 			return;
 		}
+		if (lv(run, k) >= ALL.get(k).max) return;
 		run.build.put(k, lv(run, k) + 1);
 		if (k.equals("heart")) {
 			player.maxHp = stats(run).maxHp;

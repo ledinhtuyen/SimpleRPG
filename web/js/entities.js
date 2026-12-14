@@ -281,15 +281,6 @@ class Mob extends Entity {
     w.text(this.x, this.y - 24, '+' + this.scoreValue, 'rgb(255,230,120)');
     Audio_.play('explode');
     w.shake = this.isBoss() ? 30 : 6;
-    if (!w.burstActive && w.stats.burst && w.rnd.nextDouble() * 100 < w.stats.burst) {
-      w.burstActive = true;
-      w.vfx('nova', this.x, this.y, 1.45, 0.85);
-      for (const m of w.mobs) {
-        const dx = m.x - this.x, dy = m.y - this.y;
-        if (m.targetable() && Math.hypot(dx, dy) <= 90) m.damage(w, 20, dx, dy, false);
-      }
-      w.burstActive = false;
-    }
     if (w.stats.vamp > 0 && w.player.alive && w.rnd.nextDouble() < w.stats.vamp) w.player.heal(w, 2, true);
   }
   blockedAt(w, nx, ny) { return this.flying ? w.level.wallBlocked(nx, ny, this.hw, this.hh) : w.level.blocked(nx, ny, this.hw, this.hh); }
@@ -931,8 +922,6 @@ class Player extends Entity {
     this.run = run || null;
     this.maxHp = run ? Build.stats(run).maxHp : MAX_HP;
     this.x = x; this.y = y; this.hp = Math.min(hp, this.maxHp); this.hw = this.hh = 7;
-    this.voltHits = new Set();
-    this.rage = 0;
     this.dead = false; this.deathTicks = 0; this.tripleTicks = 0; this.dashCd = 0; this.invuln = 0;
     this.walk = Assets.playerWalk(skin); this.idle = Assets.playerIdle(skin); this.deadImg = Assets.playerDead(skin);
     this.autoActive = false; this.autoX = 0; this.autoY = 0; this.autoStuck = 0;
@@ -956,13 +945,6 @@ class Player extends Entity {
     if (this.slow > 0) this.slow--;
     const SPEED = 2.7 * st.speed * (this.slow > 0 ? 0.6 : 1), DASH_SPEED = 8.0, DASH_TICKS = 10, DASH_CD = Math.round(55 * st.dashCd);
     if (this.invuln > 0) this.invuln--;
-    const run = w.run;
-    if (run.guardCd > 0) run.guardCd--;
-    if (run.shieldTicks > 0 && --run.shieldTicks === 0) run.shield = 0;
-    this.checkGuard(w);
-    this.volt = st.volt;
-    this.rage = st.rage * (1 - this.hp / this.maxHp);
-    st.cd /= 1 + this.rage / 100;
     if (this.dashCd > 0) this.dashCd--;
     if (this.shootCd > 0) this.shootCd--;
     if (this.tripleTicks > 0) this.tripleTicks--;
@@ -992,7 +974,6 @@ class Player extends Entity {
     if (dashKey && this.dashCd <= 0 && this.dashTicks <= 0) {
       const d = moving ? [ix, iy] : FACE_DIRS[this.facing];
       this.dashX = d[0]; this.dashY = d[1];
-      this.voltHits.clear();
       this.dashTicks = DASH_TICKS; this.dashCd = DASH_CD;
       this.invuln = Math.max(this.invuln, DASH_TICKS + 4);
       Audio_.play('dash');
@@ -1002,15 +983,6 @@ class Player extends Entity {
     if (this.dashTicks > 0) {
       this.dashTicks--;
       this.step(w, this.dashX * DASH_SPEED, this.dashY * DASH_SPEED);
-      if (st.volt) {
-        if (this.dashTicks % 2 === 0) w.vfx('hit_spark', this.x, this.y, 0.55, 0.8);
-        for (const m of w.mobs) {
-          if (!m.targetable() || this.voltHits.has(m)) continue;
-          if (Math.hypot(m.x - this.x, m.y - this.y) > 16 + Math.max(m.hw, m.hh)) continue;
-          this.voltHits.add(m);
-          m.damage(w, st.volt, this.dashX, this.dashY, false);
-        }
-      }
       if (this.dashTicks % 3 === 0) w.effect('SMOKE', this.x, this.y + 6);
     } else this.step(w, ix * SPEED, iy * SPEED);
     const mdx = this.x - x0, mdy = this.y - y0, md = Math.hypot(mdx, mdy);   // quãng đi bằng chân (chưa tính bị đẩy lùi)
@@ -1263,28 +1235,14 @@ class Player extends Entity {
     Audio_.play('throw');
   }
 
-  checkGuard(w) {
-    const r = w.run;
-    if (!w.stats.guard || r.guardCd || this.hp <= 0 || this.hp >= this.maxHp * 0.35) return;
-    r.shield = w.stats.guard;
-    r.shieldTicks = 300;
-    r.guardCd = 1800;
-    w.vfx('ring', this.x, this.y, 1, 0.9);
-    w.text(this.x, this.y - 34, 'Bất Khuất!', '#71faff');
-  }
-
   hurt(w, dmg, fromX, fromY) {
     if (this.dead || this.invuln > 0) return false;
     dmg = Math.max(1, dmg - w.stats.armor);
-    const absorbed = Math.min(w.run.shield, dmg);
-    w.run.shield -= absorbed;
-    dmg -= absorbed;
     this.hp -= dmg; this.invuln = 55;
-    this.checkGuard(w);
     const d = Math.hypot(this.x - fromX, this.y - fromY);
     if (d > 0.5) { this.kx = (this.x - fromX) / d * 3.5; this.ky = (this.y - fromY) / d * 3.5; }
     w.shake = 10;
-    w.text(this.x, this.y - 18, dmg ? '-' + dmg : 'Chặn!', dmg ? '#ff5a5a' : '#71faff');
+    w.text(this.x, this.y - 18, '-' + dmg, 'rgb(255,90,90)');
     Audio_.play('player_hurt');
     const th = w.stats.thorns;
     if (th > 0) {
@@ -1323,15 +1281,6 @@ class Player extends Entity {
     g.fillStyle = 'rgba(0,0,0,0.31)';
     g.beginPath(); g.ellipse(this.x, offY + this.y + 6, 10, 4, 0, 0, Math.PI * 2); g.fill();
     if (this.dead) { g.drawImage(this.deadImg, dx, dy + 8); return; }
-    if (this.rage > 0) {
-      g.fillStyle = 'rgba(255,40,20,' + Math.min(0.55, this.rage / 75) + ')';
-      g.beginPath(); g.arc(this.x, offY + this.y, 22 + Math.sin(this.tick / 5) * 2, 0, Math.PI * 2); g.fill();
-    }
-    if (this.dashTicks && this.volt) {
-      g.save(); g.strokeStyle = '#75efff'; g.lineWidth = 3;
-      g.translate(this.x, offY + this.y); g.rotate(Math.atan2(this.dashY, this.dashX));
-      g.beginPath(); g.moveTo(0, 0); g.lineTo(-24, -5); g.lineTo(-19, 4); g.lineTo(-48, 0); g.stroke(); g.restore();
-    }
     const blinkOff = this.invuln > 0 && this.dashTicks <= 0 && Math.floor(this.invuln / 4) % 2 === 0;
     if (!blinkOff) {
       // đứng yên: khung tĩnh; đang đi: đổi khung theo từng bước chân (mỗi ~8px đi được)

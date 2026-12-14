@@ -59,6 +59,8 @@ public class PlayScreen extends Screen {
 	private int[] tiers = new int[0];
 	private boolean coreMode;
 	private int sel, choiceTicks;
+	private boolean noAlternatives;
+	private final java.awt.Rectangle btnReroll = new java.awt.Rectangle(Config.W / 2 + 132, 624, 260, 46);
 	private Codex codex;
 	private final java.awt.Rectangle btnCodexLv = new java.awt.Rectangle(Config.W / 2 - 110, 624, 220, 46);
 
@@ -207,6 +209,7 @@ public class PlayScreen extends Screen {
 			tiers = new int[choices.size()];
 		}
 		sel = 0;
+		noAlternatives = false;
 		choiceTicks = 0;
 		Audio.play("powerup");
 	}
@@ -240,6 +243,18 @@ public class PlayScreen extends Screen {
 			sel = hover;
 		if (choiceTicks < 20)
 			return; // tránh bấm nhầm khi đang giữ chuột ném phi tiêu
+		if (!coreMode && (in.wasPressed(KeyEvent.VK_R) || (in.mouseClicked && btnReroll.contains(in.mouseX, in.mouseY)))) {
+			if (run.rerolls == 0 || noAlternatives) return;
+			List<String> next = Upgrades.choices(run, world.rnd, choices);
+			noAlternatives = choices.containsAll(next);
+			if (!noAlternatives) {
+				run.rerolls--;
+				choices = next;
+				sel = choiceTicks = 0;
+				Audio.play("move");
+			}
+			return;
+		}
 		int pick = -1;
 		for (int i = 0; i < n; i++)
 			if (in.wasPressed(KeyEvent.VK_1 + i) || in.wasPressed(KeyEvent.VK_NUMPAD1 + i))
@@ -338,7 +353,9 @@ public class PlayScreen extends Screen {
 			g.setColor(new Color(255, 255, 255, 46));
 			g.fillRect(x + 24, y - 14, CARD_W - 48, 1);
 			for (String ln : Upgrades.statLines(run, k)) {
-				Ui.centered(g, ln, cx, y + 6, Assets.ui(Font.BOLD, 16), new Color(150, 230, 255));
+				int width = g.getFontMetrics(Assets.ui(Font.BOLD, 16)).stringWidth(ln);
+				int size = Math.min(16, 16 * 272 / Math.max(1, width));
+				Ui.centered(g, ln, cx, y + 6, Assets.ui(Font.BOLD, size), new Color(150, 230, 255));
 				y += 22;
 			}
 			String hint = Upgrades.evoHint(run, k);
@@ -349,6 +366,14 @@ public class PlayScreen extends Screen {
 		Ui.centered(g, "Chọn: phím 1 / 2 / 3, mũi tên + Enter, hoặc bấm chuột  ·  H: sổ tay công thức", Config.W / 2, 602,
 				Assets.ui(Font.PLAIN, 19), new Color(200, 200, 215));
 		g.setColor(new Color(18, 16, 28, 225));
+		if (!coreMode) {
+			g.fillRoundRect(btnReroll.x, btnReroll.y, btnReroll.width, btnReroll.height, 12, 12);
+			g.setColor(run.rerolls > 0 && !noAlternatives ? Ui.GOLD : Ui.EDGE);
+			g.drawRoundRect(btnReroll.x, btnReroll.y, btnReroll.width, btnReroll.height, 12, 12);
+			String label = noAlternatives ? "Không còn thẻ khác" : "Đổi thẻ (R) · " + run.rerolls;
+			Ui.centered(g, label, btnReroll.x + btnReroll.width / 2, btnReroll.y + 31, Assets.ui(Font.BOLD, 20), Color.WHITE);
+			g.setColor(new Color(18, 16, 28, 225));
+		}
 		g.fillRoundRect(btnCodexLv.x, btnCodexLv.y, btnCodexLv.width, btnCodexLv.height, 12, 12);
 		g.setColor(Ui.EDGE);
 		g.drawRoundRect(btnCodexLv.x, btnCodexLv.y, btnCodexLv.width, btnCodexLv.height, 12, 12);
@@ -575,10 +600,6 @@ public class PlayScreen extends Screen {
 		Ui.bar(g, 130, 14, 280, 20, p.hp / (double) p.maxHp, new Color(215, 55, 55), new Color(70, 20, 25));
 		Ui.shadowText(g, p.hp + "/" + p.maxHp, 140, 31, Assets.pixel(18), Color.WHITE);
 
-		if (run.shield > 0) {
-			Ui.bar(g, 130, 35, 280, 9, (double) run.shield / world.stats.guard, Color.CYAN, new Color(18, 53, 83));
-			Ui.shadowText(g, "Khiên +" + run.shield, 420, 36, Assets.ui(Font.BOLD, 14), Color.CYAN);
-		}
 		Ui.bar(g, 130, 46, 280, 10, p.dashCooldownFraction(), new Color(80, 170, 255), new Color(20, 40, 70));
 		Ui.shadowText(g, "Lướt (Space)", 420, 56, Assets.ui(Font.PLAIN, 14), new Color(170, 210, 255));
 		if (p.tripleTicks > 0) {

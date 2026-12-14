@@ -130,7 +130,7 @@ public class MenuScreen extends Screen {
 				"Chọn 1 vũ khí chính đầu trận và 1 vũ khí phụ (chọn một lần ở cấp 3).",
 				"Mỗi cấp được chọn 1 trong 3 KỸ NĂNG: nâng vũ khí chính, phụ hoặc chỉ số.",
 				"Tới cấp 4 / 9 / 15 / 22 chọn LÕI (Bạc / Vàng / Kim cương).",
-				"Vũ khí cấp 5 + nội tại ghép = TIẾN HOÁ! Xem công thức ở Sổ tay.",
+				"Tiến hoá cần nội tại ghép và vũ khí chính cấp 5 hoặc phụ cấp 2.",
 				"Diệt khoảng 70% quái để mở cổng; mũi tên vàng chỉ đường ra.",
 				"Quái rất đông và khó chịu: nổ liều, dịch chuyển, tự chữa lành, bắn làm chậm..." };
 		int ly = y + 110;

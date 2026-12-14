@@ -104,7 +104,7 @@ public class Codex {
 	}
 
 	private void renderOverview(Graphics2D g) {
-		Ui.centered(g, "Vũ khí đạt CẤP 5 + có nội tại ghép (cấp nào cũng được) → khi lên cấp sẽ có thẻ TIẾN HOÁ.",
+		Ui.centered(g, "Chính cấp 5 hoặc phụ cấp 2 + nội tại cấp 1 trở lên. Game giữ ô cho nội tại còn thiếu.",
 				Config.W / 2, 160, f(false, 17), Color.WHITE);
 		int y = 178;
 		for (String k : weapons) {
@@ -114,7 +114,7 @@ public class Codex {
 					: run != null && have > 0 ? new Color(120, 200, 255, 30) : new Color(255, 255, 255, 13));
 			g.fillRect(130, y, 1020, 33);
 			icon(g, k, 140, y + 3, 26);
-			Ui.shadowText(g, Upgrades.ALL.get(k).name, 182, y + 23, f(true, 18), Color.WHITE);
+			Ui.shadowText(g, Upgrades.ALL.get(k).name + " · C" + Upgrades.ALL.get(k).max, 182, y + 23, f(true, 16), Color.WHITE);
 			Ui.shadowText(g, "+", 380, y + 24, f(true, 26), GOLD);
 			icon(g, e.passive, 410, y + 3, 26);
 			Ui.shadowText(g, Upgrades.ALL.get(e.passive).name, 452, y + 23, f(true, 18), Color.WHITE);
@@ -141,19 +141,20 @@ public class Codex {
 		Upgrades.Evo evo = Upgrades.EVOS.get(k);
 		for (int l = 1; l <= Upgrades.EVO_LEVEL; l++) {
 			boolean isEvo = l == Upgrades.EVO_LEVEL;
+			if (!isEvo && l > u.max) continue;
 			g.setColor(isEvo ? new Color(255, 140, 255, 33) : l == have ? new Color(255, 215, 90, 46)
 					: l % 2 == 1 ? new Color(255, 255, 255, 13) : new Color(255, 255, 255, 0));
 			g.fillRect(x0, y, 1020, 42);
 			int cy = y + 28;
 			Color col = isEvo ? PINK : Color.WHITE;
-			Ui.shadowText(g, (isEvo ? "★ Tiến hoá" : "Cấp " + l) + (l == have ? " ◀" : ""), x0 + 10, cy, f(true, isEvo ? 14 : 18), col);
+			Ui.shadowText(g, (isEvo ? "★ Tiến hoá" : "Cấp " + l) + (l == have && !isEvo ? " •" : ""), x0 + 10, cy, f(true, isEvo ? 14 : 18), col);
 			for (int i = 0; i < cols.length; i++)
 				Ui.shadowText(g, Upgrades.cell(k, cols[i], l, st), x0 + 90 + i * cw, cy, f(false, 19), col);
 			Ui.shadowText(g, isEvo ? evo.name + ": " + evo.desc : u.desc[l - 1], noteX, cy, f(false, 15), isEvo ? PINK : GREY);
 			y += 46;
 		}
 		icon(g, evo.passive, 130, y + 12, 32);
-		Ui.shadowText(g, "Tiến hoá: " + u.name + " cấp 5 + " + Upgrades.ALL.get(evo.passive).name + " ("
+		Ui.shadowText(g, "Tiến hoá: " + u.name + " cấp " + u.max + " + " + Upgrades.ALL.get(evo.passive).name + " ("
 				+ Upgrades.pfmt(evo.passive, 1) + " ở cấp 1)  →  " + evo.name, 172, y + 34, f(true, 18), PINK);
 		if (st.dmg != 1 || st.cd != 1)
 			Ui.shadowText(g, "Sát thương / thời gian hồi trong bảng đã tính nội tại của bạn.", 130, y + 66, f(false, 14), DIM);
@@ -182,8 +183,10 @@ public class Codex {
 				if (Upgrades.EVOS.get(weapon).passive.equals(u.key))
 					names.add(Upgrades.ALL.get(weapon).name);
 			Ui.shadowText(g, String.join(" / ", names), 900, y + 24, f(false, 12), PINK);
-			y += 35;
+			y += 33;
 		}
+		Ui.centered(g, "Cộng hưởng · Sức Mạnh + Bạo Kích: +5% chí mạng     |     Tim Bền + Giáp Ninja: +1 giáp     |     Giày Gió + Linh Hoạt: −10% hồi lướt",
+				Config.W / 2, 591, f(true, 14), GOLD);
 	}
 
 	private void renderCores(Graphics2D g) {

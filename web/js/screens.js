@@ -118,7 +118,7 @@ class MenuScreen {
     lines.push('Chọn 1 vũ khí chính đầu trận và 1 vũ khí phụ (chọn một lần ở cấp 3).');
     lines.push('Mỗi cấp được chọn 1 trong 3 KỸ NĂNG: nâng vũ khí chính, phụ hoặc chỉ số.');
     lines.push('Tới cấp 4 / 9 / 15 / 22 chọn LÕI (Bạc / Vàng / Kim cương).');
-    lines.push('Vũ khí cấp 5 + nội tại ghép = TIẾN HOÁ! Xem công thức ở Sổ tay.');
+    lines.push('Tiến hoá cần nội tại ghép và vũ khí chính cấp 5 hoặc phụ cấp 2.');
     lines.push('Diệt khoảng 70% quái để mở cổng; mũi tên vàng chỉ đường ra.');
     lines.push('Quái rất đông và khó chịu: nổ liều, dịch chuyển, tự chữa lành, bắn làm chậm...');
     lines.push('Vòng đỏ / vệt đỏ là dấu hiệu chiêu của quái - hãy né!');
@@ -247,7 +247,7 @@ class EndScreen {
   onEnter() {
     Game.input.uiRects = [MUTE_RECT_TOP, this.btnAgain, this.btnMenu]; Game.input.joysticks = false;
     this.backdrop = LevelGenerator.generate(Stages.get(this.win ? Stages.COUNT - 1 : Math.min(this.run.stage, Stages.COUNT - 1)).theme, 99, false).image;
-    if (!Game.coreDemo && this.run.score > Game.bestScore) {
+    if (this.run.score > Game.bestScore) {
       Game.bestScore = this.run.score; HighScore.save(this.run.score); this.newBest = true;
     }
     Audio_.playMusic(this.win ? 'victory' : 'gameover');
@@ -299,6 +299,7 @@ class PlayScreen {
     this.btnCodex = { x: W / 2 - 160, y: 314, w: 320, h: 56 };
     this.btnMenu = { x: W / 2 - 160, y: 384, w: 320, h: 56 };
     this.codex = null;
+    this.btnReroll = { x: W / 2 + 132, y: 624, w: 260, h: 46 };
     this.btnCodexLv = { x: W / 2 - 110, y: 624, w: 220, h: 46 };
   }
 
@@ -333,7 +334,7 @@ class PlayScreen {
     const inp = Game.input;
     if (this.codex) { inp.uiRects = this.codex.rects(); inp.joysticks = false; inp.move = null; inp.aim = null; return; }
     if (this.choices) {
-      inp.uiRects = this.cardRects().concat([this.muteRect, this.btnCodexLv]);
+      inp.uiRects = this.cardRects().concat([this.muteRect, this.btnCodexLv, this.btnReroll]);
       inp.joysticks = false; inp.move = null; inp.aim = null;
       return;
     }
@@ -409,6 +410,7 @@ class PlayScreen {
       this.choices = Build.choices(this.run, this.world.rnd);
       this.tiers = this.choices.map(() => 0);
     }
+    this.noAlternatives = false;
     this.sel = 0; this.choiceTicks = 0;
     Audio_.play('powerup');
   }
@@ -429,6 +431,18 @@ class PlayScreen {
       if (inp.mouseX >= r.x && inp.mouseX <= r.x + r.w && inp.mouseY >= r.y && inp.mouseY <= r.y + r.h && !inp.touchMode) this.sel = i;
     }
     if (this.choiceTicks < 20) return;   // tránh bấm nhầm khi đang ném phi tiêu
+    if (!this.coreMode && (inp.wasPressed('KeyR') || inp.clickedIn(this.btnReroll))) {
+      if (!this.run.rerolls || this.noAlternatives) return;
+      const next = Build.choices(this.run, this.world.rnd, 3, this.choices);
+      this.noAlternatives = next.every(k => this.choices.includes(k));
+      if (!this.noAlternatives) {
+        this.run.rerolls--;
+        this.choices = next;
+        this.sel = this.choiceTicks = 0;
+        Audio_.play('move');
+      }
+      return;
+    }
     let pick = -1;
     for (let i = 0; i < n; i++) {
       if (inp.wasPressed('Digit' + (i + 1)) || inp.wasPressed('Numpad' + (i + 1))) pick = i;
@@ -485,7 +499,12 @@ class PlayScreen {
       let y = wrap(Build.nextDesc(run, k), cx, r.y + 188, 260, Ui.font(false, 17), 'rgb(220,220,235)', 22);
       y = Math.max(y, r.y + 232) + 6;
       g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(r.x + 24, y - 14, r.w - 48, 1);
-      for (const ln of Build.statLines(run, k)) { Ui.centered(g, ln, cx, y + 6, Ui.font(true, 16), 'rgb(150,230,255)'); y += 22; }
+      for (const ln of Build.statLines(run, k)) {
+        g.font = Ui.font(true, 16);
+        const size = Math.min(16, Math.floor(16 * 272 / g.measureText(ln).width));
+        Ui.centered(g, ln, cx, y + 6, Ui.font(true, size), 'rgb(150,230,255)');
+        y += 22;
+      }
       const hint = Build.evoHint(run, k);
       if (hint) wrap(hint, cx, r.y + r.h - 58, 262, Ui.font(false, 14), 'rgb(255,190,255)', 18);
       Ui.centered(g, String(i + 1), cx, r.y + r.h - 14, Ui.pixel(20), 'rgb(150,150,170)');
@@ -493,6 +512,10 @@ class PlayScreen {
     Ui.centered(g, inp.touchMode ? 'Chạm vào một thẻ để chọn' : 'Chọn: phím 1 / 2 / 3, mũi tên + Enter, hoặc bấm chuột  ·  H: sổ tay công thức',
       W / 2, 602, Ui.font(false, 19), 'rgb(200,200,215)');
     Ui.button(g, this.btnCodexLv, 'Sổ tay', false);
+    if (!this.coreMode) {
+      const label = this.noAlternatives ? 'Không còn thẻ khác' : 'Đổi thẻ (R) · ' + run.rerolls;
+      Ui.button(g, this.btnReroll, label, run.rerolls > 0 && !this.noAlternatives);
+    }
   }
 
   /** Thẻ LÕI kiểu TFT: dải phẩm cấp Bạc / Vàng / Kim cương. */
@@ -676,10 +699,6 @@ class PlayScreen {
     g.drawImage(this.heart, 96, 12);
     Ui.bar(g, 130, 14, 280, 20, p.hp / p.maxHp, 'rgb(215,55,55)', 'rgb(70,20,25)');
     Ui.shadowText(g, Math.ceil(p.hp) + '/' + p.maxHp, 140, 31, Ui.pixel(18), '#fff');
-    if (run.shield > 0) {
-      Ui.bar(g, 130, 35, 280, 9, run.shield / this.world.stats.guard, '#71faff', '#123553');
-      Ui.shadowText(g, 'Khiên +' + run.shield, 420, 36, Ui.font(true, 14), '#71faff');
-    }
     Ui.bar(g, 130, 46, 280, 10, p.dashCooldownFraction(), 'rgb(80,170,255)', 'rgb(20,40,70)');
     Ui.shadowText(g, 'Lướt', 420, 56, Ui.font(false, 14), 'rgb(170,210,255)');
     if (p.tripleTicks > 0) {
@@ -747,8 +766,7 @@ class Run {
     this.stage = 0; this.score = 0; this.coins = 0; this.kills = 0; this.skin = skin; this.weapon = weapon; this.hp = STARTERS[weapon].hp; this.startedAt = Date.now();
     this.exitSide = -1; this.exitA = 0; this.seed = Math.floor(Math.random() * 1e6);
     this.build = { [weapon]: 1 }; this.xp = 0; this.level = 1; this.pending = 0;
-    this.cores = {}; this.corePicked = 0; this.pendingCore = 0; this.reviveUsed = false;
-    this.shield = this.shieldTicks = this.guardCd = 0;
+    this.cores = {}; this.corePicked = 0; this.pendingCore = 0; this.reviveUsed = false; this.rerolls = 3;
   }
 }
 

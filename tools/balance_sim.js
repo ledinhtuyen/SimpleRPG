@@ -4,8 +4,7 @@
 const { chromium } = require('playwright');
 const weapons = (process.argv[2]||'blade,sword,fan,bow,shuriken,kunai').split(',');
 const seeds = +(process.argv[3]||2);
-// FOCUS=1 ưu tiên bốn lõi cần so sánh ở cả bản cũ và bản mới.
-const focus = process.env.FOCUS === '1';
+// EVOLVE=1 ưu tiên nâng vũ khí phụ và chọn nội tại ghép.
 const GODV = process.env.GOD==='1';
 (async()=>{
 const b=await chromium.launch();
@@ -17,7 +16,7 @@ for (const wk of weapons) for (let sd=+(process.env.SEED0||0); sd<+(process.env.
   await p.goto((process.env.GAME_URL || 'http://localhost:8765') + '/index.html');
   await p.waitForFunction(()=>typeof Game!=='undefined'&&Game.screen&&Game.screen.ready,null,{timeout:30000});
   const res=await p.evaluate(async ({wk,sd,GOD,LIM,focus})=>{
-    // World dùng Date.now() để tạo bộ sinh số riêng cho mỗi ải.
+    // Cố định cả seed của World trong mô phỏng.
     let clock = 1234567 + sd * 777;
     Date.now = () => clock++;
     Math.random=(()=>{let s=1234+sd*777;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};})();
@@ -25,13 +24,11 @@ for (const wk of weapons) for (let sd=+(process.env.SEED0||0); sd<+(process.env.
     const inp=Game.input, log=[]; let tickTotal=0;
     const W_=()=>Game.screen.world;
     const prio=(k,run)=>{ const u=UPG[k]; if(!u) return 0; if(u.kind==='evo') return 100; if(k===run.weapon) return 90;
+      if (focus && (u.kind === 'effect' || WEAPONS.some(w => run.build[w] && EVO[w].passive === k))) return 88;
       if(u.kind==='effect') return run.build[k]?60:85;   // lấy vũ khí phụ khi được chọn
       const order={might:80,tome:75,area:70,crit:68,heart:66,armor:64,speed:60,regen:58,growth:50,magnet:40,agility:45,drain:44};
       return order[k]||30; };
-    const corePrio={atk:90,time:85,hp:80,crit:75,armor:70,reach:65,vamp:60,revive:78,rage:50,thorns:55,burst:40,volt:45,guard:50,swift:50,wisdom:40,dash:45,mend:50};
-    if (focus) {
-      for (const key of ['volt','burst','rage','guard','dash','wisdom','swift','mend']) corePrio[key] += 100;
-    }
+    const corePrio={atk:90,time:85,hp:80,crit:75,armor:70,reach:65,vamp:60,revive:78,swift:50,thorns:55,wisdom:40,dash:45,mend:50};
     const WR=(WSTAT[wk]&&(WSTAT[wk].rng||WSTAT[wk].r))?(WSTAT[wk].rng||WSTAT[wk].r)[1]:300;
     const RR=Math.max(50,Math.min(170,WR*0.5));
     function steer(w){
@@ -86,7 +83,7 @@ for (const wk of weapons) for (let sd=+(process.env.SEED0||0); sd<+(process.env.
     let dbg=null; if(Game.screen instanceof PlayScreen){ const sc=Game.screen,w=sc.world,b=w.boss(); dbg={state:sc.state,wave:sc.wave,live:w.liveMobs(),mobs:w.mobs.filter(m=>m.alive).slice(0,6).map(m=>[m.type?m.type.sprite:m.displayName(),m.hp,Math.round(m.x),Math.round(m.y),m.spawnTimer]),boss:b?{hp:b.hp,max:b.maxHp,x:Math.round(b.x),y:Math.round(b.y),st:b.st||b.state}:null,pl:[Math.round(w.player.x),Math.round(w.player.y),w.player.hp]}; }
     const e=Game.screen instanceof EndScreen? (Game.screen.win?'WIN':'LOSE'):'?';
     return {dbg,wk,sd,result:dead?(Game.screen instanceof EndScreen&&Game.screen.win?'WIN':'DEAD'):'LIMIT',diedStage:run.stage,level:run.level,kills:run.kills,build:JSON.stringify(run.build),cores:JSON.stringify(run.cores),tick:tickTotal,stages:stages.map(s=>({st:s.stage+1,sec:Math.round((s.t1-s.t0)/60),dmg:s.dmgTaken,lv:s.lvl1,kills:s.kills}))};
-  },{wk,sd,focus,GOD:GODV,LIM:+process.env.LIM||60});
+  },{wk,sd,focus:process.env.EVOLVE==="1",GOD:GODV,LIM:+process.env.LIM||60});
   out.push(res); console.log(JSON.stringify(res)); if(errs.length) console.log('ERR',errs.slice(0,3));
   await p.close();
 }
