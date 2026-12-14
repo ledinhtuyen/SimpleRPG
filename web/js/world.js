@@ -122,11 +122,11 @@ const LevelGenerator = {
     if (prev) { es = SIDE_OPP[prev.side]; ea = Math.min(prev.a, lenOf(es) - 9); }
     else { es = rnd.nextInt(4); ea = rndA(es); }
     const entry = new Gate(es, ea);
-    // Cổng RA ngẫu nhiên ở tường bất kỳ nhưng cách xa cổng vào (>= 40 ô)
+    // Hai cổng cách nhau ít nhất nửa chiều rộng bản đồ.
     let exit = null;
     for (let i = 0; i < 80 && !exit; i++) {
       const xs = rnd.nextInt(4), g2 = new Gate(xs, rndA(xs));
-      if (Math.hypot(g2.cx - entry.cx, g2.cy - entry.cy) / T >= 40) exit = g2;
+      if (Math.hypot(g2.cx - entry.cx, g2.cy - entry.cy) / T >= C / 2) exit = g2;
     }
     if (!exit) { const xs = SIDE_OPP[es]; exit = new Gate(xs, rndA(xs)); }
     lv.entry = entry; lv.exit = exit; lv.dark = !!th.dark;
@@ -147,7 +147,8 @@ const LevelGenerator = {
     }
 
     this.clearGate(solid, entry); this.clearGate(solid, exit);
-    if (arena) this.clear(solid, 28, 12, 52, 31);
+    const left = lv.arenaC - 12, right = lv.arenaC + 12, top = lv.arenaR - 10, bottom = lv.arenaR + 9;
+    if (arena) this.clear(solid, left, top, right, bottom);
 
     const ei = entry.innerCell(), xi = exit.innerCell();
     if (!this.flood(solid, ei[0], ei[1])[xi[0]][xi[1]]) this.carve(solid, rnd, ei[0], ei[1], xi[0], xi[1]);
@@ -187,7 +188,7 @@ const LevelGenerator = {
     for (let c = 1; c < C - 1; c++) for (let r = 1; r < R - 1; r++) {
       if (lv.type[c][r] !== TYPE_GROUND) continue;
       const nearGate = [entry, exit].some(gt => Math.hypot(c - (gt.c0 + gt.c1) / 2, r - (gt.r0 + gt.r1) / 2) < 9);
-      const safe = nearGate || (arena && c >= 28 && c <= 52 && r >= 12 && r <= 31);
+      const safe = nearGate || (arena && c >= left && c <= right && r >= top && r <= bottom);
       if (!safe && th.hazard && rnd.nextDouble() < th.hazardDensity) {
         lv.type[c][r] = TYPE_HAZARD;
         g.drawImage(th.hazard, c * T, r * T);

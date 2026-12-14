@@ -30,11 +30,11 @@ public class LevelGenerator {
 			ea = 5 + rnd.nextInt((es < 2 ? R : C) - 13);
 		}
 		Gate entry = new Gate(es, ea), exit = null;
-		// Cổng RA ngẫu nhiên ở tường bất kỳ nhưng cách xa cổng vào (>= 40 ô)
+		// Hai cổng cách nhau ít nhất nửa chiều rộng bản đồ.
 		for (int i = 0; i < 80 && exit == null; i++) {
 			int xs = rnd.nextInt(4);
 			Gate g2 = new Gate(xs, 5 + rnd.nextInt((xs < 2 ? R : C) - 13));
-			if (Math.hypot(g2.cx() - entry.cx(), g2.cy() - entry.cy()) / Level.T >= 40)
+			if (Math.hypot(g2.cx() - entry.cx(), g2.cy() - entry.cy()) / Level.T >= C / 2.0)
 				exit = g2;
 		}
 		if (exit == null) {
@@ -68,8 +68,9 @@ public class LevelGenerator {
 		// 2. Vùng luôn trống: chỗ xuất phát, chỗ cổng ra, đấu trường
 		clearGate(solid, entry);
 		clearGate(solid, exit);
+		int left = lv.arenaC - 12, right = lv.arenaC + 12, top = lv.arenaR - 10, bottom = lv.arenaR + 9;
 		if (arena)
-			clear(solid, 28, 12, 52, 31);
+			clear(solid, left, top, right, bottom);
 
 		// 3. Đào đường nối cổng vào -> cổng ra nếu bị chặn
 		int[] ei = entry.innerCell(), xi = exit.innerCell();
@@ -131,7 +132,7 @@ public class LevelGenerator {
 					continue;
 				boolean nearGate = Math.hypot(c - (entry.c0 + entry.c1) / 2.0, r - (entry.r0 + entry.r1) / 2.0) < 9
 						|| Math.hypot(c - (exit.c0 + exit.c1) / 2.0, r - (exit.r0 + exit.r1) / 2.0) < 9;
-				boolean safe = nearGate || (arena && c >= 28 && c <= 52 && r >= 12 && r <= 31);
+				boolean safe = nearGate || (arena && c >= left && c <= right && r >= top && r <= bottom);
 				if (!safe && th.hazard != null && rnd.nextDouble() < th.hazardDensity) {
 					lv.type[c][r] = Level.HAZARD;
 					g.drawImage(th.hazard, c * Level.T, r * Level.T, null);
