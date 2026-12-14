@@ -4,7 +4,7 @@ import java.awt.image.BufferedImage;
 
 import game.entity.EnemyType;
 
-/** Định nghĩa 7 ải: chủ đề tile, nhạc, quái từng đợt, trùm. */
+/** Định nghĩa 10 ải: chủ đề tile, nhạc, quái từng đợt, trùm. */
 public class Stages {
 	public enum Boss {
 		NONE, GIANT_SLIME, RED_SAMURAI
@@ -29,7 +29,7 @@ public class Stages {
 		}
 	}
 
-	public static final int COUNT = 7;
+	public static final int COUNT = 10;
 	private static StageDef[] defs;
 
 	public static StageDef get(int i) {
@@ -107,7 +107,7 @@ public class Stages {
 		// ---- Hang động: nền đá xanh sẫm, khối đá đen viền nâu (TilesetHole), chỉ nhìn thấy quanh nhân vật ----
 		Theme cave1 = caveTheme(0.62f, 0.7f, 0.95f, false);
 		defs[2] = new StageDef("Hang Dơi", "Lối tắt xuyên núi tối đen như mực... chỉ thấy đường quanh mình.", "cave",
-				cave1, new EnemyType[] { EnemyType.BAT, EnemyType.MOLE, EnemyType.SNAKE, EnemyType.SLIME_B },
+				cave1, new EnemyType[] { EnemyType.BAT, EnemyType.MOLE, EnemyType.SNAKE, EnemyType.SLIME_B, EnemyType.OCTOPUS },
 				new int[] { 14, 18 }, Boss.NONE);
 		Theme cave2 = caveTheme(0.85f, 0.62f, 0.7f, true);
 		defs[5] = new StageDef("Hang Dung Nham", "Sâu dưới lòng đất, dung nham rực đỏ le lói trong bóng tối.", "crypt",
@@ -115,7 +115,7 @@ public class Stages {
 						EnemyType.FLAM },
 				new int[] { 16, 20 }, Boss.NONE);
 
-		// ---- Ải 3: Sa Mạc Cát (trùm Slime Khổng Lồ) ----
+		// ---- Ải 4: Sa Mạc Cát (trùm Slime Khổng Lồ) ----
 		Theme desert = new Theme();
 		BufferedImage sand = t("Floor", 1, 1);
 		desert.ground = new BufferedImage[] { sand };
@@ -131,7 +131,7 @@ public class Stages {
 				desert, new EnemyType[] { EnemyType.SNAKE, EnemyType.RACOON, EnemyType.MOLE, EnemyType.BAT, EnemyType.OCTOPUS },
 				new int[] { 14, 10 }, Boss.GIANT_SLIME);
 
-		// ---- Ải 4: Núi Lửa ----
+		// ---- Ải 5: Núi Lửa ----
 		Theme volcano = new Theme();
 		BufferedImage stone = t("Volcano", 0, 3);
 		volcano.ground = new BufferedImage[] { stone, t("Volcano", 1, 3), t("Volcano", 0, 4) };
@@ -146,7 +146,7 @@ public class Stages {
 				volcano, new EnemyType[] { EnemyType.FLAM, EnemyType.SPIRIT, EnemyType.SKULL, EnemyType.LANTERN },
 				new int[] { 16, 20 }, Boss.NONE);
 
-		// ---- Ải 5: Đền Quỷ (trùm Tướng Quân Đỏ) ----
+		// ---- Ải 10: Đền Quỷ (trùm Tướng Quân Đỏ) ----
 		Theme temple = new Theme();
 		BufferedImage floor = t("Temple", 8, 0);
 		temple.ground = new BufferedImage[] { floor, t("Temple", 8, 2) };
@@ -157,7 +157,40 @@ public class Stages {
 		temple.big = new BufferedImage[] { two(floor, "Temple", 17, 13) };
 		temple.wall = t("Temple", 7, 6);
 		temple.obstacleDensity = 0.36;
-		defs[6] = new StageDef("Đền Quỷ", "Tướng Quân Quỷ Đỏ đang chờ ở gian cuối cùng.", "stage5", temple,
+
+		Theme ice = new Theme();
+		ice.ground = new BufferedImage[] { game.gfx.Assets.tint(stone, 0.8f, 1.35f, 1.8f) };
+		ice.obstacles = lake.obstacles;
+		ice.wall = temple.wall;
+		ice.deco = new BufferedImage[] { on(ice.ground[0], "Temple", 13, 11) };
+		ice.obstacleDensity = 0.35;
+		defs[6] = new StageDef("Hồ Băng", "Lách qua các hồ băng để tiếp cận thủy quái.", "stage2", ice,
+				new EnemyType[] { EnemyType.SLIME_B, EnemyType.KAPPA, EnemyType.OCTOPUS, EnemyType.SPIRIT }, new int[] { 12, 16 }, Boss.NONE);
+
+		Theme night = new Theme();
+		night.ground = new BufferedImage[] { dark };
+		night.obstacles = forest.obstacles;
+		night.wall = forest.wall;
+		night.deco = lake.deco;
+		night.big = forest.big;
+		night.obstacleDensity = 0.32;
+		night.dark = true;
+		night.fireflies = true;
+		defs[7] = new StageDef("Rừng Đom Đóm", "Trong rừng tối, hãy giữ khoảng cách với đàn dơi.", "cave", night,
+				new EnemyType[] { EnemyType.BAT, EnemyType.MUSHROOM_B, EnemyType.LANTERN, EnemyType.RACOON }, new int[] { 9, 10, 11 }, Boss.NONE);
+
+		Theme fort = new Theme();
+		fort.ground = new BufferedImage[] { sand };
+		fort.obstacles = temple.obstacles;
+		fort.wall = temple.wall;
+		fort.deco = desert.deco;
+		fort.big = desert.big;
+		fort.obstacleDensity = 0.28;
+		fort.ramparts = true;
+		defs[8] = new StageDef("Thành Đá", "Phá ba lớp phòng thủ trước cửa Đền Quỷ.", "stage3", fort,
+				new EnemyType[] { EnemyType.BEAST, EnemyType.SKULL_B, EnemyType.CYCLOPE, EnemyType.DRAGON }, new int[] { 9, 10, 12 }, Boss.NONE);
+
+		defs[9] = new StageDef("Đền Quỷ", "Tướng Quân Quỷ Đỏ đang chờ ở gian cuối cùng.", "stage5", temple,
 				new EnemyType[] { EnemyType.SKULL_B, EnemyType.CYCLOPE, EnemyType.BEAST, EnemyType.DRAGON },
 				new int[] { 16, 12 }, Boss.RED_SAMURAI);
 	}

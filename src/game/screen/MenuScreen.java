@@ -7,9 +7,12 @@ import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 
 import game.audio.Audio;
+import game.entity.Jutsu;
+import game.entity.Upgrades;
 import game.core.Config;
 import game.core.Game;
 import game.core.Input;
+import game.core.Medals;
 import game.gfx.Assets;
 import game.world.LevelGenerator;
 import game.world.Stages;
@@ -17,30 +20,26 @@ import game.world.Stages;
 public class MenuScreen extends Screen {
 	private static final String[] ITEMS = { "Bắt đầu", "Sổ tay nâng cấp", "Cách chơi", "Thoát" };
 	private BufferedImage backdrop;
-	private BufferedImage[][] hero = new BufferedImage[Assets.SKINS.length][];
+	private final BufferedImage[] hero = new BufferedImage[Assets.SKINS.length];
 	private int sel = 0;
 	private boolean howTo = false;
 	private Codex codex;
-	private int tick;
 
 	@Override
 	public void onEnter() {
 		backdrop = LevelGenerator.generate(Stages.get(0).theme, 424242L, false).image;
 		for (int i = 0; i < hero.length; i++) {
-			BufferedImage[] f = Assets.frames(Assets.img("actors/player/" + Assets.SKINS[i] + "/Walk.png"), 16, 16, 0, 4,
-					6);
-			hero[i] = f;
+			hero[i] = Assets.frames(Assets.img("actors/player/" + Assets.SKINS[i] + "/Walk.png"), 16, 16, 0, 1, 6)[0];
 		}
 		Audio.playMusic("menu");
 	}
 
 	private int itemY(int i) {
-		return 400 + i * 62;
+		return 432 + i * 58;
 	}
 
 	@Override
 	public void update() {
-		tick++;
 		Input in = Game.get().input;
 		if (codex != null) {
 			if (codex.update(in))
@@ -52,6 +51,14 @@ public class MenuScreen extends Screen {
 				howTo = false;
 				Audio.play("cancel");
 			}
+			return;
+		}
+		if (Medals.has(Medals.VICTORY) && (in.wasPressed(KeyEvent.VK_V) ||
+				(in.mouseClicked && new java.awt.Rectangle(912, 438, 272, 54).contains(in.mouseX, in.mouseY)))) {
+			Game.get().endless = true;
+			game.core.Run run = new game.core.Run(Game.get().skin);
+			run.endless = true;
+			Game.get().setScreen(new PlayScreen(run));
 			return;
 		}
 		if (in.wasPressed(KeyEvent.VK_UP) || in.wasPressed(KeyEvent.VK_W)) {
@@ -89,8 +96,10 @@ public class MenuScreen extends Screen {
 	private void choose(int i) {
 		Audio.play("accept");
 		Game game = Game.get();
-		if (i == 0)
+		if (i == 0) {
+			game.endless = false;
 			game.setScreen(new StoryScreen(game.skin));
+		}
 		else if (i == 1)
 			codex = new Codex(null);
 		else if (i == 2)
@@ -106,17 +115,28 @@ public class MenuScreen extends Screen {
 		Ui.centered(g, "NINJA ADVENTURE", cx, 150, Assets.pixel(84), Ui.GOLD);
 		Ui.centered(g, "Truy Quét Yêu Quái", cx, 205, Assets.ui(Font.BOLD, 34), Color.WHITE);
 
-		// Ninja đang chọn chạy tại chỗ
-		BufferedImage[] f = hero[Game.get().skin];
-		g.drawImage(f[(tick / 8) % 4], cx - 48, 230, null);
-		Ui.centered(g, "<  " + Assets.SKIN_NAMES[Game.get().skin] + "  >", cx, 355, Assets.ui(Font.BOLD, 22),
-				new Color(190, 235, 255));
-
-		for (int i = 0; i < ITEMS.length; i++) {
-			boolean on = i == sel;
-			Ui.centered(g, (on ? "▶ " : "") + ITEMS[i], cx, itemY(i), Assets.ui(Font.BOLD, on ? 34 : 30),
-					on ? Ui.GOLD : new Color(220, 220, 230));
+		g.drawImage(hero[Game.get().skin], cx - 48, 230, null);
+		Ui.centered(g, Upgrades.TRAITS[Game.get().skin], cx, 383, Assets.ui(Font.BOLD, 18), new Color(0x8df2ce));
+		Ui.centered(g, "<  " + Assets.SKIN_NAMES[Game.get().skin] + " · " + Upgrades.ALL.get(Upgrades.MAIN[Game.get().skin]).name + "  >", cx, 355,
+				Assets.ui(Font.BOLD, 22), new Color(190, 235, 255));
+		int skin = Game.get().skin;
+		Ui.panel(g, 74, 227, 316, 288);
+		Ui.centered(g, "NHẪN THUẬT", 232, 271, Assets.ui(Font.BOLD, 23), Ui.GOLD);
+		Ui.centered(g, Jutsu.NAMES[skin], 232, 333, Assets.ui(Font.BOLD, 25), new Color(0x8df2ce));
+		Ui.centered(g, Jutsu.HELP[skin], 232, 368, Assets.ui(Font.PLAIN, 16), Color.WHITE);
+		Ui.centered(g, "Tích năng lượng khi giao chiến", 232, 436, Assets.ui(Font.PLAIN, 16), Color.LIGHT_GRAY);
+		Ui.centered(g, "Nhấn Q khi đầy", 232, 471, Assets.ui(Font.BOLD, 18), Ui.GOLD);
+		Ui.panel(g, 890, 227, 316, 288);
+		Ui.centered(g, "THÀNH TỰU", 1048, 271, Assets.ui(Font.BOLD, 23), Ui.GOLD);
+		String[] labels = {"Hạ quái tinh anh", "Tiến hoá vũ khí", "Vượt 10 ải"};
+		for (int i = 0; i < labels.length; i++) {
+			boolean done = Medals.has(1 << i);
+			Ui.shadowText(g, (done ? "★  " : "○  ") + labels[i], 930, 318 + 40 * i, Assets.ui(Font.BOLD, 19),
+					done ? new Color(0x89f4ce) : Color.LIGHT_GRAY);
 		}
+		if (Medals.has(Medals.VICTORY)) Ui.panel(g, 912, 438, 272, 54);
+		Ui.centered(g, Medals.has(Medals.VICTORY) ? "Vô tận (V)" : "Vượt 10 ải để mở Vô tận", 1048, 471,
+				Assets.ui(Font.BOLD, 17), Ui.GOLD);
 		Ui.centered(g, "Điểm cao nhất: " + Game.get().bestScore, cx, 640, Assets.ui(Font.BOLD, 20),
 				new Color(255, 230, 150));
 		Ui.centered(g, "W/S chọn · A/D đổi ninja · Enter xác nhận · M tắt/bật tiếng", cx, 690, Assets.ui(Font.PLAIN, 16),
@@ -132,13 +152,13 @@ public class MenuScreen extends Screen {
 		Ui.panel(g, x, y, w, h);
 		Ui.centered(g, "CÁCH CHƠI", Config.W / 2, y + 56, Assets.ui(Font.BOLD, 34), Ui.GOLD);
 		String[] lines = { "W A S D / Phím mũi tên  -  Di chuyển      Space / Shift  -  Lướt né",
-				"P hoặc Esc  -  Tạm dừng      M  -  Tắt/bật âm thanh", "",
-				"Bắt đầu chọn 1 VŨ KHÍ và dùng nó tới hết game (Phi Tiêu cần ngắm bằng chuột).",
-				"Mỗi cấp được chọn 1 trong 3 KỸ NĂNG: nâng vũ khí hoặc nội tại.",
-				"Tới cấp 4 / 9 / 15 / 22 chọn LÕI (Bạc / Vàng / Kim cương) - hiệu ứng tới hết game.",
-				"Vũ khí cấp 5 + nội tại ghép = TIẾN HOÁ! Xem công thức ở Sổ tay.",
-				"Diệt khoảng 70% quái để mở cổng; mũi tên vàng chỉ đường ra.",
-				"Quái rất đông và khó chịu: nổ liều, dịch chuyển, tự chữa lành, bắn làm chậm..." };
+				"P hoặc Esc  -  Tạm dừng      M  -  Tắt/bật âm thanh", "Q  -  Thi triển nhẫn thuật khi đầy năng lượng",
+				"Chọn ninja cùng vũ khí riêng. Sau ải 1 chọn một vũ khí phụ.",
+				"Nâng trang bị đến cấp 3 và chọn tối đa 4 nội tại.",
+				"Sau ải 2, 5 và 6 chọn một lõi. Mỗi lõi chỉ nhận một lần.",
+				"Qua ải 3 vũ khí chính đạt cấp 3. Qua ải 4 chọn nhánh tiến hóa.",
+				"Hạ đủ quái và trùm để mở cổng. Theo mũi tên vàng để đi tiếp.",
+				"Hạ tinh anh để nhặt rương. Mua đồ giữa các ải bằng vàng." };
 		int ly = y + 110;
 		for (String s : lines) {
 			Ui.centered(g, s, Config.W / 2, ly, Assets.ui(Font.PLAIN, 21), Color.WHITE);

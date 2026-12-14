@@ -21,7 +21,13 @@ PICK = {
     'sanctuary': ('holy/sanctuary', None),
     'ring': ('impacts/shockwave-ring', 'solar'),
     'nova': ('holy/holy-nova', None),
+    'spin_slash': ('melee/spin-slash', None),
+    'thrust': ('melee/spear-thrust', None),
+    'wave': ('wind/wind-slash-wave', None),
 }
+
+# điểm neo ghi đè: vòng chém neo ở tâm vòng (không phải chân nhân vật)
+PIVOT = {'spin_slash': (62, 38)}
 
 def main(pack):
     out_dirs = [os.path.join(ROOT, 'res/fx/vfx'), os.path.join(ROOT, 'web/res/fx/vfx')]
@@ -41,7 +47,8 @@ def main(pack):
             strip.paste(sheet.crop((s['x'], s['y'], s['x'] + s['width'], s['y'] + s['height'])), (i * w, 0))
         for d in out_dirs: strip.save(os.path.join(d, name + '.png'))
         ms = round(sum(f['duration']['numerator_ms'] / f['duration']['denominator'] for f in m['frames']) / n)
-        meta[name] = dict(w=w, h=h, n=n, ms=ms, px=m['pivot'][0], py=m['pivot'][1], loop=m['loop_mode'] == 'loop')
+        px, py = PIVOT.get(name, m['pivot'])
+        meta[name] = dict(w=w, h=h, n=n, ms=ms, px=px, py=py, loop=m['loop_mode'] == 'loop')
     # JS
     js = ["'use strict';", '/* Sinh tự động bởi tools/pvfx_import.py - hiệu ứng từ PVFX Foundry (nerijs, CC0). */',
           '/** w,h: ô khung; n: số khung; ms: thời gian mỗi khung; px,py: điểm neo; loop: lặp. */', 'const VFX = {']

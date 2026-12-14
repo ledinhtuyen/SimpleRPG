@@ -10,7 +10,7 @@ import game.gfx.Assets;
 /** Vật phẩm rơi từ quái: vàng, thuốc hồi máu, cơm nắm, ngọc phi tiêu ba. */
 public class Pickup extends Entity {
 	public enum Kind {
-		COIN("items/Coin2.png"), HEART("items/LifePot.png"), ONIGIRI("items/Onigiri.png"),
+		CHEST(null), COIN("items/Coin2.png"), HEART("items/LifePot.png"), ONIGIRI("items/Onigiri.png"),
 		GEM("items/GemYellow.png"), XP("items/GemGreen.png");
 
 		final String sprite;
@@ -38,7 +38,8 @@ public class Pickup extends Entity {
 		this.x = x;
 		this.y = y;
 		hw = hh = 9;
-		if (k == Kind.COIN) {
+		if (k == Kind.CHEST) { img = null; life = Integer.MAX_VALUE; }
+		else if (k == Kind.COIN) {
 			if (coinFrames == null)
 				coinFrames = Assets.frames(Assets.img(k.sprite), 10, 10, 0, 4, 2);
 			img = null;
@@ -56,7 +57,7 @@ public class Pickup extends Entity {
 		tick++;
 		Player p = w.player;
 		double dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy);
-		boolean xp = kind == Kind.XP, vac = xp && w.xpVacuum;
+		boolean xp = kind == Kind.XP, vac = (xp || kind == Kind.CHEST) && w.xpVacuum;
 		double reach = vac ? 1e9 : w.stats.magnet;
 		if (d < reach && d > 0.5 && p.alive) { // hút về phía người chơi
 			double sp = vac ? 9 : xp ? 4.6 : 3.2;
@@ -77,6 +78,12 @@ public class Pickup extends Entity {
 		case XP:
 			p.gainXp(w, value);
 			Audio.play("move");
+			break;
+		case CHEST:
+			w.run.coins += 12;
+			p.heal(w, 15, true);
+			w.text(x, y - 36, "Rương +12 vàng", Color.YELLOW);
+			Audio.play("powerup");
 			break;
 		case COIN:
 			w.run.score += 10;
@@ -100,6 +107,15 @@ public class Pickup extends Entity {
 
 	@Override
 	public void render(Graphics2D g, int offY) {
+		if (kind == Kind.CHEST) {
+			int cx = (int) x, cy = (int) (y + offY + 2 * Math.sin(tick / 8.0));
+			g.setColor(new Color(0x241524)); g.fillRect(cx-14, cy-11, 28, 22);
+			g.setColor(new Color(0xffcb54)); g.fillRect(cx-12, cy-9, 24, 18);
+			g.setColor(new Color(0xa44025)); g.fillRect(cx-9, cy-7, 18, 14);
+			g.setColor(new Color(0x382038)); g.fillRect(cx-12, cy-3, 24, 3);
+			g.setColor(new Color(0xfff398)); g.fillRect(cx-3, cy-4, 6, 7);
+			return;
+		}
 		if (life < 180 && (life / 6) % 2 == 0)
 			return; // nhấp nháy sắp biến mất
 		int bob = (int) Math.round(Math.sin(tick * 0.12) * 3);

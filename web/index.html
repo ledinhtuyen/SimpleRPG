@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Ninja Adventure - Truy Quét Yêu Quái</title>
-<meta name="claude:search" content="Ninja Adventure is a top-down 2D pixel-art action game played in the browser. You steer a ninja through five stages, throw shurikens at waves of monsters, dash to dodge, and defeat two bosses to reach the end. Works with keyboard and mouse or with touch joysticks on a phone. Similar to a retro action RPG or twin-stick shooter.">
+<meta name="claude:search" content="Ninja Adventure is a top-down 2D pixel-art action game played in the browser. You steer a ninja through ten stages, use ninja techniques at waves of monsters, dash to dodge, and defeat two bosses to reach the end. Works with keyboard and mouse or with touch joysticks on a phone. Similar to a retro action RPG or twin-stick shooter.">
 <style>
   html, body { margin: 0; height: 100%; background: #0a0814; overflow: hidden; overscroll-behavior: none;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
@@ -43,7 +43,22 @@
 <script src="js/world.js"></script>
 <script src="js/upgrades.js"></script>
 <script src="js/entities.js"></script>
+<script src="js/shop.js"></script>
 <script src="js/screens.js"></script>
-<script>Game.start();</script>
+<script>
+  Game.coreDemo = new URLSearchParams(location.search).get("demo") === "cores";
+  Game.start().then(async () => {
+    if (!Game.coreDemo || !Game.screen.ready) return;
+    const css = document.createElement("link");
+    css.rel = "stylesheet"; css.href = "demo.css"; document.head.append(css);
+    const retry = document.createElement("button");
+    retry.id = "retry-core"; retry.textContent = "Thử lõi khác (T)";
+    retry.onclick = () => location.reload(); document.body.append(retry);
+    window.addEventListener("keydown", e => { if (e.code === "KeyT") retry.click(); });
+    const demo = await import("./js/core-demo.js");
+    demo.showCoreDemo();
+  });
+</script>
+
 </body>
 </html>

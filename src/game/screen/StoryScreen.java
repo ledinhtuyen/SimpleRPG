@@ -9,15 +9,14 @@ import game.audio.Audio;
 import game.core.Config;
 import game.core.Game;
 import game.core.Input;
-import game.core.Run;
 import game.gfx.Assets;
 
 /** Đoạn dẫn truyện mở đầu, chữ hiện dần. Enter để bỏ qua / tiếp tục. */
 public class StoryScreen extends Screen {
 	private static final String[] TEXT = { "Làng Lá chìm trong bóng tối.",
 			"Đền Quỷ đã thả yêu quái tràn ra khắp vùng đất:", "rừng sâu, đầm nước, hang tối, sa mạc và cả núi lửa.", "",
-			"Chỉ còn một ninja trẻ dám băng qua bảy ải", "để phong ấn Tướng Quân Quỷ Đỏ.", "",
-			"Hãy chọn vũ khí của bạn. Hành trình bắt đầu!" };
+			"Chỉ còn một ninja trẻ dám băng qua mười ải", "để phong ấn Tướng Quân Quỷ Đỏ.", "",
+			"Hành trình bắt đầu!" };
 	private final int skin;
 	private final BufferedImage face;
 	private int chars;
@@ -48,7 +47,9 @@ public class StoryScreen extends Screen {
 				tick = total * 2;
 			} else {
 				Audio.play("accept");
-				Game.get().setScreen(new WeaponScreen(skin));
+				game.core.Run run = new game.core.Run(skin);
+				run.endless = Game.get().endless;
+				Game.get().setScreen(new PlayScreen(run));
 			}
 		}
 	}

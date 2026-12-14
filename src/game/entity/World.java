@@ -22,6 +22,7 @@ public class World {
 	public final Run run;
 	public final Random rnd = new Random();
 	public Player player;
+	boolean burstActive;
 
 	public final List<Mob> mobs = new ArrayList<Mob>();
 	public final List<Projectile> projectiles = new ArrayList<Projectile>();
@@ -215,12 +216,39 @@ public class World {
 
 	/** Đòn của người chơi: có thể chí mạng (x1,8). */
 	public void hit(Mob m, int dmg, double dx, double dy, boolean provoke) {
+		hit(m, dmg, dx, dy, provoke, false);
+	}
+
+	public void hit(Mob m, int dmg, double dx, double dy, boolean provoke, boolean side) {
+		int before = m.hp;
 		boolean crit = false;
 		if (stats.crit > 0 && rnd.nextDouble() < stats.crit) {
 			dmg = (int) Math.round(dmg * 1.8);
 			crit = true;
 		}
 		m.damage(this, dmg, dx, dy, provoke, crit);
+		int actual = Math.max(0, before - Math.max(0, m.hp));
+		if (side) run.sideDamage += actual;
+		else run.mainDamage += actual;
+		if (actual == 0) return;
+		if (run.skin == 1 && !m.isBoss() && rnd.nextDouble() < .2) m.chill = 90;
+		if (run.skin == 2 && crit) player.dashCd = Math.max(0, player.dashCd - 8);
+		if (run.skin == 3) m.burn = 90;
+		if (side) return;
+		if (run.branch.equals("fanA") && !m.isBoss() && rnd.nextDouble() < .3) {
+			m.freeze = Math.max(60, m.freeze);
+			vfx("ice_hit", m.x, m.y, 0.8);
+		}
+		if (run.branch.equals("shurikenB")) {
+			int count = 0;
+			for (int i = 0; i < mobs.size() && count < 2; i++) {
+				Mob next = mobs.get(i);
+				if (next == m || !next.targetable() || Math.hypot(m.x - next.x, m.y - next.y) > 140) continue;
+				vfx("strike", next.x, next.y, .5);
+				next.damage(this, 10, 0, 0, false);
+				count++;
+			}
+		}
 	}
 
 	private int flowAt(int c, int r) {
@@ -283,6 +311,10 @@ public class World {
 		fx.add(new VfxEffect(name, x, y, scale, alpha));
 	}
 
+	public void vfx(String name, double x, double y, double scale, float alpha, double angle) {
+		fx.add(new VfxEffect(name, x, y, scale, alpha, angle));
+	}
+
 	public void vfx(String name, double x, double y, double scale) {
 		vfx(name, x, y, scale, 1f);
 	}
@@ -332,8 +364,20 @@ public class World {
 		updateFlow();
 		if (guide)
 			updateGuide();
-		for (int i = 0; i < mobs.size(); i++)
-			mobs.get(i).update(this);
+		for (int i = 0; i < mobs.size(); i++) {
+			Mob m = mobs.get(i);
+			if (m.chill > 0) m.chill--;
+			if (m.burn > 0 && --m.burn % 30 == 0 && m.targetable()) {
+				vfx("fireball_hit", m.x, m.y, .45);
+				m.damage(this, 4, 0, 0, false);
+			}
+			if (!m.alive) continue;
+			if (m.freeze > 0) m.freeze--;
+			else m.update(this);
+			if (m.root > 0) m.root--;
+			if (m.alive && (m.freeze + m.root) > 0 && (m.freeze + m.root) % 40 == 0)
+				vfx(m.freeze > 0 ? "ice_hit" : "sanctuary", m.x, m.y, 0.65, 0.55f);
+		}
 		for (int i = 0; i < projectiles.size(); i++)
 			projectiles.get(i).update(this);
 		for (int i = 0; i < pickups.size(); i++)
@@ -410,6 +454,18 @@ public class World {
 		g.fillRect(0, offY, vw, vh);
 		g.translate((int) -camX + sx, (int) -camY + offY + sy);
 		level.render(g, 0);
+		if (level.fireflies) {
+			double t = run.times[run.stage] / 60.0;
+			Color glow = new Color(224, 255, 98, 56), light = new Color(0xfaff98);
+			for (int i = 0; i < 180; i++) {
+				int x = 52 + i * 193 % ((COLS - 4) * T) + (int) (16 * Math.cos(t + i));
+				int y = 52 + i * 109 % ((ROWS - 4) * T) + (int) (12 * Math.sin(t * 1.4 + i));
+				g.setColor(glow);
+				g.fillRect(x - 3, y - 3, 10, 10);
+				g.setColor(light);
+				g.fillRect(x, y, 4, 4);
+			}
+		}
 		if (guide)
 			renderGuide(g);
 		drawList.clear();

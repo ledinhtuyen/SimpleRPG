@@ -10,7 +10,7 @@ import java.awt.image.BufferedImage;
 import game.core.Config;
 import game.gfx.Assets;
 
-/** Lưới 80x44 ô 32px: dữ liệu va chạm + ảnh nền đã dựng sẵn. */
+/** Lưới ô 32px: dữ liệu va chạm + ảnh nền đã dựng sẵn. */
 public class Level {
 	public static final int GROUND = 0, OBSTACLE = 1, WALL = 2, HAZARD = 3;
 	public static final int T = Config.TILE;
@@ -25,7 +25,7 @@ public class Level {
 	/** Cổng ra mở khi dọn xong ải. */
 	public boolean exitOpen = false;
 	/** Hang động: tầm nhìn bị giới hạn trong vòng sáng quanh nhân vật. */
-	public boolean dark;
+	public boolean dark, fireflies;
 	/** Tâm đấu trường (nơi trùm xuất hiện). */
 	public final int arenaC = Config.COLS / 2, arenaR = Config.ROWS / 2;
 	public BufferedImage gateClosed;

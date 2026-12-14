@@ -54,14 +54,15 @@ public class Boomerang extends Entity {
 			alive = false;
 			return;
 		}
-		for (Mob m : w.mobs) {
+		for (int index = 0; index < w.mobs.size(); index++) {
+			Mob m = w.mobs.get(index);
 			if (!m.targetable() || !overlaps(m))
 				continue;
 			Integer until = hitAt.get(m);
 			if (until != null && until > tick)
 				continue;
 			hitAt.put(m, tick + 22);
-			w.hit(m, (int) damage, dx, dy, true);
+			w.hit(m, (int) damage, dx, dy, true, true);
 			w.vfx("shuriken_hit", m.x, m.y, 0.9);
 		}
 	}
