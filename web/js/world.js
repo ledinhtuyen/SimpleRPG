@@ -581,10 +581,12 @@ class World {
   }
 
   /** Đòn của người chơi: có thể chí mạng (x1,8). */
-  hit(m, dmg, dx, dy, provoke = true) {
+  hit(m, dmg, dx, dy, provoke = true, side = false) {
+    const before = m.hp;
     let crit = false;
     if (this.stats.crit > 0 && this.rnd.nextDouble() < this.stats.crit) { dmg = Math.round(dmg * 1.8); crit = true; }
     m.damage(this, dmg, dx, dy, provoke, crit);
+    this.run[side ? 'sideDamage' : 'mainDamage'] += Math.max(0, before - Math.max(0, m.hp));
   }
 
   liveMobs() { let n = 0; for (const m of this.mobs) if (m.alive) n++; return n; }

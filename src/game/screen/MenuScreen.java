@@ -32,7 +32,7 @@ public class MenuScreen extends Screen {
 	}
 
 	private int itemY(int i) {
-		return 400 + i * 62;
+		return 432 + i * 58;
 	}
 
 	@Override
@@ -103,6 +103,8 @@ public class MenuScreen extends Screen {
 		Ui.centered(g, "Truy Quét Yêu Quái", cx, 205, Assets.ui(Font.BOLD, 34), Color.WHITE);
 
 		g.drawImage(hero[Game.get().skin], cx - 48, 230, null);
+		String[] traits = {"+10% kinh nghiệm","−15% hồi lướt","+8% chí mạng","+10% sát thương","+10% tốc độ chạy"};
+		Ui.centered(g, traits[Game.get().skin], cx, 383, Assets.ui(Font.BOLD, 18), new Color(0x8df2ce));
 		Ui.centered(g, "<  " + Assets.SKIN_NAMES[Game.get().skin] + "  >", cx, 355, Assets.ui(Font.BOLD, 22),
 				new Color(190, 235, 255));
 

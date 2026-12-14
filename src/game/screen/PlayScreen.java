@@ -33,7 +33,7 @@ import game.world.Stages.StageDef;
 /** Màn chơi chính: điều phối các đợt quái, trùm, cổng ra và HUD. */
 public class PlayScreen extends Screen {
 	/** Hệ số số quái mỗi đợt theo ải: nhẹ ở đầu, nặng dần về sau. */
-	private static final double[] WAVE_MUL = { 1.6, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5 };
+	private static final double[] WAVE_MUL = { 1.35, 1.8, 2.5, 3.0, 3.5, 4.0, 4.5 };
 
 	private enum State {
 		INTRO, FIGHT, BREAK, CLEARED, FADEOUT
@@ -45,6 +45,7 @@ public class PlayScreen extends Screen {
 	private State state;
 	private int wave;
 	private int stateTicks;
+	private Shop shop;
 	private int stageTicks;
 	private boolean paused;
 	private boolean doorsShut;
@@ -83,8 +84,11 @@ public class PlayScreen extends Screen {
 		run.exitSide = lv.exit.side;
 		run.exitA = lv.exit.a;
 		world = new World(lv, run);
-		if (run.stage > 0)
-			run.hp = Math.min(Upgrades.stats(run).maxHp, run.hp + 30);
+		if (run.stage > 0) {
+			int restored = Math.min(30, Upgrades.stats(run).maxHp - run.hp);
+			run.hp += restored;
+			run.healed += restored;
+		}
 		world.player = new Player(run.skin, run.hp, lv.startX(), lv.startY(), run);
 		double[] wp = lv.entry.inner(4.5);
 		world.player.walkTo(wp[0], wp[1]); // tự bước vào trong rồi cổng đóng lại
@@ -121,6 +125,13 @@ public class PlayScreen extends Screen {
 			updateChoices(in);
 			return;
 		}
+		if (shop != null) {
+			if (shop.update(in)) {
+				shop = null;
+				nextStage();
+			} else if (run.pending > 0 || run.pendingCore > 0) openChoices();
+			return;
+		}
 		if (paused) {
 			if (in.wasPressed(KeyEvent.VK_H)) {
 				codex = new Codex(run);
@@ -147,6 +158,7 @@ public class PlayScreen extends Screen {
 		if (bannerTicks > 0)
 			bannerTicks--;
 		stageTicks++;
+		run.times[run.stage]++;
 		world.update();
 
 		Player p = world.player;
@@ -187,8 +199,10 @@ public class PlayScreen extends Screen {
 			break;
 		case FADEOUT:
 			fade = Math.min(60, stateTicks * 2);
-			if (stateTicks >= 30)
-				nextStage();
+			if (stateTicks >= 30 && choices == null) {
+				if (run.stage == Stages.COUNT - 1) nextStage();
+				else shop = new Shop(world);
+			}
 			break;
 		}
 	}
@@ -451,7 +465,7 @@ public class PlayScreen extends Screen {
 		state = State.FIGHT;
 		stateTicks = 0;
 		boolean last = i == def.waves.length - 1;
-		int count = (int) Math.round(def.waves[i] * WAVE_MUL[Math.min(WAVE_MUL.length - 1, run.stage)]); // đông dần theo ải: x1,6 ở ải 1 tới x4,5 ở ải 7
+		int count = (int) Math.round(def.waves[i] * WAVE_MUL[Math.min(WAVE_MUL.length - 1, run.stage)]); // đông dần theo ải: x1,35 ở ải 1 tới x4,5 ở ải 7
 		Audio.play("alert");
 		showBanner("Đợt " + (i + 1) + "/" + def.waves.length, "", 90);
 
@@ -514,6 +528,7 @@ public class PlayScreen extends Screen {
 				Enemy e = new Enemy(t, c[0], c[1]);
 				e.hunt = true;
 				e.applyStage(run.stage);
+				if (run.stage >= 1 && left == count - 1) e.promote(1 + (run.stage + wave - 1) % 5);
 				e.spawnTimer = 36 + pack * 150; // các đàn kéo tới lần lượt, cách nhau 2,5 giây
 				world.mobs.add(e);
 			}
@@ -575,6 +590,7 @@ public class PlayScreen extends Screen {
 		List<String> ch = choices;
 		if (ch != null)
 			renderChoices(g, ch);
+		else if (shop != null) shop.render(g);
 		if (paused) {
 			g.setColor(new Color(0, 0, 0, 160));
 			g.fillRect(0, 0, Config.W, Config.H);

@@ -32,7 +32,7 @@ const { chromium } = require('playwright');
           const eligible = Build.choices(r, rng);
           for (const k of [main, side]) {
             check(eligible.includes('evo_' + k), 'evo ' + k);
-            Build.apply(r, {hp: 10, maxHp: 100}, 'evo_' + k, {text() {}});
+            Build.apply(r, {hp: 10, maxHp: 100, heal() {}}, 'evo_' + k, {text() {}, vfx() {}});
             check(r.build[k] === EVO_LEVEL, 'applied');
           }
           check(!Build.choices(r, rng).some(k => UPG[k].kind === 'evo'), 'repeat');

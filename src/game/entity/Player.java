@@ -145,6 +145,7 @@ public class Player extends Entity {
 			double[] d = moving ? new double[] { ix, iy } : dirVector(facing);
 			dashX = d[0];
 			dashY = d[1];
+			w.run.dashes++;
 			dashTicks = DASH_TICKS;
 			dashCd = (int) Math.round(DASH_COOLDOWN * st.dashCd);
 			invuln = Math.max(invuln, DASH_TICKS + 4);
@@ -193,7 +194,7 @@ public class Player extends Entity {
 		if (w.level.hazardAt(x, y + 4) && dashTicks <= 0) {
 			if (--hazardCd <= 0) {
 				hazardCd = 30;
-				hurt(w, 6, x, y);
+				hurt(w, 6, x, y, "Dung nham");
 			}
 		} else {
 			hazardCd = 0;
@@ -202,7 +203,7 @@ public class Player extends Entity {
 		if (st.regenEvery > 0 && ++regenT >= st.regenEvery) {
 			regenT = 0;
 			if (hp < maxHp)
-				hp++;
+				{ hp++; w.run.healed++; }
 		}
 		updateWeapons(w, st);
 		updateSideArms(w, st);
@@ -270,7 +271,7 @@ public class Player extends Entity {
 				w.vfx("thrust", x, y, range / 60, 0.95f, angle); // nhát đâm dài bằng tầm đánh
 				w.projectiles.add(Projectile.ranged(x, y, angle, damage, range, "Thrust.png", 14, Integer.MAX_VALUE));
 			}
-			Audio.play("blade".equals(k) || "sword".equals(k) ? "slash" : "throw");
+			Audio.play("blade".equals(k) ? "slash" : "sword".equals(k) ? "hit" : "fan".equals(k) ? "magic" : "bounce");
 		}
 	}
 
@@ -293,7 +294,7 @@ public class Player extends Entity {
 					Mob t = ts.get(i % ts.size());
 					w.projectiles.add(Projectile.kunai(x, y, t.x - x, t.y - y, dm, kl >= Upgrades.EVO_LEVEL));
 				}
-				Audio.play("throw");
+				Audio.play("fireball");
 			} else
 				kunaiCd = 10;
 		}
@@ -318,7 +319,7 @@ public class Player extends Entity {
 					continue;
 				for (double[] o : orbs) {
 					if (Math.abs(m.x - o[0]) < m.hw + 10 && Math.abs(m.y - o[1]) < m.hh + 10) {
-						w.hit(m, dm, m.x - x, m.y - y, false);
+						w.hit(m, dm, m.x - x, m.y - y, false, true);
 						w.vfx("fireball_hit", m.x, m.y, 0.8);
 						orbitHit.put(m, tick + 14);
 						break;
@@ -339,12 +340,12 @@ public class Player extends Entity {
 			for (int i = 0; i < w.mobs.size(); i++) {
 				Mob m = w.mobs.get(i);
 				if (m.targetable() && Math.hypot(m.x - x, m.y - y) < auraR + m.hw) {
-					w.hit(m, dm, m.x - x, m.y - y, false);
+					w.hit(m, dm, m.x - x, m.y - y, false, true);
 					hit++;
 				}
 			}
 			if (al >= Upgrades.EVO_LEVEL && hit > 0 && hp < maxHp)
-				hp++; // Thái Dương: hút sinh lực
+				{ hp++; w.run.healed++; } // Thái Dương: hút sinh lực
 			boolean evo = al >= Upgrades.EVO_LEVEL;
 			w.vfx(evo ? "nova" : "ring", x, y + 6, auraR * 2 / (evo ? 118.0 : 110.0), evo ? 0.9f : 0.8f);
 		}
@@ -363,7 +364,7 @@ public class Player extends Entity {
 				for (int i = 0; i < Math.min(cnt, ts.size()); i++) {
 					Mob t = ts.get(i);
 					w.vfx("strike", t.x, t.y + 10, 1.25);
-					w.hit(t, dm, 0, 1, false);
+					w.hit(t, dm, 0, 1, false, true);
 				}
 				thunderShow = 24;
 				w.shake = Math.max(w.shake, 4);
@@ -425,7 +426,7 @@ public class Player extends Entity {
 						double da = Math.atan2(mdy, mdx) - a;
 						da = Math.atan2(Math.sin(da), Math.cos(da));
 						if ((cnt >= 3 || d < 24) ? i == 0 : Math.abs(da) <= Math.PI / 3)
-							w.hit(m, dm, (int) mdx, (int) mdy, false);
+							w.hit(m, dm, (int) mdx, (int) mdy, false, true);
 					}
 				}
 				Audio.play("slash");
@@ -479,9 +480,14 @@ public class Player extends Entity {
 
 	/** Nhận sát thương. Trả về true nếu thật sự bị trúng (không đang bất tử). */
 	public boolean hurt(World w, int dmg, double fromX, double fromY) {
+		return hurt(w, dmg, fromX, fromY, "Quái áp sát");
+	}
+
+	public boolean hurt(World w, int dmg, double fromX, double fromY, String cause) {
 		if (dead || invuln > 0)
 			return false;
 		dmg = Math.max(1, dmg - w.stats.armor);
+		w.run.taken += Math.min(hp, dmg);
 		hp -= dmg;
 		invuln = INVULN_TICKS;
 		double d = Math.hypot(x - fromX, y - fromY);
@@ -513,6 +519,7 @@ public class Player extends Entity {
 				return true;
 			}
 			hp = 0;
+			w.run.cause = cause;
 			dead = true;
 			w.effect(Effect.Kind.EXPLOSION, x, y);
 		}
@@ -526,6 +533,7 @@ public class Player extends Entity {
 	public void heal(World w, int amount, boolean quiet) {
 		int before = hp;
 		hp = Math.min(maxHp, hp + amount);
+		w.run.healed += hp - before;
 		if (hp == before)
 			return;
 		w.text(x, y - 18, "+" + (hp - before), new Color(120, 255, 140));
@@ -580,6 +588,14 @@ public class Player extends Entity {
 				img = Assets.tint(img, 0.8f, 0.9f, 1.4f);
 			else if (slow > 0)
 				img = Assets.tint(img, 0.65f, 0.85f, 1.6f);
+			if (dashTicks > 0) {
+				Composite old = g.getComposite();
+				for (int i = 3; i > 0; i--) {
+					g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45f - i * 0.1f));
+					g.drawImage(img, (int) (dx - dashX * 12 * i), (int) (dy - dashY * 12 * i), null);
+				}
+				g.setComposite(old);
+			}
 			g.drawImage(img, dx, dy, null);
 		}
 		if (thunderShow > 0 && thunderR > 0) { // vòng tầm đánh của Sấm Sét

@@ -215,12 +215,20 @@ public class World {
 
 	/** Đòn của người chơi: có thể chí mạng (x1,8). */
 	public void hit(Mob m, int dmg, double dx, double dy, boolean provoke) {
+		hit(m, dmg, dx, dy, provoke, false);
+	}
+
+	public void hit(Mob m, int dmg, double dx, double dy, boolean provoke, boolean side) {
+		int before = m.hp;
 		boolean crit = false;
 		if (stats.crit > 0 && rnd.nextDouble() < stats.crit) {
 			dmg = (int) Math.round(dmg * 1.8);
 			crit = true;
 		}
 		m.damage(this, dmg, dx, dy, provoke, crit);
+		int actual = Math.max(0, before - Math.max(0, m.hp));
+		if (side) run.sideDamage += actual;
+		else run.mainDamage += actual;
 	}
 
 	private int flowAt(int c, int r) {

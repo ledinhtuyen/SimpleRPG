@@ -162,20 +162,20 @@ const Build = {
     const profile = STARTERS[run.weapon];
     const mend = C('mend') ? C('mend') * 60 : 0, rg = L('regen') ? Math.max(110, 360 - 50 * L('regen')) : 0;
     return {
-      dmg: 1 + 0.06 * L('might') + C('atk') / 100,
+      dmg: (run.skin === 3 ? 0.1 : 0) + 1 + 0.06 * L('might') + C('atk') / 100,
       cd: Math.max(0.45, 1 - profile.haste / 100 - 0.05 * L('tome') - C('time') / 100),
-      speed: 1 + profile.speed / 100 + 0.05 * L('speed') + C('swift') / 100,
+      speed: (run.skin === 4 ? 0.1 : 0) + 1 + profile.speed / 100 + 0.05 * L('speed') + C('swift') / 100,
       maxHp: profile.hp + 12 * L('heart') + C('hp'),
       armor: L('armor') + C('armor') + (L('heart') && L('armor') ? 1 : 0),
       magnet: 80 * (1 + 0.25 * L('magnet')),
       regenEvery: rg && mend ? Math.round(rg * mend / (rg + mend)) : (rg || mend),
       area: 1 + profile.area / 100 + 0.08 * L('area') + C('reach') / 100,
-      crit: profile.crit / 100 + 0.05 * L('crit') + C('crit') / 100 + (L('might') && L('crit') ? 0.05 : 0),
-      xp: 1 + 0.08 * L('growth') + C('wisdom') / 100,
+      crit: (run.skin === 2 ? 0.08 : 0) + profile.crit / 100 + 0.05 * L('crit') + C('crit') / 100 + (L('might') && L('crit') ? 0.05 : 0),
+      xp: (run.skin === 0 ? 0.1 : 0) + 1 + 0.08 * L('growth') + C('wisdom') / 100,
       vamp: 0.05 * L('drain') + C('vamp') / 100,
       revive: C('revive') / 100,
       thorns: C('thorns'),
-      dashCd: 1 - 0.06 * L('agility') - C('dash') / 100 + (L('speed') && L('agility') ? -0.10 : 0),
+      dashCd: (run.skin === 1 ? -0.15 : 0) + 1 - 0.06 * L('agility') - C('dash') / 100 + (L('speed') && L('agility') ? -0.10 : 0),
     };
   },
 
@@ -205,7 +205,7 @@ const Build = {
   applyCore(run, player, k, tier, w) {
     run.cores[k] = tier; run.corePicked++;
     const st = this.stats(run);
-    if (k === 'hp') { player.maxHp = st.maxHp; player.hp = Math.min(player.maxHp, player.hp + CORES.hp.v[tier]); }
+    if (k === 'hp') { player.maxHp = st.maxHp; player.heal(w, CORES.hp.v[tier], true); }
     w.text(player.x, player.y - 34, CORES[k].name + '!', TIERS[tier].main);
     w.shake = 12;
   },
@@ -266,7 +266,8 @@ const Build = {
       const base = UPG[k].base;
       if (run.build[base] !== UPG[base].max || !run.build[EVO[base].passive]) return;
       run.build[base] = EVO_LEVEL;
-      player.hp = Math.min(player.maxHp, player.hp + 30);
+      player.heal(w, 30, true);
+      w.vfx('nova', player.x, player.y, 1.4, 0.85);
       w.text(player.x, player.y - 34, 'TIẾN HOÁ!', 'rgb(255,140,255)');
       w.shake = 14;
       return;
@@ -275,7 +276,7 @@ const Build = {
     run.build[k] = (run.build[k] || 0) + 1;
     if (k === 'heart') {
       player.maxHp = this.stats(run).maxHp;
-      player.hp = Math.min(player.maxHp, player.hp + 12);
+      player.heal(w, 12, true);
     }
   },
 

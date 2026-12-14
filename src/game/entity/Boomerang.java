@@ -62,7 +62,7 @@ public class Boomerang extends Entity {
 			if (until != null && until > tick)
 				continue;
 			hitAt.put(m, tick + 22);
-			w.hit(m, (int) damage, dx, dy, true);
+			w.hit(m, (int) damage, dx, dy, true, true);
 			w.vfx("shuriken_hit", m.x, m.y, 0.9);
 		}
 	}

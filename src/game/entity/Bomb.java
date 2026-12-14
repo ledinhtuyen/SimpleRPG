@@ -31,7 +31,7 @@ public class Bomb extends Entity {
 		for (int index = 0; index < w.mobs.size(); index++) {
 			Mob m = w.mobs.get(index);
 			if (m.targetable() && Math.hypot(m.x - x, m.y - y) < radius + m.hw)
-				w.hit(m, damage, m.x - x, m.y - y, false);
+				w.hit(m, damage, m.x - x, m.y - y, false, true);
 		}
 		w.effect(Effect.Kind.EXPLOSION, x, y);
 		w.vfx("fireball_hit", x, y, radius / 36.0, 0.9f);

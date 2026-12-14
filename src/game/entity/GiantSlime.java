@@ -119,7 +119,7 @@ public class GiantSlime extends Mob {
 		}
 
 		if (p.alive && lift < 4 && overlaps(p))
-			p.hurt(w, contactDamage, x, y);
+			p.hurt(w, contactDamage, x, y, "Slime Khổng Lồ");
 	}
 
 	private void land(World w, Player p) {
@@ -129,7 +129,7 @@ public class GiantSlime extends Mob {
 		w.effect(Effect.Kind.SMOKE, x + 40, y + 10);
 		double d = Math.hypot(p.x - x, p.y - y);
 		if (d < 105)
-			p.hurt(w, 18, x, y);
+			p.hurt(w, 18, x, y, "Slime Khổng Lồ");
 		if (enraged()) {
 			for (int i = 0; i < 12; i++) {
 				double a = i * Math.PI / 6 + 0.2;
@@ -155,6 +155,10 @@ public class GiantSlime extends Mob {
 
 	@Override
 	public void render(Graphics2D g, int offY) {
+		if (state == 1 && !landed) {
+			int left = Math.max(0, AIR_TO - Math.max(AIR_FROM, t + 1));
+			danger(g, x + left * stepX, offY + y + left * stepY, 105, 0, 0);
+		}
 		BufferedImage img;
 		if (state == 0 || state == 2)
 			img = idleF[(t / 10) % idleF.length];

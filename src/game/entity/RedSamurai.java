@@ -96,7 +96,7 @@ public class RedSamurai extends Mob {
 				Audio.play("slash");
 				w.effect(Effect.Kind.CUT, x + facing * 60, y);
 				if (Math.hypot(p.x - (x + facing * 40), p.y - y) < 120)
-					p.hurt(w, 22, x, y);
+					p.hurt(w, 22, x, y, "Tướng Quân Quỷ Đỏ");
 			}
 			if (--timer <= 0) {
 				if (enraged() && !combo) { // chém liên hoàn
@@ -121,7 +121,7 @@ public class RedSamurai extends Mob {
 				w.effect(Effect.Kind.SMOKE, x - 50, y + 10);
 				w.effect(Effect.Kind.SMOKE, x + 50, y + 10);
 				if (Math.hypot(p.x - x, p.y - y) < 135)
-					p.hurt(w, 24, x, y);
+					p.hurt(w, 24, x, y, "Tướng Quân Quỷ Đỏ");
 				double off = w.rnd.nextDouble();
 				for (int i = 0; i < 10; i++) {
 					double a = off + i * Math.PI / 5;
@@ -150,7 +150,7 @@ public class RedSamurai extends Mob {
 			}
 			if (!hitDone && overlaps(p)) {
 				hitDone = true;
-				p.hurt(w, 26, x, y);
+				p.hurt(w, 26, x, y, "Tướng Quân Quỷ Đỏ");
 			}
 			if (--timer <= 0)
 				enter(St.DIZZY, 45);
@@ -181,7 +181,7 @@ public class RedSamurai extends Mob {
 		}
 
 		if (p.alive && st != St.CHARGE && overlaps(p))
-			p.hurt(w, contactDamage, x, y);
+			p.hurt(w, contactDamage, x, y, "Tướng Quân Quỷ Đỏ");
 	}
 
 	private void enter(St s, int ticks) {
@@ -241,6 +241,9 @@ public class RedSamurai extends Mob {
 
 	@Override
 	public void render(Graphics2D g, int offY) {
+		if (st == St.SLASH_WIND) danger(g, x + facing * 40, offY + y, 120, 0, 0);
+		if (st == St.STOMP_WIND) danger(g, x, offY + y, 135, 0, 0);
+		if (st == St.CHARGE_WIND) danger(g, x, offY + y, (int) hw + 7, dirX, dirY);
 		BufferedImage img;
 		int shakeX = 0;
 		switch (st) {

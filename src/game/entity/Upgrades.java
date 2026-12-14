@@ -443,9 +443,9 @@ public final class Upgrades {
 	public static Stats stats(Run run) {
 		Stats s = new Stats();
 		Profile profile = STARTERS.get(run.weapon);
-		s.dmg = 1 + 0.06 * lv(run, "might") + coreV(run, "atk") / 100;
+		s.dmg = (run.skin == 3 ? 0.1 : 0) + 1 + 0.06 * lv(run, "might") + coreV(run, "atk") / 100;
 		s.cd = Math.max(0.45, 1 - profile.haste / 100.0 - 0.05 * lv(run, "tome") - coreV(run, "time") / 100);
-		s.speed = 1 + profile.speed / 100.0 + 0.05 * lv(run, "speed") + coreV(run, "swift") / 100;
+		s.speed = (run.skin == 4 ? 0.1 : 0) + 1 + profile.speed / 100.0 + 0.05 * lv(run, "speed") + coreV(run, "swift") / 100;
 		s.maxHp = profile.hp + 12 * lv(run, "heart") + (int) coreV(run, "hp");
 		s.armor = lv(run, "armor") + (int) coreV(run, "armor");
 		if (lv(run, "heart") > 0 && lv(run, "armor") > 0) s.armor += 1;
@@ -454,13 +454,13 @@ public final class Upgrades {
 		int rg = r > 0 ? Math.max(110, 360 - 50 * r) : 0, mend = coreV(run, "mend") > 0 ? (int) (coreV(run, "mend") * 60) : 0;
 		s.regenEvery = rg > 0 && mend > 0 ? (int) Math.round((double) rg * mend / (rg + mend)) : Math.max(rg, mend);
 		s.area = 1 + profile.area / 100.0 + 0.08 * lv(run, "area") + coreV(run, "reach") / 100;
-		s.crit = profile.crit / 100.0 + 0.05 * lv(run, "crit") + coreV(run, "crit") / 100;
+		s.crit = (run.skin == 2 ? 0.08 : 0) + profile.crit / 100.0 + 0.05 * lv(run, "crit") + coreV(run, "crit") / 100;
 		if (lv(run, "might") > 0 && lv(run, "crit") > 0) s.crit += 0.05;
-		s.xp = 1 + 0.08 * lv(run, "growth") + coreV(run, "wisdom") / 100;
+		s.xp = (run.skin == 0 ? 0.1 : 0) + 1 + 0.08 * lv(run, "growth") + coreV(run, "wisdom") / 100;
 		s.vamp = 0.05 * lv(run, "drain") + coreV(run, "vamp") / 100;
 		s.revive = coreV(run, "revive") / 100;
 		s.thorns = (int) coreV(run, "thorns");
-		s.dashCd = 1 - 0.06 * lv(run, "agility") - coreV(run, "dash") / 100;
+		s.dashCd = (run.skin == 1 ? -0.15 : 0) + 1 - 0.06 * lv(run, "agility") - coreV(run, "dash") / 100;
 		if (lv(run, "speed") > 0 && lv(run, "agility") > 0) s.dashCd -= 0.10;
 		return s;
 	}
@@ -525,7 +525,7 @@ public final class Upgrades {
 		run.corePicked++;
 		if (k.equals("hp")) {
 			player.maxHp = stats(run).maxHp;
-			player.hp = Math.min(player.maxHp, player.hp + (int) CORES.get("hp").v[tier]);
+			player.heal(w, (int) CORES.get("hp").v[tier], true);
 		}
 		w.text(player.x, player.y - 34, CORES.get(k).name + "!", TIER_MAIN[tier]);
 		w.shake = 12;
@@ -620,7 +620,8 @@ public final class Upgrades {
 			String base = k.substring(4);
 			if (lv(run, base) != ALL.get(base).max || lv(run, EVOS.get(base).passive) == 0) return;
 			run.build.put(base, EVO_LEVEL);
-			player.hp = Math.min(player.maxHp, player.hp + 30);
+			player.heal(w, 30, true);
+			w.vfx("nova", player.x, player.y, 1.4, 0.85f);
 			w.text(player.x, player.y - 34, "TIẾN HOÁ!", new Color(255, 140, 255));
 			w.shake = 14;
 			return;
@@ -629,7 +630,7 @@ public final class Upgrades {
 		run.build.put(k, lv(run, k) + 1);
 		if (k.equals("heart")) {
 			player.maxHp = stats(run).maxHp;
-			player.hp = Math.min(player.maxHp, player.hp + 12);
+			player.heal(w, 12, true);
 		}
 	}
 

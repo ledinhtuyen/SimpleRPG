@@ -42,6 +42,37 @@ public class Enemy extends Mob {
 	/** Quái con tách từ slime / hệ số máu theo ải / hệ số tốc độ / tỉ lệ vẽ. */
 	private boolean mini;
 	public double hpScale = 1;
+	private int elite;
+	private static final String[] TITLES = {"", "Cuồng Nộ", "Băng Giá", "Hộ Vệ", "Hư Không", "Sinh Trưởng"};
+	private static final int[] COLORS = {0xff8179, 0xff5252, 0x66cfff, 0xffca4d, 0xd18aff, 0x54f499};
+
+	public void promote(int kind) {
+		elite = kind;
+		hp = maxHp = (int) Math.round(maxHp * 2.2);
+		scoreValue *= 3;
+	}
+
+	private void eliteTick(World w, Player p) {
+		if (elite == 1 && hp < maxHp / 2.0) haste = 3;
+		if (elite == 2 && Math.hypot(p.x - x, p.y - y) < 80) p.slow = 20;
+		if (elite == 3 && tick % 300 == 0) {
+			for (Mob m : w.mobs)
+				if (m instanceof Enemy && m.targetable() && Math.hypot(m.x - x, m.y - y) < 130)
+					((Enemy) m).shield = Math.max(((Enemy) m).shield, 90);
+			w.vfx("ring", x, y, 2, 0.7f);
+		}
+		if (elite == 4 && tick % 300 == 299 && castPhase < 0) {
+			double angle = w.rnd.nextDouble() * Math.PI * 2;
+			double nx = p.x + 130 * Math.cos(angle), ny = p.y + 130 * Math.sin(angle);
+			if (!blockedAt(w, nx, ny) && w.flowDist(nx, ny) >= 0) {
+				w.effect(Effect.Kind.SMOKE, x, y);
+				x = nx; y = ny;
+				w.effect(Effect.Kind.SMOKE, x, y);
+			}
+		}
+		if (elite == 5 && tick % 120 == 119) hp = Math.min(maxHp, hp + (int) Math.ceil(maxHp * 0.04));
+	}
+
 	private double speedMul = 1, scale = 1;
 	private int shield, haste, burst, burstT;
 	private double cdMul = 1;
@@ -62,7 +93,7 @@ public class Enemy extends Mob {
 	public void applyStage(int stage) {
 		hpScale = 0.7 + 0.35 * stage;
 		maxHp = hp = Math.max(8, (int) Math.round(type.hp * hpScale));
-		contactDamage = (int) Math.round(type.contactDamage * (1 + 0.12 * stage));
+		contactDamage = (int) Math.round(type.contactDamage * (stage < 2 ? 0.85 + 0.15 * stage : 1 + 0.12 * stage));
 		cdMul = stage < 2 ? 1.3 : stage >= 4 ? 0.8 : 1;
 		if (stage < 2) {
 			if (skill == EnemyType.Skill.DETONATE || skill == EnemyType.Skill.BLINK)
@@ -108,6 +139,7 @@ public class Enemy extends Mob {
 			spawnTimer--;
 			return;
 		}
+		if (elite > 0) eliteTick(w, w.player);
 		tick++;
 		double spd = spd();
 		if (flash > 0)
@@ -398,7 +430,7 @@ public class Enemy extends Mob {
 				w.effect(Effect.Kind.SMOKE, x + Math.cos(a) * r * 0.7, y + Math.sin(a) * r * 0.7);
 			}
 			if (Math.hypot(p.x - x, p.y - y) < r + p.hw)
-				p.hurt(w, (int) Math.round(contactDamage * 1.3), x, y);
+				p.hurt(w, (int) Math.round(contactDamage * 1.3), x, y, "Kỹ năng quái");
 			if (enraged())
 				for (int i = 0; i < 6; i++) {
 					double a = i * Math.PI / 3 + 0.5;
@@ -436,7 +468,7 @@ public class Enemy extends Mob {
 			w.effect(Effect.Kind.EXPLOSION, x, y);
 			w.vfx("fireball_hit", x, y, 1.9, 0.9f);
 			if (Math.hypot(p.x - x, p.y - y) < 74 + p.hw)
-				p.hurt(w, (int) Math.round(contactDamage * 1.7), x, y);
+				p.hurt(w, (int) Math.round(contactDamage * 1.7), x, y, "Kỹ năng quái");
 			die(w);
 			break;
 		}
@@ -546,6 +578,10 @@ public class Enemy extends Mob {
 	@Override
 	protected void die(World w) {
 		super.die(w);
+		if (elite > 0) {
+			w.run.elites++;
+			w.pickups.add(new Pickup(Pickup.Kind.CHEST, x, y));
+		}
 		// slime vỡ ra thành 2 con nhỏ, nhanh
 		if (!mini && (type == EnemyType.SLIME || type == EnemyType.SLIME_B) && w.liveMobs() < 170) {
 			for (int i = -1; i <= 1; i += 2) {
@@ -572,6 +608,24 @@ public class Enemy extends Mob {
 	public void render(Graphics2D g, int offY) {
 		if (spawnTimer > 0)
 			return;
+		if (elite > 0 || hp < maxHp) {
+			int cx = (int) x, cy = (int) y + offY, width = elite > 0 ? 64 : 30;
+			Color color = new Color(COLORS[elite]);
+			if (elite > 0) {
+				if (elite == 2) {
+					g.setColor(new Color(73, 191, 255, 50));
+					g.fillOval(cx - 80, cy - 80, 160, 160);
+				}
+				g.setColor(color);
+				g.drawOval(cx - 22, cy - 22, 44, 44);
+				g.setFont(Assets.ui(java.awt.Font.BOLD, 13));
+				g.drawString(TITLES[elite], cx - g.getFontMetrics().stringWidth(TITLES[elite]) / 2, cy - 36);
+			}
+			g.setColor(Color.BLACK);
+			g.fillRect(cx - width / 2 - 1, cy - 31, width + 2, 6);
+			g.setColor(color);
+			g.fillRect(cx - width / 2, cy - 30, width * hp / maxHp, 4);
+		}
 		int drawX = (int) x - 16, drawY = offY + (int) y - 20 - (int) bounce;
 		if (!flying) {
 			g.setColor(new Color(0, 0, 0, 80));
