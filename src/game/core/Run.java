@@ -22,6 +22,7 @@ public class Run {
 	public int level = 1;
 	/** Số lần lên cấp chưa chọn kỹ năng; số lần chọn lõi đang chờ; số lõi đã chọn. */
 	public int pending = 0, pendingCore = 0, corePicked = 0;
+	public int shield, shieldTicks, guardCd;
 	public boolean reviveUsed = false;
 	/** Cổng ra của ải vừa tạo (-1: chưa có): ải sau đặt cổng vào ở tường đối diện. */
 	public int exitSide = -1, exitA = 0;

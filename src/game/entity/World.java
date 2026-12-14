@@ -22,6 +22,7 @@ public class World {
 	public final Run run;
 	public final Random rnd = new Random();
 	public Player player;
+	boolean burstActive;
 
 	public final List<Mob> mobs = new ArrayList<Mob>();
 	public final List<Projectile> projectiles = new ArrayList<Projectile>();

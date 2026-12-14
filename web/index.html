@@ -44,6 +44,19 @@
 <script src="js/upgrades.js"></script>
 <script src="js/entities.js"></script>
 <script src="js/screens.js"></script>
-<script>Game.start();</script>
+<script>
+  Game.coreDemo = new URLSearchParams(location.search).get("demo") === "cores";
+  Game.start().then(async () => {
+    if (!Game.coreDemo || !Game.screen.ready) return;
+    const css = document.createElement("link");
+    css.rel = "stylesheet"; css.href = "demo.css"; document.head.append(css);
+    const retry = document.createElement("button");
+    retry.id = "retry-core"; retry.textContent = "Thử lõi khác (T)";
+    retry.onclick = () => location.reload(); document.body.append(retry);
+    window.addEventListener("keydown", e => { if (e.code === "KeyT") retry.click(); });
+    const demo = await import("./js/core-demo.js");
+    demo.showCoreDemo();
+  });
+</script>
 </body>
 </html>

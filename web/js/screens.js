@@ -247,7 +247,7 @@ class EndScreen {
   onEnter() {
     Game.input.uiRects = [MUTE_RECT_TOP, this.btnAgain, this.btnMenu]; Game.input.joysticks = false;
     this.backdrop = LevelGenerator.generate(Stages.get(this.win ? Stages.COUNT - 1 : Math.min(this.run.stage, Stages.COUNT - 1)).theme, 99, false).image;
-    if (this.run.score > Game.bestScore) {
+    if (!Game.coreDemo && this.run.score > Game.bestScore) {
       Game.bestScore = this.run.score; HighScore.save(this.run.score); this.newBest = true;
     }
     Audio_.playMusic(this.win ? 'victory' : 'gameover');
@@ -676,6 +676,10 @@ class PlayScreen {
     g.drawImage(this.heart, 96, 12);
     Ui.bar(g, 130, 14, 280, 20, p.hp / p.maxHp, 'rgb(215,55,55)', 'rgb(70,20,25)');
     Ui.shadowText(g, Math.ceil(p.hp) + '/' + p.maxHp, 140, 31, Ui.pixel(18), '#fff');
+    if (run.shield > 0) {
+      Ui.bar(g, 130, 35, 280, 9, run.shield / this.world.stats.guard, '#71faff', '#123553');
+      Ui.shadowText(g, 'Khiên +' + run.shield, 420, 36, Ui.font(true, 14), '#71faff');
+    }
     Ui.bar(g, 130, 46, 280, 10, p.dashCooldownFraction(), 'rgb(80,170,255)', 'rgb(20,40,70)');
     Ui.shadowText(g, 'Lướt', 420, 56, Ui.font(false, 14), 'rgb(170,210,255)');
     if (p.tripleTicks > 0) {
@@ -744,6 +748,7 @@ class Run {
     this.exitSide = -1; this.exitA = 0; this.seed = Math.floor(Math.random() * 1e6);
     this.build = { [weapon]: 1 }; this.xp = 0; this.level = 1; this.pending = 0;
     this.cores = {}; this.corePicked = 0; this.pendingCore = 0; this.reviveUsed = false;
+    this.shield = this.shieldTicks = this.guardCd = 0;
   }
 }
 

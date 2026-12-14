@@ -575,6 +575,10 @@ public class PlayScreen extends Screen {
 		Ui.bar(g, 130, 14, 280, 20, p.hp / (double) p.maxHp, new Color(215, 55, 55), new Color(70, 20, 25));
 		Ui.shadowText(g, p.hp + "/" + p.maxHp, 140, 31, Assets.pixel(18), Color.WHITE);
 
+		if (run.shield > 0) {
+			Ui.bar(g, 130, 35, 280, 9, (double) run.shield / world.stats.guard, Color.CYAN, new Color(18, 53, 83));
+			Ui.shadowText(g, "Khiên +" + run.shield, 420, 36, Assets.ui(Font.BOLD, 14), Color.CYAN);
+		}
 		Ui.bar(g, 130, 46, 280, 10, p.dashCooldownFraction(), new Color(80, 170, 255), new Color(20, 40, 70));
 		Ui.shadowText(g, "Lướt (Space)", 420, 56, Assets.ui(Font.PLAIN, 14), new Color(170, 210, 255));
 		if (p.tripleTicks > 0) {

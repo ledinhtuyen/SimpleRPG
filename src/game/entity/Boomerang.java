@@ -54,7 +54,8 @@ public class Boomerang extends Entity {
 			alive = false;
 			return;
 		}
-		for (Mob m : w.mobs) {
+		for (int index = 0; index < w.mobs.size(); index++) {
+			Mob m = w.mobs.get(index);
 			if (!m.targetable() || !overlaps(m))
 				continue;
 			Integer until = hitAt.get(m);

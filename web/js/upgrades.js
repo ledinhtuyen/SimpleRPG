@@ -133,17 +133,17 @@ const TIERS = [
 const CORES = {
   hp:     { name: 'Thân Thép', icon: 'items/up/Heart.png', v: [20, 32, 48], d: v => '+' + v + ' máu tối đa.' },
   atk:    { name: 'Lưỡi Sắc', icon: 'items/up/Meat.png', v: [8, 14, 22], d: v => '+' + v + '% sát thương của vũ khí.' },
-  swift:  { name: 'Thần Tốc', icon: 'items/up/BootsWinged.png', v: [8, 13, 20], d: v => '+' + v + '% tốc độ chạy.' },
+  rage: { name: 'Cuồng Chiến', icon: 'items/up/BladeIcon.png', v: [20, 35, 50], d: v => 'Máu càng thấp, tốc đánh càng tăng (tối đa ' + v + '%).' },
   time:   { name: 'Dòng Thời Gian', icon: 'items/up/Hourglass.png', v: [7, 12, 18], d: v => 'Vũ khí hồi chiêu nhanh hơn ' + v + '%.' },
   armor:  { name: 'Da Đá', icon: 'items/up/ArmorNinja.png', v: [1, 2, 3], d: v => 'Giảm ' + v + ' sát thương mỗi đòn nhận vào.' },
   crit:   { name: 'Mắt Sát Thủ', icon: 'items/up/Kunai.png', v: [10, 17.5, 27.5], d: v => '+' + String(v).replace('.', ',') + '% chí mạng (sát thương x1,8).' },
   vamp:   { name: 'Khát Máu', icon: 'items/LifePot.png', v: [15, 25, 40], d: v => 'Hạ gục quái có ' + v + '% hồi 2 máu.' },
   revive: { name: 'Thiên Thần Hộ Mệnh', icon: 'items/Heart.png', v: [18, 28, 42], d: v => 'Hồi sinh 1 lần khi chết, với ' + v + '% máu.' },
-  wisdom: { name: 'Trí Tuệ', icon: 'items/up/MoneyBag.png', v: [12, 21, 32], d: v => '+' + v + '% kinh nghiệm nhận được.' },
+  burst: { name: 'Bùng Nổ', icon: 'items/GemRed.png', v: [15, 25, 40], d: v => 'Hạ quái có ' + v + '% nổ, gây 20 sát thương trong 90 px.' },
   thorns: { name: 'Gai Phản Đòn', icon: 'items/up/BookFire.png', v: [12, 22, 36], d: v => 'Khi bị đánh, gây ' + v + ' sát thương lên quái quanh bạn.' },
-  dash:   { name: 'Bước Chớp', icon: 'items/up/ScrollThunder.png', v: [15, 25, 35], d: v => 'Hồi chiêu lướt nhanh hơn ' + v + '%.' },
+  volt: { name: 'Lướt Sét', icon: 'items/up/ScrollThunder.png', v: [15, 25, 40], d: v => 'Lướt gây ' + v + ' sát thương mỗi mục tiêu một lần.' },
   reach:  { name: 'Tầm Xa', icon: 'items/up/Sun.png', v: [8, 13, 20], d: v => '+' + v + '% tầm / vùng đánh của vũ khí.' },
-  mend:   { name: 'Sinh Lực', icon: 'items/up/Medipack.png', v: [5, 3, 2], d: v => 'Hồi 1 máu mỗi ' + String(v).replace('.', ',') + ' giây.' },
+  guard: { name: 'Bất Khuất', icon: 'items/up/PendantBlue.png', v: [20, 35, 50], d: v => 'Dưới 35% máu nhận ' + v + ' khiên trong 5 giây, hồi 30 giây.' },
 };
 /** Xác suất [Bạc, Vàng, Kim cương] theo lần chọn lõi thứ n (0..3): càng về sau càng dễ ra phẩm cấp cao. */
 const CORE_ODDS = [[0.62, 0.33, 0.05], [0.42, 0.45, 0.13], [0.25, 0.5, 0.25], [0.15, 0.45, 0.4]];
@@ -159,22 +159,23 @@ const Build = {
   stats(run) {
     const L = k => run.build[k] || 0, C = k => this.coreV(run, k);
     const profile = STARTERS[run.weapon];
-    const mend = C('mend') ? C('mend') * 60 : 0, rg = L('regen') ? Math.max(110, 360 - 50 * L('regen')) : 0;
+    const rg = L('regen') ? Math.max(110, 360 - 50 * L('regen')) : 0;
     return {
       dmg: 1 + 0.06 * L('might') + C('atk') / 100,
       cd: Math.max(0.45, 1 - profile.haste / 100 - 0.05 * L('tome') - C('time') / 100),
-      speed: 1 + profile.speed / 100 + 0.05 * L('speed') + C('swift') / 100,
+      speed: 1 + profile.speed / 100 + 0.05 * L('speed'),
       maxHp: profile.hp + 12 * L('heart') + C('hp'),
       armor: L('armor') + C('armor'),
       magnet: 80 * (1 + 0.25 * L('magnet')),
-      regenEvery: rg && mend ? Math.round(rg * mend / (rg + mend)) : (rg || mend),
+      regenEvery: rg,
+      rage: C('rage'), burst: C('burst'), volt: C('volt'), guard: C('guard'),
       area: 1 + profile.area / 100 + 0.08 * L('area') + C('reach') / 100,
       crit: profile.crit / 100 + 0.05 * L('crit') + C('crit') / 100,
-      xp: 1 + 0.08 * L('growth') + C('wisdom') / 100,
+      xp: 1 + 0.08 * L('growth'),
       vamp: 0.05 * L('drain') + C('vamp') / 100,
       revive: C('revive') / 100,
       thorns: C('thorns'),
-      dashCd: 1 - 0.06 * L('agility') - C('dash') / 100,
+      dashCd: 1 - 0.06 * L('agility'),
     };
   },
 

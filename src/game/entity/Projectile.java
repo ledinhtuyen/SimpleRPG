@@ -106,7 +106,8 @@ public class Projectile extends Entity {
 			return;
 		}
 		if (fromPlayer) {
-			for (Mob m : w.mobs) {
+			for (int index = 0; index < w.mobs.size(); index++) {
+				Mob m = w.mobs.get(index);
 				if (m.targetable() && overlaps(m) && !(hitSet != null && hitSet.contains(m))) {
 					w.hit(m, damage, vx, vy, true);
 					if (hitFx != null)

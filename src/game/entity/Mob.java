@@ -61,6 +61,17 @@ public abstract class Mob extends Entity {
 		w.text(x, y - 24, "+" + scoreValue, new Color(255, 230, 120));
 		Audio.play("explode");
 		w.shake = isBoss() ? 30 : 6;
+		if (!w.burstActive && w.stats.burst > 0 && w.rnd.nextDouble() * 100 < w.stats.burst) {
+			w.burstActive = true;
+			w.vfx("nova", x, y, 1.45, 0.85f);
+			for (int index = 0; index < w.mobs.size(); index++) {
+				Mob m = w.mobs.get(index);
+				double dx = m.x - x, dy = m.y - y;
+				if (m.targetable() && Math.hypot(dx, dy) <= 90)
+					m.damage(w, 20, dx, dy, false);
+			}
+			w.burstActive = false;
+		}
 		if (w.stats.vamp > 0 && w.player.alive && w.rnd.nextDouble() < w.stats.vamp)
 			w.player.heal(w, 2, true);
 	}
