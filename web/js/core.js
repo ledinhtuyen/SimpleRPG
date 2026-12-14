@@ -261,6 +261,7 @@ class Input {
     this.touchMode = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
     this.joysticks = false; // PlayScreen bật khi cần cần điều khiển cảm ứng
     this.uiRects = [];      // vùng nút giao diện (không kích hoạt bắn/joystick)
+    this.jutsuRect = { x: W - 170, y: H - 318, r: 52 };
     this.dashRect = { x: W - 170, y: H - 170, r: 62 };
     this.move = null; this.aim = null; this.dashId = null;
     this.dashPending = false; this.dashTap = false;
@@ -295,6 +296,8 @@ class Input {
         return;
       }
       if (!touch) { if (e.button === 0) { this.mouseDown = true; this.clickPending = true; } return; }
+      const q = this.jutsuRect;
+      if (Math.hypot(p.x - q.x, p.y - q.y) < q.r + 10) { this.pending.add('KeyQ'); return; }
       const d = this.dashRect;
       if (Math.hypot(p.x - d.x, p.y - d.y) < d.r + 14 && this.dashId === null) {
         this.dashId = e.pointerId; this.dashPending = true; return;

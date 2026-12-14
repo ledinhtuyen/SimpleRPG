@@ -19,6 +19,8 @@ const { chromium } = require('playwright');
           const r = new Run(0, main);
           const needs = new Set([EVO[main].passive, EVO[side].passive]);
           r.build[side] = 1;
+          const sorted = Build.choices(r, rng);
+          check(sorted[0] === main && sorted[1] === side, 'order');
           for (const k in UPG) {
             if (Build.count(r, 'passive') === MAX_PASSIVES - needs.size) break;
             if (UPG[k].kind === 'passive' && !needs.has(k)) r.build[k] = 1;
@@ -51,6 +53,7 @@ const { chromium } = require('playwright');
       };
       for (let i = 0; i < 3; i++) {
         const old = s.choices;
+        check(old.map(k => ROLE[k]).join() === 'Hộ thân,Truy kích,Dọn đàn', 'roles');
         reroll();
         check(s.choices.every(k => !old.includes(k)) && r.pending === 1, 'reroll');
       }

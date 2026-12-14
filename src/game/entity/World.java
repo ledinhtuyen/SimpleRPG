@@ -345,8 +345,14 @@ public class World {
 		updateFlow();
 		if (guide)
 			updateGuide();
-		for (int i = 0; i < mobs.size(); i++)
-			mobs.get(i).update(this);
+		for (int i = 0; i < mobs.size(); i++) {
+			Mob m = mobs.get(i);
+			if (m.freeze > 0) m.freeze--;
+			else m.update(this);
+			if (m.root > 0) m.root--;
+			if (m.alive && (m.freeze + m.root) > 0 && (m.freeze + m.root) % 40 == 0)
+				vfx(m.freeze > 0 ? "ice_hit" : "sanctuary", m.x, m.y, 0.65, 0.55f);
+		}
 		for (int i = 0; i < projectiles.size(); i++)
 			projectiles.get(i).update(this);
 		for (int i = 0; i < pickups.size(); i++)

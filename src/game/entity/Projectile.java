@@ -15,12 +15,13 @@ import game.gfx.Assets;
 public class Projectile extends Entity {
 	public final boolean fromPlayer;
 	public final int damage;
-	private final double vx, vy;
+	private double vx, vy;
+	private Mob target;
 	private int life;
 	private final Anim anim;
 	private final boolean spin;
 	private int tick;
-	private final double angle;
+	private double angle;
 	/** Số quái còn xuyên qua được. */
 	public int pierce;
 	/** Đạn quái làm chậm người chơi chừng này tick khi trúng. */
@@ -61,9 +62,11 @@ public class Projectile extends Entity {
 		return p;
 	}
 
-	public static Projectile kunai(double x, double y, double dx, double dy, int damage, boolean evo) {
-		Projectile p = new Projectile(true, x, y, dx, dy, evo ? 9.5 : 8.5, damage, "Kunai.png", 14, 5, 1, false, 80);
+	public static Projectile kunai(double x, double y, Mob target, int damage, boolean evo) {
+		Projectile p = new Projectile(true, x, y, target.x - x, target.y - y, evo ? 9.5 : 8.5, damage, "Kunai.png", 14, 5, 1, false, 80);
+		p.target = target;
 		if (evo) {
+			p.pierce = 1;
 			p.vfx = "ice_shard";
 			p.vscale = 0.8;
 			p.hitFx = "ice_hit";
@@ -97,6 +100,12 @@ public class Projectile extends Entity {
 	public void update(World w) {
 		tick++;
 		anim.update();
+		if (target != null && target.targetable()) {
+			double speed = Math.hypot(vx, vy);
+			angle = Math.atan2(target.y - y, target.x - x);
+			vx = Math.cos(angle) * speed;
+			vy = Math.sin(angle) * speed;
+		}
 		x += vx;
 		y += vy;
 		if (--life <= 0 || w.level.solidAt(x, y)) {
@@ -117,6 +126,19 @@ public class Projectile extends Entity {
 						if (hitSet == null)
 							hitSet = new HashSet<Mob>();
 						hitSet.add(m);
+						if (target != null) {
+							target = null;
+							double near = 160;
+							for (Mob next : w.mobs) {
+								double d = Math.hypot(next.x - x, next.y - y);
+								if (next.targetable() && !hitSet.contains(next) && d <= near) {
+									target = next;
+									near = d;
+								}
+							}
+							if (target == null) alive = false;
+							return;
+						}
 					} else {
 						alive = false;
 						return;

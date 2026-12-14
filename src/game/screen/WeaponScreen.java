@@ -99,10 +99,12 @@ public class WeaponScreen extends Screen {
 			BufferedImage ic = Upgrades.icon(k, 56);
 			g.drawImage(ic, cx - ic.getWidth() / 2, c.y + 16, null);
 			Ui.centered(g, u.name, cx, c.y + 98, Assets.ui(Font.BOLD, 22), Color.WHITE);
-			Ui.centered(g, u.aim ? "Ngắm thủ công" : "Tự động", cx, c.y + 120, Assets.ui(Font.BOLD, 14),
+			Ui.centered(g, Upgrades.role(k) + (u.aim ? "" : "  ·  Tự động"), cx, c.y + 120, Assets.ui(Font.BOLD, 14),
 					u.aim ? new Color(255, 200, 120) : new Color(120, 255, 160));
 			Ui.centered(g, u.desc[0], cx, c.y + 150, Assets.ui(Font.PLAIN, 16), new Color(222, 222, 238));
-			Ui.centered(g, Upgrades.STARTERS.get(k).summary(), cx, c.y + 186, Assets.ui(Font.BOLD, 18), new Color(150, 230, 255));
+			Ui.centered(g, Upgrades.ALL.get(Upgrades.EVOS.get(k).passive).name + " → " + Upgrades.EVOS.get(k).name,
+					cx, c.y + 199, Assets.ui(Font.BOLD, 15), new Color(255, 190, 255));
+			Ui.centered(g, Upgrades.STARTERS.get(k).summary(), cx, c.y + 176, Assets.ui(Font.BOLD, 18), new Color(150, 230, 255));
 			Ui.centered(g, String.valueOf(i + 1), cx, c.y + c.height - 10, Assets.pixel(14), new Color(150, 150, 170));
 		}
 		g.setColor(new Color(18, 16, 28, 225));

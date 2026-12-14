@@ -67,6 +67,7 @@ for (const wk of weapons) for (let sd=+(process.env.SEED0||0); sd<+(process.env.
         if(stuck>8){ const t=dx; dx=-dy; dy=t; if(stuck>30) stuck=0; }
         if(dx>0.15) inp.down.add('KeyD'); if(dx<-0.15) inp.down.add('KeyA');
         if(dy>0.15) inp.down.add('KeyS'); if(dy<-0.15) inp.down.add('KeyW');
+        if (run.energy === JUTSU_FULL && st.nd <= 280) inp.pending.add("KeyQ");
         if(st.nd<45 && dashCool<=0){ inp.pending.add('Space'); dashCool=60; } if(dashCool>0) dashCool--;
         // ngắm phi tiêu
         if(st.near){ inp.mouseDown=true; inp.mouseX=st.near.x-w.camX; inp.mouseY=st.near.y-w.camY+HUD_H; } else inp.mouseDown=false;

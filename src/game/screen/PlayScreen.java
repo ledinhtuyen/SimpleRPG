@@ -19,6 +19,7 @@ import game.entity.Enemy;
 import game.entity.EnemyType;
 import game.entity.GiantSlime;
 import game.entity.Mob;
+import game.entity.Jutsu;
 import game.entity.Player;
 import game.entity.RedSamurai;
 import game.entity.Upgrades;
@@ -141,7 +142,7 @@ public class PlayScreen extends Screen {
 			if (in.pausePressed() || in.confirmPressed()) {
 				paused = false;
 				Audio.play("accept");
-			} else if (in.wasPressed(KeyEvent.VK_Q)) {
+			} else if (in.wasPressed(KeyEvent.VK_BACK_SPACE)) {
 				Game.get().setScreen(new MenuScreen());
 			}
 			return;
@@ -159,6 +160,8 @@ public class PlayScreen extends Screen {
 			bannerTicks--;
 		stageTicks++;
 		run.times[run.stage]++;
+		if (state == State.FIGHT)
+			world.player.jutsu.update(world, in.wasPressed(KeyEvent.VK_Q));
 		world.update();
 
 		Player p = world.player;
@@ -331,6 +334,11 @@ public class PlayScreen extends Screen {
 					Assets.ui(Font.BOLD, 46), new Color(125, 243, 255));
 		else
 			Ui.centered(g, Upgrades.extraLevel(run) ? "CHỌN VŨ KHÍ PHỤ" : "LÊN CẤP!  Cấp " + (run.level - run.pending + 1), Config.W / 2, 110, Assets.ui(Font.BOLD, 46), Ui.GOLD);
+		if (!coreMode) {
+			String hint = Upgrades.extraLevel(run) ? "Chọn một vai trò · Đổi thẻ để xem ba món còn lại"
+					: "Chính  " + Upgrades.ALL.get(run.weapon).name + "   ·   Nội tại  " + Upgrades.count(run, Upgrades.Kind.PASSIVE) + "/5";
+			Ui.centered(g, hint, Config.W / 2, 136, Assets.ui(Font.BOLD, 16), new Color(0x8df2ce));
+		}
 		int CH = coreMode ? CARD_H_CORE : CARD_H_SKILL;
 		for (int i = 0; i < choices.size(); i++) {
 			String k = choices.get(i);
@@ -356,7 +364,7 @@ public class PlayScreen extends Screen {
 			BufferedImage ic = Upgrades.icon(k, 72);
 			g.drawImage(ic, cx - ic.getWidth() / 2, CARD_Y + 20, null);
 			Ui.centered(g, u.name, cx, CARD_Y + 128, Assets.ui(Font.BOLD, 25), evo ? new Color(255, 200, 255) : Color.WHITE);
-			String tag = evo ? "★ TIẾN HOÁ ★" : u.kind == Upgrades.Kind.WEAPON ? "Vũ khí chính" : u.kind == Upgrades.Kind.EFFECT ? "Vũ khí phụ" : u.kind == Upgrades.Kind.PASSIVE ? "Chỉ số" : "Phần thưởng";
+			String tag = evo ? "★ TIẾN HOÁ ★" : u.kind == Upgrades.Kind.WEAPON ? "Vũ khí chính" : u.kind == Upgrades.Kind.EFFECT ? "Phụ · " + Upgrades.role(k) : u.kind == Upgrades.Kind.PASSIVE ? "Nội tại" : "Phần thưởng";
 			String lvl = u.kind == Upgrades.Kind.EXTRA || evo ? "" : lv == 0 ? "" : "Cấp " + lv + " → " + (lv + 1);
 			boolean isNew = lv == 0 && u.kind != Upgrades.Kind.EXTRA && !evo;
 			Ui.centered(g, tag + (lvl.isEmpty() ? "" : "  ·  " + lvl), cx, CARD_Y + 156, Assets.ui(Font.BOLD, 17),
@@ -548,6 +556,7 @@ public class PlayScreen extends Screen {
 	}
 
 	private void waveCleared() {
+		world.player.jutsu.stop();
 		if (wave + 1 < def.waves.length) {
 			state = State.BREAK;
 			stateTicks = 0;
@@ -601,7 +610,7 @@ public class PlayScreen extends Screen {
 			Ui.centered(g, "TẠM DỪNG", Config.W / 2, 312, Assets.ui(Font.BOLD, 40), Ui.GOLD);
 			Ui.centered(g, "P / Esc / Enter - Tiếp tục", Config.W / 2, 360, Assets.ui(Font.PLAIN, 20), Color.WHITE);
 			Ui.centered(g, "H - Sổ tay nâng cấp", Config.W / 2, 395, Assets.ui(Font.PLAIN, 20), Color.WHITE);
-			Ui.centered(g, "Q - Về menu chính", Config.W / 2, 430, Assets.ui(Font.PLAIN, 20), Color.WHITE);
+			Ui.centered(g, "Backspace - Về menu chính", Config.W / 2, 430, Assets.ui(Font.PLAIN, 20), Color.WHITE);
 		}
 		if (codex != null)
 			codex.render(g);
@@ -624,6 +633,9 @@ public class PlayScreen extends Screen {
 			Ui.shadowText(g, "Khiên +" + run.shield, 420, 36, Assets.ui(Font.BOLD, 14), Color.CYAN);
 		}
 		Ui.bar(g, 130, 46, 280, 10, p.dashCooldownFraction(), new Color(80, 170, 255), new Color(20, 40, 70));
+		Ui.bar(g, 18, 92, 180, 8, (double) run.energy / Jutsu.FULL, new Color(0x61ffdc), new Color(0x183544));
+		Ui.shadowText(g, "Q  " + Jutsu.NAMES[run.skin] + (run.energy == Jutsu.FULL ? "  ✓" : "  " + run.energy * 100 / Jutsu.FULL + "%"),
+				18, 119, Assets.ui(Font.BOLD, 16), run.energy == Jutsu.FULL ? new Color(0x61ffdc) : Color.WHITE);
 		Ui.shadowText(g, "Lướt (Space)", 420, 56, Assets.ui(Font.PLAIN, 14), new Color(170, 210, 255));
 		if (p.tripleTicks > 0) {
 			Ui.bar(g, 130, 62, 280, 8, p.tripleTicks / 600.0, new Color(255, 215, 70), new Color(70, 55, 10));
@@ -657,7 +669,7 @@ public class PlayScreen extends Screen {
 				px += 32;
 		}
 
-		int cxp = 872; // lõi đã chọn (viền theo phẩm cấp)
+		int cxp = 900; // lõi đã chọn (viền theo phẩm cấp)
 		for (java.util.Map.Entry<String, Integer> e : run.cores.entrySet()) {
 			BufferedImage ic = Upgrades.coreIcon(e.getKey(), 20);
 			g.setColor(Upgrades.TIER_MAIN[e.getValue()]);

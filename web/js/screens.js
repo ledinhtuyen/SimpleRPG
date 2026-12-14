@@ -112,6 +112,12 @@ class MenuScreen {
       const on = i === this.sel;
       Ui.centered(g, (on ? '▶ ' : '') + this.items[i], cx, this.itemY(i), Ui.font(true, on ? 34 : 30), on ? GOLD : 'rgb(220,220,230)');
     }
+    Ui.panel(g, 74, 227, 316, 288);
+    Ui.centered(g, 'NHẪN THUẬT', 232, 271, Ui.font(true, 23), GOLD);
+    Ui.centered(g, JUTSU_NAMES[Game.skin], 232, 333, Ui.font(true, 25), '#8df2ce');
+    Ui.centered(g, JUTSU_HELP[Game.skin], 232, 368, Ui.font(false, 16), '#fff');
+    Ui.centered(g, 'Tích năng lượng khi giao chiến', 232, 436, Ui.font(false, 16), '#c2cbe0');
+    Ui.centered(g, Game.input.touchMode ? 'Chạm TẤT SÁT khi đầy' : 'Nhấn Q khi đầy', 232, 471, Ui.font(true, 18), GOLD);
     Ui.panel(g, 890, 227, 316, 288);
     Ui.centered(g, 'THÀNH TỰU', 1048, 271, Ui.font(true, 23), GOLD);
     ['Hạ quái tinh anh', 'Tiến hoá vũ khí', 'Vượt 7 ải'].forEach((label, i) => {
@@ -140,6 +146,7 @@ class MenuScreen {
       'W A S D / Phím mũi tên  -  Di chuyển      Space / Shift  -  Lướt né',
       'P hoặc Esc  -  Tạm dừng      M  -  Tắt/bật âm thanh',
     ];
+    lines.push(touch ? 'Nút TẤT SÁT  -  Thi triển nhẫn thuật khi đầy năng lượng' : 'Q  -  Thi triển nhẫn thuật khi đầy năng lượng');
     lines.push('Chọn 1 vũ khí chính đầu trận và 1 vũ khí phụ (chọn một lần ở cấp 3).');
     lines.push('Mỗi cấp được chọn 1 trong 3 KỸ NĂNG: nâng vũ khí chính, phụ hoặc chỉ số.');
     lines.push('Tới cấp 4 / 9 / 15 / 22 chọn LÕI (Bạc / Vàng / Kim cương).');
@@ -245,14 +252,15 @@ class WeaponScreen {
       if (i === this.sel) { g.strokeStyle = GOLD; g.lineWidth = 4; g.strokeRect(c.x - 3, c.y - 3, c.w + 6, c.h + 6); }
       const ic = Build.icon(c.k, 56); g.drawImage(ic, cx - ic.width / 2, c.y + 16);
       Ui.centered(g, u.name, cx, c.y + 98, Ui.font(true, 22), '#fff');
-      Ui.centered(g, u.aim ? 'Ngắm thủ công' : 'Tự động', cx, c.y + 120, Ui.font(true, 14), u.aim ? 'rgb(255,200,120)' : 'rgb(120,255,160)');
+      Ui.centered(g, ROLE[c.k] + (u.aim ? '' : '  ·  Tự động'), cx, c.y + 120, Ui.font(true, 14), u.aim ? 'rgb(255,200,120)' : 'rgb(120,255,160)');
       Ui.centered(g, u.desc[0], cx, c.y + 150, Ui.font(false, 16), '#dedeee');
       let text = profile.hp + ' máu';
       if (profile.speed) text += ' · ' + (profile.speed > 0 ? '+' : '') + profile.speed + '% tốc chạy';
       if (profile.crit) text += ' · +' + profile.crit + '% chí mạng';
       if (profile.haste) text += ' · -' + profile.haste + '% hồi chiêu';
       if (profile.area) text += ' · +' + profile.area + '% tầm đánh';
-      Ui.centered(g, text, cx, c.y + 186, Ui.font(true, 18), 'rgb(150,230,255)');
+      Ui.centered(g, UPG[EVO[c.k].passive].name + ' → ' + EVO[c.k].name, cx, c.y + 199, Ui.font(true, 15), '#ffbeff');
+      Ui.centered(g, text, cx, c.y + 176, Ui.font(true, 18), 'rgb(150,230,255)');
       Ui.centered(g, String(i + 1), cx, c.y + c.h - 10, Ui.pixel(14), 'rgb(150,150,170)');
     });
     Ui.button(g, this.back, 'Quay lại', false);
@@ -419,7 +427,7 @@ class PlayScreen {
       if (inp.wasPressed('KeyH') || inp.clickedIn(this.btnCodex)) { this.codex = new Codex(this.run); Audio_.play('accept'); return; }
       if (inp.pausePressed() || inp.confirmPressed() || inp.clickedIn(this.btnResume) || inp.clickedIn(this.pauseRect)) {
         this.paused = false; Audio_.play('accept');
-      } else if (inp.wasPressed('KeyQ') || inp.clickedIn(this.btnMenu)) Game.setScreen(new MenuScreen());
+      } else if (inp.wasPressed('Backspace') || inp.clickedIn(this.btnMenu)) Game.setScreen(new MenuScreen());
       return;
     }
     if ((inp.pausePressed() || inp.clickedIn(this.pauseRect)) && this.state !== 'FADEOUT') {
@@ -432,6 +440,7 @@ class PlayScreen {
     this.stageTicks++;
     this.run.times[this.run.stage]++;
     const world = this.world;
+    if (this.state === 'FIGHT') world.player.jutsu.update(world, inp.wasPressed('KeyQ'));
     world.update();
 
     const p = world.player;
@@ -529,6 +538,11 @@ class PlayScreen {
     const run = this.run, inp = Game.input;
     g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(0, 0, W, H);
     Ui.centered(g, this.coreMode ? 'CHỌN LÕI  (' + (run.corePicked + 1) + '/' + CORE_LEVELS.length + ')' : Build.extraLevel(run) ? 'CHỌN VŨ KHÍ PHỤ' : 'LÊN CẤP!  Cấp ' + (run.level - run.pending + 1), W / 2, 110, Ui.font(true, 46), GOLD);
+    if (!this.coreMode) {
+      const hint = Build.extraLevel(run) ? 'Chọn một vai trò · Đổi thẻ để xem ba món còn lại'
+        : 'Chính  ' + UPG[run.weapon].name + '   ·   Nội tại  ' + Build.count(run, 'passive') + '/5';
+      Ui.centered(g, hint, W / 2, 136, Ui.font(true, 16), '#8df2ce');
+    }
     const rects = this.cardRects();
     const wrap = (txt, x, y, maxW, font, color, step) => {
       g.font = font;
@@ -559,7 +573,7 @@ class PlayScreen {
       const ic = Build.icon(k, 72);
       if (ic) g.drawImage(ic, r.x + (r.w - ic.width) / 2, r.y + 20);
       Ui.centered(g, u.name, cx, r.y + 128, Ui.font(true, 25), evo ? 'rgb(255,200,255)' : '#fff');
-      const tag = evo ? '★ TIẾN HOÁ ★' : u.kind === 'weapon' ? 'Vũ khí chính' : u.kind === 'effect' ? 'Vũ khí phụ' : u.kind === 'passive' ? 'Chỉ số' : 'Phần thưởng';
+      const tag = evo ? '★ TIẾN HOÁ ★' : u.kind === 'weapon' ? 'Vũ khí chính' : u.kind === 'effect' ? 'Phụ · ' + ROLE[k] : u.kind === 'passive' ? 'Nội tại' : 'Phần thưởng';
       const lvl = u.kind === 'extra' || evo ? '' : lv === 0 ? '' : 'Cấp ' + lv + ' → ' + (lv + 1);
       Ui.centered(g, tag + (lvl ? '  ·  ' + lvl : ''), cx, r.y + 156, Ui.font(true, 17),
         evo ? 'rgb(255,150,255)' : lv === 0 && u.kind !== 'extra' ? 'rgb(120,255,140)' : 'rgb(255,220,120)');
@@ -687,6 +701,7 @@ class PlayScreen {
   }
 
   waveCleared() {
+    this.world.player.jutsu.ticks = 0;
     if (this.wave + 1 < this.def.waves.length) {
       this.state = 'BREAK'; this.stateTicks = 0; Audio_.play('stage_clear'); return;
     }
@@ -733,7 +748,7 @@ class PlayScreen {
       const over = r => inp.mouseX >= r.x && inp.mouseX <= r.x + r.w && inp.mouseY >= r.y && inp.mouseY <= r.y + r.h;
       Ui.button(g, this.btnResume, 'Tiếp tục', over(this.btnResume));
       Ui.button(g, this.btnCodex, 'Sổ tay (H)', over(this.btnCodex));
-      Ui.button(g, this.btnMenu, 'Về menu', over(this.btnMenu));
+      Ui.button(g, this.btnMenu, inp.touchMode ? 'Về menu' : 'Về menu (Backspace)', over(this.btnMenu));
     }
   }
 
@@ -752,7 +767,12 @@ class PlayScreen {
       if (!s) Ui.centered(g, label, ox, oy + 98, Ui.font(true, 16), 'rgba(255,255,255,0.7)');
     };
     stick(inp.move, 190, H - 140, 'DI CHUYỂN');
-    stick(inp.aim, W - 420, H - 140, 'NÉM (giữ)');
+    if (this.run.weapon === 'shuriken') stick(inp.aim, W - 420, H - 140, 'NÉM (giữ)');
+    const q = inp.jutsuRect, full = this.run.energy === JUTSU_FULL;
+    g.fillStyle = 'rgba(10,36,51,0.75)'; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 2 * Math.PI); g.fill();
+    g.strokeStyle = '#61ffdc'; g.lineWidth = 6; g.beginPath();
+    g.arc(q.x, q.y, q.r, -Math.PI / 2, Math.PI * (2 * this.run.energy / JUTSU_FULL - 0.5)); g.stroke();
+    Ui.centered(g, full ? 'TẤT SÁT' : Math.floor(this.run.energy / JUTSU_FULL * 100) + '%', q.x, q.y + 7, Ui.font(true, 20), full ? '#61ffdc' : '#fff');
     const d = inp.dashRect, ready = this.world.player.dashCooldownFraction() >= 1;
     g.globalAlpha = inp.dashId !== null ? 0.9 : (ready ? 0.6 : 0.28);
     g.fillStyle = 'rgb(80,170,255)'; g.beginPath(); g.arc(d.x, d.y, d.r, 0, Math.PI * 2); g.fill();
@@ -760,7 +780,7 @@ class PlayScreen {
     g.globalAlpha = 1;
     Ui.centered(g, 'LƯỚT', d.x, d.y + 7, Ui.font(true, 22), '#fff');
     if (this.stageTicks < 420 && this.run.stage === 0)
-      Ui.centered(g, 'Trái: di chuyển  ·  Phải (giữ): ném phi tiêu, tự ngắm  ·  Nút LƯỚT: né', W / 2, H - 18, Ui.font(true, 18), 'rgba(255,230,150,0.9)');
+      Ui.centered(g, (this.run.weapon === 'shuriken' ? 'Giữ bên phải để ném' : 'Tự động tấn công') + '  ·  LƯỚT để né  ·  TẤT SÁT khi đầy', W / 2, H - 18, Ui.font(true, 18), 'rgba(255,230,150,0.9)');
   }
 
   renderHud(g) {
@@ -776,6 +796,12 @@ class PlayScreen {
       Ui.shadowText(g, 'Khiên +' + run.shield, 420, 36, Ui.font(true, 14), '#71faff');
     }
     Ui.bar(g, 130, 46, 280, 10, p.dashCooldownFraction(), 'rgb(80,170,255)', 'rgb(20,40,70)');
+    if (!Game.input.touchMode) {
+      const full = run.energy === JUTSU_FULL;
+      Ui.bar(g, 18, 92, 180, 8, run.energy / JUTSU_FULL, '#61ffdc', '#183544');
+      Ui.shadowText(g, 'Q  ' + JUTSU_NAMES[run.skin] + (full ? '  ✓' : '  ' + Math.floor(run.energy * 100 / JUTSU_FULL) + '%'),
+        18, 119, Ui.font(true, 16), full ? '#61ffdc' : '#fff');
+    }
     Ui.shadowText(g, 'Lướt', 420, 56, Ui.font(false, 14), 'rgb(170,210,255)');
     if (p.tripleTicks > 0) {
       Ui.bar(g, 130, 62, 280, 8, p.tripleTicks / 600, 'rgb(255,215,70)', 'rgb(70,55,10)');
@@ -800,7 +826,7 @@ class PlayScreen {
       if (isW) wx += 32; else px += 32;
     }
     // lõi đã chọn (viền màu theo phẩm cấp)
-    let cxp = 872;
+    let cxp = 900;
     for (const k in run.cores) {
       const t = run.cores[k], ic = Build.coreIcon(k, 20); if (!ic) continue;
       g.fillStyle = TIERS[t].main; g.fillRect(cxp - 3, 5, 30, 30);
@@ -845,6 +871,7 @@ class Run {
     this.exitSide = -1;
   }
   constructor(skin, weapon = 'shuriken') {
+    this.energy = JUTSU_FULL / 2;
     this.stage = 0; this.score = 0; this.coins = 0; this.kills = 0; this.skin = skin; this.weapon = weapon; this.hp = STARTERS[weapon].hp; this.startedAt = Date.now();
     this.exitSide = -1; this.exitA = 0; this.seed = Math.floor(Math.random() * 1e6);
     this.mainDamage = this.sideDamage = this.totalDamage = this.taken = this.healed = this.dashes = this.elites = this.loops = 0;

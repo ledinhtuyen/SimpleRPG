@@ -7,6 +7,7 @@ import game.audio.Audio;
 
 /** Sinh vật có máu, bị phi tiêu trúng, gây sát thương khi chạm: quái thường và trùm. */
 public abstract class Mob extends Entity {
+	public int root, freeze;
 	public int hp, maxHp;
 
 	protected void danger(Graphics2D g, double cx, double cy, int radius, double dx, double dy) {
@@ -96,6 +97,7 @@ public abstract class Mob extends Entity {
 
 	/** Di chuyển có va chạm theo từng trục; trả về true nếu nhích được. */
 	protected boolean moveBy(World w, double dx, double dy) {
+		if (root > 0 || freeze > 0) return false;
 		boolean moved = false;
 		if (dx != 0 && !hit(w, x + dx, y)) {
 			x += dx;

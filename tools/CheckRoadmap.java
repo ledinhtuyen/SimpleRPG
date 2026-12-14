@@ -7,6 +7,39 @@ import java.awt.image.BufferedImage;
 public class CheckRoadmap {
 	public static void main(String[] args) {
 		Assets.init();
+		for (int skin = 0; skin < 5; skin++) {
+			Run run = new Run(skin, "blade");
+			World world = new World(null, run);
+			Player hero = world.player = new Player(skin, 50, 50, 50, run);
+			Enemy target = new Enemy(EnemyType.SLIME, 800, 50);
+			target.hp = target.maxHp = 1000;
+			target.spawnTimer = 0;
+			world.mobs.add(target);
+			run.energy = Jutsu.FULL;
+			hero.jutsu.update(world, true);
+			assert run.energy == Jutsu.FULL;
+			target.x = 110;
+			hero.jutsu.update(world, true);
+			assert run.energy == 0 && target.hp < 1000;
+			if (skin == 0) assert hero.hp > 50 && target.root == 150;
+			if (skin == 1) assert target.freeze == 180;
+			if (skin == 2) assert hero.jutsu.cloning();
+			for (int i = 0; i < 180; i++) hero.jutsu.update(world, false);
+			assert !hero.jutsu.cloning() && run.energy == 180;
+			assert target.hp == new int[]{980, 964, 892, 918, 940}[skin];
+		}
+		World arena = new World(new game.world.Level(), new Run(0, "kunai"));
+		arena.player = new Player(0, 100, 100, 100, arena.run);
+		Enemy one = new Enemy(EnemyType.SLIME, 180, 100);
+		Enemy two = new Enemy(EnemyType.SLIME, 110, 200);
+		one.spawnTimer = two.spawnTimer = 0;
+		one.hp = two.hp = 100;
+		arena.mobs.add(one);
+		arena.mobs.add(two);
+		Projectile dart = Projectile.kunai(100, 100, one, 10, true);
+		one.y = 160;
+		for (int i = 0; i < 40 && dart.alive; i++) dart.update(arena);
+		assert one.hp == 90 && two.hp == 90 && !dart.alive;
 		Run r = new Run(0, "blade");
 		r.level = 8;
 		r.build.put("armor", 1);

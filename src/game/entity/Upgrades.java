@@ -106,28 +106,24 @@ public final class Upgrades {
 				"+1 phi tiêu mỗi lần ném.").blurb("Tự ngắm bằng chuột / chạm. Bắn nhanh, ổn định.");
 		s.aim = true;
 		add(s);
-		add(new Upg("kunai", Kind.WEAPON, "Kunai Tự Dẫn", "items/up/Kunai.png", 5, "Tự phóng kunai vào quái gần nhất.",
-				"Phóng nhanh hơn, +1 sát thương.", "+1 kunai mỗi lượt.", "+2 sát thương, phóng nhanh hơn.",
-				"+1 kunai, phóng nhanh hơn nữa.").blurb("Tự phóng vào quái gần nhất. Không cần ngắm."));
+		add(new Upg("kunai", Kind.WEAPON, "Kunai Tự Dẫn", "items/up/Kunai.png", 5, "Kunai bám theo mục tiêu di chuyển.",
+				"Phóng nhanh hơn, +1 sát thương.", "2 kunai, sát thương mỗi chiếc giảm.", "+2 sát thương, phóng nhanh hơn.",
+				"3 kunai, sát thương mỗi chiếc giảm.").blurb("Tự phóng vào quái gần nhất. Không cần ngắm."));
 		add(new Upg("orbit", Kind.EFFECT, "Hỏa Cầu Hộ Thể", "items/up/BookFire.png", EFFECT_MAX, "Một quả cầu lửa xoay quanh người.",
-				"+1 quả cầu lửa.", "+1 sát thương, vòng xoay rộng hơn.", "+1 quả cầu lửa.", "+1 sát thương, vòng rộng hơn.")
+				"+1 quả cầu lửa.")
 						.blurb("Cầu lửa xoay quanh người, chặn quái áp sát."));
 		add(new Upg("aura", Kind.EFFECT, "Hào Quang", "items/up/Sun.png", EFFECT_MAX, "Vòng sáng liên tục đốt quái ở gần.",
-				"Vòng rộng hơn, +1 sát thương.", "Vòng rộng hơn, đốt nhanh hơn.", "Vòng rộng hơn, +1 sát thương.",
-				"Vòng rộng hơn, đốt nhanh hơn.").blurb("Vòng sáng đốt mọi quái đứng gần bạn."));
+				"Vòng rộng hơn, +1 sát thương.").blurb("Vòng sáng đốt mọi quái đứng gần bạn."));
 		add(new Upg("thunder", Kind.EFFECT, "Sấm Sét", "items/up/ScrollThunder.png", EFFECT_MAX, "Sét đánh quái trong vòng quanh bạn.",
-				"+2 sát thương, tầm rộng hơn.", "+1 tia sét mỗi lượt.", "+3 sát thương, đánh nhanh hơn.",
-				"+1 tia sét, tầm rộng hơn.").blurb("Sét chỉ đánh quái trong một vòng quanh bạn."));
+				"+2 sát thương, tầm rộng hơn.").blurb("Sét chỉ đánh quái trong một vòng quanh bạn."));
 		add(new Upg("boomerang", Kind.EFFECT, "Phi Đao Quay Lại", "items/up/Kunai.png", EFFECT_MAX,
-				"Ném phi đao ra rồi quay về, chém quái trên đường.", "+2 sát thương, bay xa hơn.", "+1 phi đao mỗi lượt.",
-				"+2 sát thương, ném nhanh hơn.", "+1 phi đao, bay xa hơn.").blurb("Phi đao bay ra rồi quay về, chém cả hai chiều.")
+				"Ném phi đao ra rồi quay về, chém quái trên đường.", "+2 sát thương, bay xa hơn.").blurb("Phi đao bay ra rồi quay về, chém cả hai chiều.")
 						.tint(1));
 		add(new Upg("bomb", Kind.EFFECT, "Mìn Nổ", "items/up/BookFire.png", EFFECT_MAX, "Thả mìn gần quái, nổ sau ít giây.",
-				"+4 sát thương, nổ rộng hơn.", "+1 quả mìn mỗi lượt.", "+4 sát thương, thả nhanh hơn.", "+1 mìn, nổ rộng hơn.")
-						.blurb("Thả mìn dưới chân, vài giây sau nổ lan rộng.").tint(2));
+				"+4 sát thương, nổ rộng hơn.")
+						.blurb("Thả mìn gần quái, vài giây sau nổ lan rộng.").tint(2));
 		add(new Upg("slash", Kind.EFFECT, "Kiếm Khí", "items/up/Sword.png", EFFECT_MAX, "Chém hình quạt vào quái gần nhất.",
-				"+2 sát thương, chém xa hơn.", "Chém thêm một nhát phía sau.", "+2 sát thương, chém nhanh hơn.",
-				"Thêm nhát thứ ba, chém xa hơn.").blurb("Chém một nhát rộng về phía quái gần nhất.").tint(3));
+				"+2 sát thương, chém xa hơn.").blurb("Chém một nhát rộng về phía quái gần nhất.").tint(3));
 		add(new Upg("blade", Kind.WEAPON, "Đao", "items/up/BladeIcon.png", 5, "Chém mạnh quanh người.",
 				"Tăng sát thương và tầm đánh.",
 				"Tăng tầm và giảm hồi chiêu.",
@@ -140,12 +136,12 @@ public final class Upgrades {
 				"Tăng sức mạnh và tầm đánh."));
 		add(new Upg("fan", Kind.WEAPON, "Quạt", "items/up/FanIcon.png", 5, "Luồng gió giữa gây gấp đôi sát thương.",
 				"Tăng sát thương và tầm đánh.",
-				"Tăng tầm và giảm hồi chiêu.",
+				"Tăng từ 3 lên 5 luồng gió.",
 				"Tăng sát thương, đánh nhanh hơn.",
 				"Tăng sức mạnh và tầm đánh."));
 		add(new Upg("bow", Kind.WEAPON, "Cung", "items/up/BowIcon.png", 5, "Bắn tên xuyên hàng địch.",
 				"Tăng sát thương và tầm đánh.",
-				"Tăng tầm và giảm hồi chiêu.",
+				"Tên xuyên thêm 1 mục tiêu.",
 				"Tăng sát thương, đánh nhanh hơn.",
 				"Tăng sức mạnh và tầm đánh."));
 		add(new Upg("might", Kind.PASSIVE, "Sức Mạnh", "items/up/Meat.png", 5, "+6% sát thương."));
@@ -268,7 +264,7 @@ public final class Upgrades {
 		EVOS.put("fan", new Evo("growth", "Thiên Phong", "Bảy luồng gió xuyên địch."));
 		EVOS.put("bow", new Evo("speed", "Xuyên Vân", "Tên xuyên thêm nhiều mục tiêu."));
 		EVOS.put("shuriken", new Evo("might", "Bão Phi Tiêu", "Tung 3 phi tiêu xuyên 2 quái, ném cực nhanh."));
-		EVOS.put("kunai", new Evo("tome", "Kunai Vô Ảnh", "Mưa 4 kunai tự dẫn, phóng gần như liên tục."));
+		EVOS.put("kunai", new Evo("tome", "Kunai Vô Ảnh", "4 kunai, mỗi chiếc nảy sang 1 địch gần."));
 		EVOS.put("orbit", new Evo("armor", "Hỏa Long Hộ Giáp", "3 cầu lửa xoay trên vòng rộng hơn."));
 		EVOS.put("aura", new Evo("heart", "Thái Dương", "Hồi 1 máu mỗi nhịp trúng quái."));
 		EVOS.put("thunder", new Evo("speed", "Thiên Lôi", "2 tia sét mỗi lượt, tăng tầm đánh."));
@@ -415,10 +411,11 @@ public final class Upgrades {
 	public static String evoHint(Run run, String k) {
 		Upg u = ALL.get(k);
 		if ((u.kind == Kind.WEAPON || u.kind == Kind.EFFECT) && EVOS.containsKey(k))
-			return "Tiến hoá: cấp " + u.max + " + " + ALL.get(EVOS.get(k).passive).name;
+			return "Cấp " + u.max + (lv(run, EVOS.get(k).passive) > 0 ? " + đã có " : " + cần ")
+					+ ALL.get(EVOS.get(k).passive).name + " → " + EVOS.get(k).name;
 		if (u.kind == Kind.PASSIVE)
 			for (String w : WEAPONS)
-				if (lv(run, w) > 0 && EVOS.get(w).passive.equals(k))
+				if (lv(run, w) > 0 && lv(run, w) < EVO_LEVEL && EVOS.get(w).passive.equals(k))
 					return "Ghép " + ALL.get(w).name + " cấp " + ALL.get(w).max + " → " + EVOS.get(w).name;
 		if (u.kind == Kind.EVO) {
 			String b = k.substring(4);
@@ -542,24 +539,46 @@ public final class Upgrades {
 	}
 
 	/** 3 thẻ kỹ năng: nâng cấp vũ khí đang dùng, nội tại, hoặc tiến hoá. */
+	private static final String[][] SIDE_GROUPS = {
+		{"orbit", "aura"}, {"thunder", "boomerang"}, {"bomb", "slash"}
+	};
+
+	public static String role(String k) {
+		switch (k) {
+		case "orbit": return "Hộ thân";
+		case "aura": return "Hộ thân";
+		case "thunder": return "Truy kích";
+		case "boomerang": return "Truy kích";
+		case "bomb": return "Dọn đàn";
+		case "slash": return "Dọn đàn";
+		case "blade": return "Cận chiến 360°";
+		case "sword": return "Đâm xuyên";
+		case "fan": return "Bắn tỏa";
+		case "bow": return "Xuyên xa";
+		case "shuriken": return "Ngắm tay";
+		case "kunai": return "Tự tìm địch";
+		default: return "";
+		}
+	}
+
 	public static List<String> choices(Run run, Random rnd) {
 		return choices(run, rnd, Collections.emptyList());
 	}
 
 	public static List<String> choices(Run run, Random rnd, List<String> previous) {
 		List<String> weapons = new ArrayList<String>(), out = new ArrayList<String>();
-		boolean extra = extraLevel(run);
-		for (String k : WEAPONS)
-			if (extra ? ALL.get(k).kind == Kind.EFFECT && lv(run, k) == 0 : lv(run, k) > 0)
-				weapons.add(k);
-		Collections.shuffle(weapons, rnd);
-		if (extra) {
-			weapons.removeAll(previous);
-			return weapons.subList(0, 3);
+		if (extraLevel(run)) {
+			for (String[] pair : SIDE_GROUPS) {
+				int i = rnd.nextInt(2);
+				out.add(previous.contains(pair[i]) ? pair[1 - i] : pair[i]);
+			}
+			return out;
 		}
+		for (String k : run.build.keySet())
+			if (EVOS.containsKey(k)) weapons.add(k);
 		int pn = count(run, Kind.PASSIVE);
 		// Hai vũ khí có thể dùng chung một nội tại.
-		java.util.Set<String> missing = new java.util.HashSet<String>();
+		java.util.Set<String> missing = new java.util.LinkedHashSet<String>();
 		for (String k : weapons) {
 			String p = EVOS.get(k).passive;
 			if (lv(run, p) == 0) missing.add(p);
@@ -580,7 +599,7 @@ public final class Upgrades {
 				out.add("evo_" + k);
 			if (l < limit)
 				upgrades.add(k);
-			if (l >= limit - 1 && pass.remove(p))
+			if (l == limit && missing.contains(p) && pass.remove(p))
 				pass.add(0, p);
 		}
 		if (reserve) {
@@ -594,14 +613,11 @@ public final class Upgrades {
 			for (String k : upgrades)
 				if (previous.contains(k)) out.add(k);
 		} else {
-			if (!upgrades.isEmpty()) out.add(upgrades.remove(0));
-			if (!pass.isEmpty()) out.add(pass.remove(0));
 			out.addAll(upgrades);
 			out.addAll(pass);
 		}
 		if (out.size() > 3)
 			out.subList(3, out.size()).clear();
-		Collections.shuffle(out, rnd);
 		if (out.isEmpty()) {
 			out.add("gold");
 			out.add("food");

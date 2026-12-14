@@ -600,7 +600,14 @@ class World {
     this.player.update(this);
     this.updateFlow();
     if (this.guide) this.updateGuide();
-    for (let i = 0; i < this.mobs.length; i++) this.mobs[i].update(this);
+    for (let i = 0; i < this.mobs.length; i++) {
+      const m = this.mobs[i];
+      if (m.freeze > 0) m.freeze--;
+      else m.update(this);
+      if (m.root > 0) m.root--;
+      if (m.alive && m.freeze + m.root > 0 && (m.freeze + m.root) % 40 === 0)
+        this.vfx(m.freeze ? 'ice_hit' : 'sanctuary', m.x, m.y, 0.65, 0.55);
+    }
     for (let i = 0; i < this.projectiles.length; i++) this.projectiles[i].update(this);
     for (let i = 0; i < this.pickups.length; i++) this.pickups[i].update(this);
     for (let i = 0; i < this.fx.length; i++) this.fx[i].update(this);

@@ -10,33 +10,33 @@ const UPG = {
     desc: ['Ném phi tiêu theo hướng ngắm.', '+1 sát thương, ném nhanh hơn.', '+1 sát thương, ném nhanh hơn.', 'Phi tiêu xuyên qua 1 quái.', '+1 phi tiêu mỗi lần ném.'] },
   kunai: { kind: 'weapon', name: 'Kunai Tự Dẫn', icon: 'items/up/Kunai.png', max: 5,
     blurb: 'Tự phóng vào quái gần nhất. Không cần ngắm.',
-    desc: ['Tự phóng kunai vào quái gần nhất.', 'Phóng nhanh hơn, +1 sát thương.', '+1 kunai mỗi lượt.', '+2 sát thương, phóng nhanh hơn.', '+1 kunai, phóng nhanh hơn nữa.'] },
+    desc: ['Kunai bám theo mục tiêu di chuyển.', 'Phóng nhanh hơn, +1 sát thương.', '2 kunai, sát thương mỗi chiếc giảm.', '+2 sát thương, phóng nhanh hơn.', '3 kunai, sát thương mỗi chiếc giảm.'] },
   orbit: { kind: 'effect', name: 'Hỏa Cầu Hộ Thể', icon: 'items/up/BookFire.png', max: EFFECT_MAX,
     blurb: 'Cầu lửa xoay quanh người, chặn quái áp sát.',
-    desc: ['Một quả cầu lửa xoay quanh người.', '+1 quả cầu lửa.', '+1 sát thương, vòng xoay rộng hơn.', '+1 quả cầu lửa.', '+1 sát thương, vòng rộng hơn.'] },
+    desc: ['Một quả cầu lửa xoay quanh người.', '+1 quả cầu lửa.'] },
   aura: { kind: 'effect', name: 'Hào Quang', icon: 'items/up/Sun.png', max: EFFECT_MAX,
     blurb: 'Vòng sáng đốt mọi quái đứng gần bạn.',
-    desc: ['Vòng sáng liên tục đốt quái ở gần.', 'Vòng rộng hơn, +1 sát thương.', 'Vòng rộng hơn, đốt nhanh hơn.', 'Vòng rộng hơn, +1 sát thương.', 'Vòng rộng hơn, đốt nhanh hơn.'] },
+    desc: ['Vòng sáng liên tục đốt quái ở gần.', 'Vòng rộng hơn, +1 sát thương.'] },
   thunder: { kind: 'effect', name: 'Sấm Sét', icon: 'items/up/ScrollThunder.png', max: EFFECT_MAX,
     blurb: 'Sét chỉ đánh quái trong một vòng quanh bạn.',
-    desc: ['Sét đánh quái trong vòng quanh bạn.', '+2 sát thương, tầm rộng hơn.', '+1 tia sét mỗi lượt.', '+3 sát thương, đánh nhanh hơn.', '+1 tia sét, tầm rộng hơn.'] },
+    desc: ['Sét đánh quái trong vòng quanh bạn.', '+2 sát thương, tầm rộng hơn.'] },
   boomerang: { kind: 'effect', name: 'Phi Đao Quay Lại', icon: 'items/up/Kunai.png', max: EFFECT_MAX, tint: true,
     blurb: 'Phi đao bay ra rồi quay về, chém cả hai chiều.',
-    desc: ['Ném phi đao ra rồi quay về, chém quái trên đường.', '+2 sát thương, bay xa hơn.', '+1 phi đao mỗi lượt.', '+2 sát thương, ném nhanh hơn.', '+1 phi đao, bay xa hơn.'] },
+    desc: ['Ném phi đao ra rồi quay về, chém quái trên đường.', '+2 sát thương, bay xa hơn.'] },
   bomb: { kind: 'effect', name: 'Mìn Nổ', icon: 'items/up/BookFire.png', max: EFFECT_MAX, tint2: true,
-    blurb: 'Thả mìn dưới chân, vài giây sau nổ lan rộng.',
-    desc: ['Thả mìn gần quái, nổ sau ít giây.', '+4 sát thương, nổ rộng hơn.', '+1 quả mìn mỗi lượt.', '+4 sát thương, thả nhanh hơn.', '+1 mìn, nổ rộng hơn.'] },
+    blurb: 'Thả mìn gần quái, vài giây sau nổ lan rộng.',
+    desc: ['Thả mìn gần quái, nổ sau ít giây.', '+4 sát thương, nổ rộng hơn.'] },
   slash: { kind: 'effect', name: 'Kiếm Khí', icon: 'items/up/Sword.png', max: EFFECT_MAX, tint3: true,
     blurb: 'Chém một nhát rộng về phía quái gần nhất.',
-    desc: ['Chém hình quạt vào quái gần nhất.', '+2 sát thương, chém xa hơn.', 'Chém thêm một nhát phía sau.', '+2 sát thương, chém nhanh hơn.', 'Thêm nhát thứ ba, chém xa hơn.'] },
+    desc: ['Chém hình quạt vào quái gần nhất.', '+2 sát thương, chém xa hơn.'] },
   blade: { kind: 'weapon', name: 'Đao', icon: 'items/up/BladeIcon.png', max: 5,
     desc: ['Chém mạnh quanh người.', 'Tăng sát thương và tầm đánh.', 'Tăng tầm và giảm hồi chiêu.', 'Tăng sát thương, đánh nhanh hơn.', 'Tăng sức mạnh và tầm đánh.'] },
   sword: { kind: 'weapon', name: 'Kiếm', icon: 'items/up/SwordIcon.png', max: 5,
     desc: ['Đâm xuyên một hàng địch.', 'Tăng sát thương và tầm đánh.', 'Tăng tầm và giảm hồi chiêu.', 'Tăng sát thương, đánh nhanh hơn.', 'Tăng sức mạnh và tầm đánh.'] },
   fan: { kind: 'weapon', name: 'Quạt', icon: 'items/up/FanIcon.png', max: 5,
-    desc: ['Luồng gió giữa gây gấp đôi sát thương.', 'Tăng sát thương và tầm đánh.', 'Tăng tầm và giảm hồi chiêu.', 'Tăng sát thương, đánh nhanh hơn.', 'Tăng sức mạnh và tầm đánh.'] },
+    desc: ['Luồng gió giữa gây gấp đôi sát thương.', 'Tăng sát thương và tầm đánh.', 'Tăng từ 3 lên 5 luồng gió.', 'Tăng sát thương, đánh nhanh hơn.', 'Tăng sức mạnh và tầm đánh.'] },
   bow: { kind: 'weapon', name: 'Cung', icon: 'items/up/BowIcon.png', max: 5,
-    desc: ['Bắn tên xuyên hàng địch.', 'Tăng sát thương và tầm đánh.', 'Tăng tầm và giảm hồi chiêu.', 'Tăng sát thương, đánh nhanh hơn.', 'Tăng sức mạnh và tầm đánh.'] },
+    desc: ['Bắn tên xuyên hàng địch.', 'Tăng sát thương và tầm đánh.', 'Tên xuyên thêm 1 mục tiêu.', 'Tăng sát thương, đánh nhanh hơn.', 'Tăng sức mạnh và tầm đánh.'] },
   might: { kind: 'passive', name: 'Sức Mạnh', icon: 'items/up/Meat.png', max: 5, desc: ['+6% sát thương.'] },
   speed: { kind: 'passive', name: 'Giày Gió', icon: 'items/up/BootsWinged.png', max: 5, desc: ['+5% tốc độ chạy.'] },
   heart: { kind: 'passive', name: 'Tim Bền', icon: 'items/up/Heart.png', max: 5, desc: ['+12 máu tối đa (hồi luôn 12 máu).'] },
@@ -62,6 +62,21 @@ const STARTERS = {
   kunai: { hp: 115, speed: 0, crit: 0, haste: 7, area: 0 },
 };
 const WEAPONS = ['shuriken', 'kunai', 'orbit', 'aura', 'thunder', 'boomerang', 'bomb', 'slash', 'blade', 'sword', 'fan', 'bow'];
+const SIDE_GROUPS = [['orbit', 'aura'], ['thunder', 'boomerang'], ['bomb', 'slash']];
+const ROLE = {
+  orbit: 'Hộ thân',
+  aura: 'Hộ thân',
+  thunder: 'Truy kích',
+  boomerang: 'Truy kích',
+  bomb: 'Dọn đàn',
+  slash: 'Dọn đàn',
+  blade: 'Cận chiến 360°',
+  sword: 'Đâm xuyên',
+  fan: 'Bắn tỏa',
+  bow: 'Xuyên xa',
+  shuriken: 'Ngắm tay',
+  kunai: 'Tự tìm địch'
+};
 const MAX_PASSIVES = 5;
 /** Vũ khí phụ: chỉ 1, chọn một lần ở cấp 3. */
 const MAX_EFFECTS = 1, EFFECT_LEVELS = [3];
@@ -103,7 +118,7 @@ const EVO = {
   fan: { passive: 'growth', name: 'Thiên Phong', desc: 'Bảy luồng gió xuyên địch.' },
   bow: { passive: 'speed', name: 'Xuyên Vân', desc: 'Tên xuyên thêm nhiều mục tiêu.' },
   shuriken: { passive: 'might', name: 'Bão Phi Tiêu', desc: 'Tung 3 phi tiêu xuyên 2 quái, ném cực nhanh.' },
-  kunai: { passive: 'tome', name: 'Kunai Vô Ảnh', desc: 'Mưa 4 kunai tự dẫn, phóng gần như liên tục.' },
+  kunai: { passive: 'tome', name: 'Kunai Vô Ảnh', desc: '4 kunai, mỗi chiếc nảy sang 1 địch gần.' },
   orbit: { passive: 'armor', name: 'Hỏa Long Hộ Giáp', desc: '3 cầu lửa xoay trên vòng rộng hơn.' },
   aura: { passive: 'heart', name: 'Thái Dương', desc: 'Hồi 1 máu mỗi nhịp trúng quái.' },
   thunder: { passive: 'speed', name: 'Thiên Lôi', desc: '2 tia sét mỗi lượt, tăng tầm đánh.' },
@@ -214,18 +229,18 @@ const Build = {
   /** 3 thẻ kỹ năng: nâng cấp vũ khí đang dùng, nội tại, hoặc tiến hoá. */
   choices(run, rnd, n = 3, previous = []) {
     if (this.extraLevel(run)) {
-      const pool = WEAPONS.filter(k => UPG[k].kind === 'effect' && !run.build[k]);
-      shuffle(pool, rnd);
-      return pool.filter(k => !previous.includes(k)).slice(0, n);
+      return SIDE_GROUPS.map(pair => {
+        const i = rnd.nextInt(2);
+        return previous.includes(pair[i]) ? pair[1 - i] : pair[i];
+      }).slice(0, n);
     }
     const pn = this.count(run, 'passive');
-    const weapons = WEAPONS.filter(k => run.build[k]);
+    const weapons = Object.keys(run.build).filter(k => EVO[k]);
     // Giữ đủ ô cho cả hai công thức, kể cả khi dùng chung nội tại.
     const missing = new Set(weapons.map(k => EVO[k].passive).filter(p => !run.build[p]));
     const reserve = pn + missing.size >= MAX_PASSIVES;
     const pass = Object.keys(UPG).filter(k => UPG[k].kind === 'passive' &&
       (run.build[k] || !reserve || missing.has(k)) && this.lv(run, k) < UPG[k].max);
-    shuffle(weapons, rnd);
     shuffle(pass, rnd);
     const out = [], upgrades = [];
     for (const k of weapons) {
@@ -233,7 +248,7 @@ const Build = {
       const limit = UPG[k].max;
       if (l === limit && run.build[p]) out.push('evo_' + k);
       if (l < limit) upgrades.push(k);
-      if (l >= limit - 1 && pass.includes(p)) {
+      if (l === limit && missing.has(p) && pass.includes(p)) {
         pass.splice(pass.indexOf(p), 1);
         pass.unshift(p);
       }
@@ -249,12 +264,9 @@ const Build = {
       const pool = upgrades.concat(pass);
       out.push(...pool.filter(k => !previous.includes(k)), ...pool.filter(k => previous.includes(k)));
     } else {
-      if (upgrades.length) out.push(upgrades.shift());
-      if (pass.length) out.push(pass.shift());
       out.push(...upgrades, ...pass);
     }
     out.splice(n);
-    shuffle(out, rnd);
     if (out.length === 0) return ['gold', 'food'];
     return out;
   },
@@ -322,9 +334,9 @@ const Build = {
   /** Gợi ý ghép tiến hoá hiển thị cuối thẻ. */
   evoHint(run, k) {
     const u = UPG[k];
-    if ((u.kind === 'weapon' || u.kind === 'effect') && EVO[k]) return 'Tiến hoá: cấp ' + u.max + ' + ' + UPG[EVO[k].passive].name;
+    if ((u.kind === 'weapon' || u.kind === 'effect') && EVO[k]) return 'Cấp ' + u.max + (run.build[EVO[k].passive] ? ' + đã có ' : ' + cần ') + UPG[EVO[k].passive].name + ' → ' + EVO[k].name;
     if (u.kind === 'passive') {
-      const w = WEAPONS.find(w => run.build[w] && EVO[w].passive === k);
+      const w = WEAPONS.find(w => run.build[w] && run.build[w] < EVO_LEVEL && EVO[w].passive === k);
       if (w) return 'Ghép ' + UPG[w].name + ' cấp ' + UPG[w].max + ' → ' + EVO[w].name;
     }
     if (u.kind === 'evo') return 'Cần: ' + UPG[u.base].name + ' cấp ' + UPG[u.base].max + ' + ' + UPG[EVO[u.base].passive].name;

@@ -34,6 +34,7 @@ public class Player extends Entity {
 	private static final int INVULN_TICKS = 55;
 
 	public int hp, maxHp;
+	public final Jutsu jutsu = new Jutsu();
 	public boolean dead;
 	public int deathTicks;
 	public int tripleTicks;
@@ -312,7 +313,7 @@ public class Player extends Entity {
 				kunaiCd = (int) Math.round(Upgrades.ws("kunai", "cd", kl) * st.cd);
 				for (int i = 0; i < cnt; i++) {
 					Mob t = ts.get(i % ts.size());
-					w.projectiles.add(Projectile.kunai(x, y, t.x - x, t.y - y, dm, kl >= Upgrades.EVO_LEVEL));
+					w.projectiles.add(Projectile.kunai(x, y, t, dm, kl >= Upgrades.EVO_LEVEL));
 				}
 				Audio.play("fireball");
 			} else
@@ -642,6 +643,13 @@ public class Player extends Entity {
 					g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45f - i * 0.1f));
 					g.drawImage(img, (int) (dx - dashX * 12 * i), (int) (dy - dashY * 12 * i), null);
 				}
+				g.setComposite(old);
+			}
+			if (jutsu.cloning()) {
+				Composite old = g.getComposite();
+				g.setComposite(AlphaComposite.SrcOver.derive(0.55f));
+				for (int i = 0; i < 3; i++)
+					g.drawImage(img, dx + (int) (64 * Math.cos(jutsu.angle(i))), dy + (int) (64 * Math.sin(jutsu.angle(i))), null);
 				g.setComposite(old);
 			}
 			g.drawImage(img, dx, dy, null);

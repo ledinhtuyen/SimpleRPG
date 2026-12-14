@@ -102,9 +102,10 @@ class Projectile extends Entity {
     p.vfx = 'shuriken'; p.vscale = 1.15; p.hitFx = 'shuriken_hit'; p.hitScale = 1.1;
     return p;
   }
-  static kunai(x, y, dx, dy, damage, evo) {
-    const p = new Projectile(true, x, y, dx, dy, evo ? 9.5 : 8.5, damage, 'Kunai.png', 1, false, 80, 14, 5);
-    if (evo) { p.vfx = 'ice_shard'; p.vscale = 0.8; p.hitFx = 'ice_hit'; p.hitScale = 0.9; }
+  static kunai(x, y, target, damage, evo) {
+    const p = new Projectile(true, x, y, target.x - x, target.y - y, evo ? 9.5 : 8.5, damage, 'Kunai.png', 1, false, 80, 14, 5);
+    p.target = target;
+    if (evo) { p.pierce = 1; p.vfx = 'ice_shard'; p.vscale = 0.8; p.hitFx = 'ice_hit'; p.hitScale = 0.9; }
     else { p.hitFx = 'hit_spark'; p.hitScale = 0.6; }
     return p;
   }
@@ -113,6 +114,12 @@ class Projectile extends Entity {
 
   update(w) {
     this.tick++; this.anim.update();
+    if (this.target?.targetable()) {
+      const speed = Math.hypot(this.vx, this.vy);
+      this.angle = Math.atan2(this.target.y - this.y, this.target.x - this.x);
+      this.vx = Math.cos(this.angle) * speed;
+      this.vy = Math.sin(this.angle) * speed;
+    }
     this.x += this.vx; this.y += this.vy;
     if (--this.life <= 0 || w.level.solidAt(this.x, this.y)) {
       if (w.level.solidAt(this.x, this.y) && this.fromPlayer) Audio_.play('hit');
@@ -124,8 +131,23 @@ class Projectile extends Entity {
         if (m.targetable() && this.overlaps(m) && !(this.hitSet && this.hitSet.has(m))) {
           w.hit(m, this.damage, this.vx, this.vy);
           if (this.hitFx) w.vfx(this.hitFx, this.x, this.y, this.hitScale);
-          if (this.pierce > 0) { this.pierce--; (this.hitSet || (this.hitSet = new Set())).add(m); }
-          else { this.alive = false; return; }
+          if (this.pierce > 0) {
+            this.pierce--;
+            (this.hitSet || (this.hitSet = new Set())).add(m);
+            if (this.target) {
+              this.target = null;
+              let near = 160;
+              for (const next of w.mobs) {
+                const d = Math.hypot(next.x - this.x, next.y - this.y);
+                if (next.targetable() && !this.hitSet.has(next) && d <= near) {
+                  this.target = next;
+                  near = d;
+                }
+              }
+              if (!this.target) this.alive = false;
+              return;
+            }
+          } else { this.alive = false; return; }
         }
       }
     } else {
@@ -277,6 +299,7 @@ function danger(g, x, y, radius, dx = 0, dy = 0) {
 class Mob extends Entity {
   constructor() {
     super();
+    this.root = this.freeze = 0;
     this.hp = 0; this.maxHp = 0; this.contactDamage = 0; this.scoreValue = 0;
     this.flying = false; this.spawnTimer = 0; this.flash = 0; this.kx = 0; this.ky = 0;
   }
@@ -318,6 +341,7 @@ class Mob extends Entity {
   }
   blockedAt(w, nx, ny) { return this.flying ? w.level.wallBlocked(nx, ny, this.hw, this.hh) : w.level.blocked(nx, ny, this.hw, this.hh); }
   moveBy(w, dx, dy) {
+    if (this.root || this.freeze) return false;
     let moved = false;
     if (dx !== 0 && !this.blockedAt(w, this.x + dx, this.y)) { this.x += dx; moved = true; }
     if (dy !== 0 && !this.blockedAt(w, this.x, this.y + dy)) { this.y += dy; moved = true; }
@@ -1017,12 +1041,82 @@ class RedSamurai extends Mob {
 // ---------- Player ----------
 const SIDE_ARMS = ['blade', 'sword', 'fan', 'bow'];
 
+const JUTSU_FULL = 1200;
+const JUTSU_NAMES = ['Vạn Mộc', 'Thủy Ngục', 'Ảnh Phân Thân', 'Hỏa Long', 'Bão Kiếm'];
+const JUTSU_HELP = ['Trói địch và hồi 12% máu', 'Đóng băng địch trong 3 giây',
+  'Ba phân thân liên kích', 'Quét lửa về phía địch gần nhất', 'Hút và chém địch quanh mình'];
+
+class Jutsu {
+  constructor() { this.ticks = 0; }
+  angle(i) { return this.ticks * 0.045 + i * Math.PI * 2 / 3; }
+
+  update(w, pressed) {
+    const p = w.player, run = w.run, skin = run.skin;
+    if (p.dead) return;
+    let target = null, near = Infinity;
+    for (const m of w.mobs) {
+      const d = Math.hypot(m.x - p.x, m.y - p.y);
+      if (m.targetable() && d < near) { target = m; near = d; }
+    }
+    if (!target) { this.ticks = 0; return; }
+    if (run.energy < JUTSU_FULL) run.energy++;
+    if (pressed && run.energy === JUTSU_FULL) {
+      if (near > (skin === 3 ? 600 : skin === 2 ? 420 : 280)) {
+        w.text(p.x, p.y - 44, 'Ngoài tầm', '#fff'); return;
+      }
+      run.energy = 0;
+      this.ticks = skin === 2 ? 180 : skin === 4 ? 90 : 1;
+      this.ax = near < 1 ? 1 : (target.x - p.x) / near;
+      this.ay = (target.y - p.y) / Math.max(1, near);
+      w.text(p.x, p.y - 44, JUTSU_NAMES[skin], '#61ffdc');
+      Audio_.play('magic');
+      w.vfx('ring', p.x, p.y, 3, 0.8);
+      if (skin === 0) p.heal(w, Math.round(p.maxHp * 0.12));
+      if (skin === 3) for (let i = 1; i <= 8; i++)
+        w.vfx('fireball_hit', p.x + this.ax * i * 75, p.y + this.ay * i * 75, 2, 0.85);
+    }
+    if (!this.ticks) return;
+    const power = 1 + run.stage;
+    if (skin === 2) {
+      if (this.ticks % 15 === 0 && near <= 420) {
+        const a = this.angle((this.ticks / 15) % 3);
+        const x = p.x + Math.cos(a) * 64, y = p.y + Math.sin(a) * 64;
+        w.vfx('thrust', x, y, Math.hypot(target.x - x, target.y - y) / 60, 0.85, Math.atan2(target.y - y, target.x - x));
+        target.damage(w, 8 + power, 0, 0, false);
+      }
+    } else {
+      for (const m of w.mobs.slice()) {
+        if (!m.targetable()) continue;
+        const dx = m.x - p.x, dy = m.y - p.y, d = Math.hypot(dx, dy);
+        if (skin === 3) {
+          const along = dx * this.ax + dy * this.ay;
+          if (along >= -32 && along <= 600 && Math.abs(dx * this.ay - dy * this.ax) <= 90)
+            m.damage(w, 72 + 10 * power, this.ax, this.ay, false);
+        } else if (d <= 280 && skin === 4) {
+          if (!m.isBoss() && d > 78) m.moveBy(w, -dx * 4 / d, -dy * 4 / d);
+          if (this.ticks % 15 === 0) m.damage(w, 9 + power, 0, 0, false);
+        } else if (d <= 280) {
+          if (!m.isBoss()) {
+            if (skin === 0) m.root = 150;
+            else m.freeze = 180;
+          }
+          w.vfx(skin === 0 ? 'sanctuary' : 'ice_hit', m.x, m.y, 1, 0.8);
+          m.damage(w, (skin === 0 ? 16 : 32) + 4 * power, 0, 0, false);
+        }
+      }
+      if (skin === 4 && this.ticks % 15 === 0) w.vfx('spin_slash', p.x, p.y, 5, 0.7);
+    }
+    this.ticks--;
+  }
+}
+
 class Player extends Entity {
   constructor(skin, hp, x, y, run) {
     super();
     this.run = run || null;
     this.maxHp = run ? Build.stats(run).maxHp : MAX_HP;
     this.x = x; this.y = y; this.hp = Math.min(hp, this.maxHp); this.hw = this.hh = 7;
+    this.jutsu = new Jutsu();
     this.voltHits = new Set();
     this.rage = 0;
     this.dead = false; this.deathTicks = 0; this.tripleTicks = 0; this.dashCd = 0; this.invuln = 0;
@@ -1213,7 +1307,7 @@ class Player extends Entity {
         this.kunaiCd = Math.round(T.cd[kl] * st.cd);
         for (let i = 0; i < cnt; i++) {
           const t = ts[i % ts.length];
-          w.projectiles.push(Projectile.kunai(this.x, this.y, t.x - this.x, t.y - this.y, dm, kl >= EVO_LEVEL));
+          w.projectiles.push(Projectile.kunai(this.x, this.y, t, dm, kl >= EVO_LEVEL));
         }
         Audio_.play('fireball');
       } else this.kunaiCd = 10;
@@ -1438,6 +1532,14 @@ class Player extends Entity {
         for (let i = 3; i > 0; i--) {
           g.globalAlpha = 0.45 - i * 0.1;
           g.drawImage(img, dx - this.dashX * 12 * i, dy - this.dashY * 12 * i);
+        }
+        g.restore();
+      }
+      if (this.run?.skin === 2 && this.jutsu.ticks > 0) {
+        g.save(); g.globalAlpha = 0.55;
+        for (let i = 0; i < 3; i++) {
+          const a = this.jutsu.angle(i);
+          g.drawImage(img, dx + 64 * Math.cos(a), dy + 64 * Math.sin(a));
         }
         g.restore();
       }

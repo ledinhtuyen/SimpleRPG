@@ -13,6 +13,38 @@ const { chromium } = require('playwright');
       function check(ok, label) { if (!ok) throw Error(label); }
       for (const [i, name] of ['xp', 'dashCd', 'crit', 'dmg', 'speed'].entries())
         check(Build.stats(new Run(i, 'blade'))[name] === [1.1, 0.85, 0.08, 1.1, 1.06][i], name);
+      for (let skin = 0; skin < 5; skin++) {
+        const run = new Run(skin, 'blade');
+        Game.setScreen(new PlayScreen(run));
+        const world = Game.screen.world, hero = world.player;
+        hero.hp = 50;
+        const target = new Enemy(EnemyType.SLIME, hero.x + 750, hero.y);
+        target.hp = target.maxHp = 1000;
+        target.spawnTimer = 0;
+        world.mobs.push(target);
+        run.energy = JUTSU_FULL;
+        hero.jutsu.update(world, true);
+        check(run.energy === JUTSU_FULL, 'out of range');
+        target.x = hero.x + 60;
+        hero.jutsu.update(world, true);
+        check(run.energy === 0 && target.hp < 1000, 'cast');
+        if (skin === 0) check(hero.hp > 50 && target.root === 150, 'root');
+        if (skin === 1) check(target.freeze === 180, 'freeze');
+        Game.screen.render(Game.ctx);
+        for (let i = 0; i < 180; i++) hero.jutsu.update(world, false);
+        check(!hero.jutsu.ticks && run.energy === 180, 'recharge');
+        check(target.hp === [980, 964, 892, 918, 940][skin], 'damage ' + skin);
+      }
+      const arena = new World(new Level(), new Run(0, 'kunai'));
+      arena.player = new Player(0, 100, 100, 100, arena.run);
+      const one = new Enemy(EnemyType.SLIME, 180, 100), two = new Enemy(EnemyType.SLIME, 110, 200);
+      one.spawnTimer = two.spawnTimer = 0;
+      one.hp = two.hp = 100;
+      arena.mobs.push(one, two);
+      const dart = Projectile.kunai(100, 100, one, 10, true);
+      one.y = 160;
+      for (let i = 0; i < 40 && dart.alive; i++) dart.update(arena);
+      check(one.hp === 90 && two.hp === 90 && !dart.alive, 'kunai');
       const r = new Run(0, 'blade');
       r.stage = 1; r.level = 8; r.build.thunder = 2; r.build.armor = 1;
       Game.setScreen(new PlayScreen(r));

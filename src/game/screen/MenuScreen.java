@@ -7,6 +7,7 @@ import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 
 import game.audio.Audio;
+import game.entity.Jutsu;
 import game.core.Config;
 import game.core.Game;
 import game.core.Input;
@@ -122,6 +123,13 @@ public class MenuScreen extends Screen {
 			Ui.centered(g, (on ? "▶ " : "") + ITEMS[i], cx, itemY(i), Assets.ui(Font.BOLD, on ? 34 : 30),
 					on ? Ui.GOLD : new Color(220, 220, 230));
 		}
+		int skin = Game.get().skin;
+		Ui.panel(g, 74, 227, 316, 288);
+		Ui.centered(g, "NHẪN THUẬT", 232, 271, Assets.ui(Font.BOLD, 23), Ui.GOLD);
+		Ui.centered(g, Jutsu.NAMES[skin], 232, 333, Assets.ui(Font.BOLD, 25), new Color(0x8df2ce));
+		Ui.centered(g, Jutsu.HELP[skin], 232, 368, Assets.ui(Font.PLAIN, 16), Color.WHITE);
+		Ui.centered(g, "Tích năng lượng khi giao chiến", 232, 436, Assets.ui(Font.PLAIN, 16), Color.LIGHT_GRAY);
+		Ui.centered(g, "Nhấn Q khi đầy", 232, 471, Assets.ui(Font.BOLD, 18), Ui.GOLD);
 		Ui.panel(g, 890, 227, 316, 288);
 		Ui.centered(g, "THÀNH TỰU", 1048, 271, Assets.ui(Font.BOLD, 23), Ui.GOLD);
 		String[] labels = {"Hạ quái tinh anh", "Tiến hoá vũ khí", "Vượt 7 ải"};
@@ -148,7 +156,7 @@ public class MenuScreen extends Screen {
 		Ui.panel(g, x, y, w, h);
 		Ui.centered(g, "CÁCH CHƠI", Config.W / 2, y + 56, Assets.ui(Font.BOLD, 34), Ui.GOLD);
 		String[] lines = { "W A S D / Phím mũi tên  -  Di chuyển      Space / Shift  -  Lướt né",
-				"P hoặc Esc  -  Tạm dừng      M  -  Tắt/bật âm thanh", "",
+				"P hoặc Esc  -  Tạm dừng      M  -  Tắt/bật âm thanh", "Q  -  Thi triển nhẫn thuật khi đầy năng lượng",
 				"Chọn 1 vũ khí chính đầu trận và 1 vũ khí phụ (chọn một lần ở cấp 3).",
 				"Mỗi cấp được chọn 1 trong 3 KỸ NĂNG: nâng vũ khí chính, phụ hoặc chỉ số.",
 				"Tới cấp 4 / 9 / 15 / 22 chọn LÕI (Bạc / Vàng / Kim cương).",

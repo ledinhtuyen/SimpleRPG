@@ -15,6 +15,7 @@ public class CheckUpgrades {
 				if (ALL.get(side).kind != Kind.EFFECT) continue;
 				Run r = new Run(0, main);
 				r.build.put(side, 1);
+				assert choices(r, rng).subList(0, 2).equals(Arrays.asList(main, side));
 				Set<String> needs = new HashSet<>(Arrays.asList(EVOS.get(main).passive, EVOS.get(side).passive));
 				for (Upg u : ALL.values()) {
 					if (count(r, Kind.PASSIVE) == MAX_PASSIVES - needs.size()) break;
@@ -42,6 +43,8 @@ public class CheckUpgrades {
 		r.level = 3;
 		r.pending = 1;
 		List<String> first = choices(r, rng);
+		for (int i = 0; i < 3; i++)
+			assert role(first.get(i)).equals(new String[]{"Hộ thân", "Truy kích", "Dọn đàn"}[i]);
 		assert Collections.disjoint(first, choices(r, rng, first));
 		r.build.put("heart", 1);
 		r.build.put("armor", 1);

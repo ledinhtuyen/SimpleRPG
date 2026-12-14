@@ -4,6 +4,7 @@ import game.entity.Upgrades;
 
 /** Trạng thái xuyên suốt một lượt chơi (qua nhiều ải). */
 public class Run {
+	public int energy = game.entity.Jutsu.FULL / 2;
 	public int stage = 0;
 	public int score = 0;
 	public int coins = 0;

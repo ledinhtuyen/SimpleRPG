@@ -5,7 +5,9 @@ Bạn vào vai một ninja vượt qua 7 ải để phong ấn **Tướng Quân 
 ## Cách chơi
 
 - Chọn một trong sáu vũ khí chính. Di chuyển, lướt để né đòn và thu thập ngọc kinh nghiệm.
-- Ở cấp 3, chọn một vũ khí phụ. Mỗi ván có **3 lượt đổi thẻ** bằng phím **R** hoặc nút **Đổi thẻ**. Đổi thẻ giữ lại lựa chọn tiến hóa và chỉ trừ lượt khi có thẻ mới. Không áp dụng cho lõi.
+- Ở cấp 3, chọn một vũ khí phụ trong ba nhóm **Hộ thân** (Hỏa Cầu, Hào Quang), **Truy kích** (Sấm Sét, Phi Đao) và **Dọn đàn** (Mìn Nổ, Kiếm Khí). Đổi thẻ để xem món còn lại của từng nhóm.
+- Thẻ tiến hóa và nội tại cần giữ ô được ưu tiên. Các thẻ nâng vũ khí xếp theo thứ tự chính rồi phụ, sau đó đến nội tại. Kunai bám mục tiêu đang di chuyển. Khi tiến hóa, mỗi chiếc có thể nảy sang một địch khác trong phạm vi 160 px.
+- Mỗi ván có **3 lượt đổi thẻ** bằng phím **R** hoặc nút **Đổi thẻ**. Đổi thẻ giữ lại lựa chọn tiến hóa và chỉ trừ lượt khi có thẻ mới. Không áp dụng cho lõi.
 - Mở **Sổ tay** bằng phím **H** khi chọn thẻ hoặc tạm dừng để xem công thức. Vũ khí chính cần cấp 5, vũ khí phụ cần cấp 2. Khi có nội tại tương ứng từ cấp 1, bạn có thể chọn thẻ tiến hóa ở lần lên cấp tiếp theo.
 - Trong 5 ô nội tại, game giữ đủ ô cho các công thức còn thiếu. Nếu hai vũ khí dùng chung nội tại, chỉ cần một ô.
 - Hạ đủ quái ở đợt cuối và đánh bại trùm nếu có để mở cổng.
@@ -23,6 +25,18 @@ Mỗi cặp kích hoạt một lần khi có cả hai nội tại, không cần 
 ## Ninja và lõi
 
 Dùng A/D hoặc hai mũi tên ở menu để đổi ninja. Lá Xanh nhận thêm 10% EXP, Lam Thủy giảm 15% hồi lướt, Hắc Ảnh thêm 8 điểm phần trăm chí mạng, Hỏa Long thêm 10% sát thương và Thanh Phong thêm 10% tốc độ chạy.
+
+Nhấn **Q** hoặc chạm **TẤT SÁT** khi đầy năng lượng. Bắt đầu với 50%, cần 20 giây giao chiến để nạp từ 0% lên 100%. Năng lượng giữ qua ải. Khi tạm dừng, dùng **Backspace** để về menu.
+
+| Ninja | Nhẫn thuật | Tác dụng |
+|---|---|---|
+| Lá Xanh | Vạn Mộc | Trói địch 2,5 giây và hồi 12% máu tối đa |
+| Lam Thủy | Thủy Ngục | Đóng băng địch 3 giây |
+| Hắc Ảnh | Ảnh Phân Thân | Ba phân thân tấn công liên tục trong 3 giây |
+| Hỏa Long | Hỏa Long | Quét một đường lửa về phía mục tiêu gần nhất |
+| Thanh Phong | Bão Kiếm | Hút và chém quái gần đó trong 1,5 giây |
+
+Trùm vẫn nhận sát thương nhưng miễn nhiễm trói, đóng băng và hút.
 
 Chọn lõi ở các cấp 4, 9, 15 và 22. Mỗi lượt có ba thẻ cùng phẩm cấp. Bốn lõi mới có thể thử ở `/?demo=cores` trên Web. Nhấn **T** để chọn lại. Chế độ thử không lưu điểm hoặc thành tựu.
 
